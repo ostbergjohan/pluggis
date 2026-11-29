@@ -124,6 +124,13 @@ public class MockExamService {
                          List<String> review, Long reviewDeckId) {
     }
 
+    /** Ett inlämnat testprov – statistiken sparar varje fråga med sin läxa. */
+    public record ExamGraded(String deviceId, Long homeworkId, List<ItemResult> items) {
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private org.springframework.context.ApplicationEventPublisher events;
+
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private se.ostberg.pluggis.support.Variety variety;
 
@@ -239,6 +246,9 @@ public class MockExamService {
         Long deckId = missed.isEmpty() ? null : reviewDeck(e, missed);
         e.result = new Result(e.id, e.title, points, max, max == 0 ? 0 : Math.round(100f * points / max), items, review, deckId);
         rewards.onMockExam(deviceId, e.homeworkId, e.title);
+        if (events != null) {
+            events.publishEvent(new ExamGraded(deviceId, e.homeworkId, items));
+        }
         return Optional.of(e.result);
     }
 

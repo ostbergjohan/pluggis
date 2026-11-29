@@ -357,3 +357,13 @@ label.inline { display: flex; gap: 8px; align-items: center; color: var(--ink); 
   .main { padding: 0 !important; }
   .panel { box-shadow: none !important; border: none !important; }
 }
+
+/* Frågor per läxa: andel rätt som en liten stapel */
+.pct { position: relative; display: inline-block; min-width: 90px; height: 22px; border-radius: 11px; background: rgba(127,127,127,.15); overflow: hidden; vertical-align: middle; }
+.pct i { position: absolute; inset: 0 auto 0 0; border-radius: 11px; }
+.pct b { position: relative; display: block; text-align: center; font-size: 12px; line-height: 22px; }
+.pct.good i { background: rgba(31,157,85,.45); }
+.pct.warn i { background: rgba(254,196,52,.55); }
+.pct.bad i { background: rgba(214,69,65,.45); }
+.hw-filter { max-width: 100%; }
+.hw-stats td { vertical-align: middle; }

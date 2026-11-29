@@ -483,7 +483,8 @@ class ApplicationSmokeTest {
         // Egen kortlek, öva ett kort
         String deck = mvc.perform(post("/api/flashcards/decks").cookie(parent())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"name\":\"Glosor\",\"subject\":\"Engelska\",\"cards\":[{\"front\":\"hund\",\"back\":\"dog\"},{\"front\":\"katt\",\"back\":\"cat\"}]}"))
+                        .content("{\"name\":\"Glosor\",\"subject\":\"Engelska\",\"homeworkId\":" + id
+                                + ",\"cards\":[{\"front\":\"hund\",\"back\":\"dog\"},{\"front\":\"katt\",\"back\":\"cat\"}]}"))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
         long deckId = json(deck).path("id").asLong();
@@ -522,6 +523,16 @@ class ApplicationSmokeTest {
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
         assertThat(json(stats).path("totalCardsReviewed").asInt()).isGreaterThanOrEqualTo(1); // andra tester kan också ha rättat kort
+        // Per läxa: kortet hör till läxan via kortleken
+        String perHw = mvc.perform(get("/api/devices/tab5-1/stats/homework").cookie(parent()))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        JsonNode row = null;
+        for (JsonNode r : json(perHw)) if (r.path("homeworkId").asLong() == id) row = r;
+        assertThat(row).as("rad för läxan").isNotNull();
+        assertThat(row.path("title").asText()).isEqualTo("Prov fotosyntes");
+        assertThat(row.path("practice").path("questions").asInt()).isEqualTo(1);
+        assertThat(row.path("practice").path("percent").asInt()).isEqualTo(100);
         mvc.perform(get("/api/devices").cookie(parent())).andExpect(status().isOk());
 
         // iCal: förhandsgranska, importera valda, prenumeration med trasig länk

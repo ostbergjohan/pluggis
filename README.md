@@ -266,7 +266,7 @@ Served by the same service (`src/main/resources/static`, no dependencies or buil
 
 | Tab | What |
 |---|---|
-| Overview | *Needs you* (homework without contents, tasks that are behind), study time, active days, answered questions (points and money only if points are on), today's plan, upcoming homework and tests, latest sessions and exercises |
+| Overview | *Needs you* (homework without contents, tasks that are behind), study time, active days, answered questions (points and money only if points are on), **questions per homework** (how many and how many % right, practice and mock test, filter on one homework), today's plan, upcoming homework and tests, latest sessions and exercises |
 | Homework & tests | Add, paste text (e.g. from InfoMentor), upload a file (new homework or material for an existing one), fill in what's included, plan, mark as done, delete |
 | Plan | Three weeks ahead; days without tasks are merged. Drag ⠿ to move tasks between days or reorder (⋯ on phones); minutes against the daily max are shown |
 | *The student's name* | Coach (name, tone, wishes, points on/off) · Planning (max per day, study days, study time) · Voice · Calendar (the school's calendar in, and the plan out to Google) · Points (if on) |

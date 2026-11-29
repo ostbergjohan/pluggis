@@ -349,5 +349,11 @@ I18N.add({
   'Flashkort från dokument': 'Flashcards from a document', 'Flashkort, rättning': 'Flashcards, corrections', 'Snabbquiz och lucktext': 'Quick quiz and fill in the gap',
   'Förklara för Pluggis': 'Explain to Pluggis', 'Förklara för Pluggis, svar': 'Explain to Pluggis, answers', 'Testprov, rättning': 'Mock test, marking',
   'Delområden att öva på': 'Sub-topics to practise',
+  // Frågor per läxa (översikten)
+  'Frågor per läxa': 'Questions per homework', 'Alla läxor ({0})': 'All homework ({0})', 'Utan läxa (egna kortlekar m.m.)': 'No homework (own decks etc.)',
+  'Inga besvarade frågor än.': 'No answered questions yet.', 'Frågor': 'Questions', 'Rätt': 'Right', 'Övningar': 'Practice', 'Testprov': 'Mock test',
+  'Andel rätt': 'Share right', 'sitter bra': 'solid', 'på god väg': 'getting there', 'behöver övas mer': 'needs more practice', 'inget än': 'none yet',
+  '{0} rätt': '{0} right', '{0} st': '{0}', 'Senast: {0}': 'Last: {0}', 'klar': 'done', 'Läxa': 'Homework', 'Prov': 'Test',
+  '{0} · {1} %': '{0} · {1} %',
   'ledig dag': 'day off', 'Bortkopplad': 'Disconnected', 'Senast synkad {0}': 'Last synced {0}', '– standard': '– default', 'Laddar…': 'Loading…',
 });

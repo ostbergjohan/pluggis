@@ -285,6 +285,11 @@ views.oversikt = async (main) => {
   }
   main.append(h('div', { class: 'grid cols-4' }, kpis));
 
+  // --- Frågor per läxa: hur många frågor och hur stor andel rätt (övningar och testprov), filtrerbart
+  const perHw = h('section', { class: 'panel', style: 'margin-top:16px' }, h('h2', {}, 'Frågor per läxa'), h('div', { class: 'empty' }, 'Laddar…'));
+  main.append(perHw);
+  api(`/api/devices/${enc(state.deviceId)}/stats/homework`).then(rows => homeworkStatsPanel(perHw, rows)).catch(() => perHw.remove());
+
   // --- Idag och kommande
   const upcoming = open
     .filter(x => x.dueDate && daysUntil(x.dueDate) >= 0 && daysUntil(x.dueDate) <= 21)
@@ -318,6 +323,54 @@ views.oversikt = async (main) => {
       h('div', { class: 'legend' }, h('span', {}, h('i', { style: 'background:var(--accent)' }), 'besvarade'),
         h('span', {}, h('i', { style: 'background:var(--blue)' }), 'rätt')))));
 };
+
+function pctTag(c) {
+  if (!c || !c.questions) return h('span', { class: 'item-meta' }, '–');
+  const cls = c.percent >= 80 ? 'good' : c.percent >= 50 ? 'warn' : 'bad';
+  return h('span', { class: 'pct ' + cls }, h('i', { style: `width:${c.percent}%` }), h('b', {}, `${c.percent} %`));
+}
+
+function homeworkStatsPanel(panel, rows) {
+  const title = r => r.title || 'Utan läxa (egna kortlekar m.m.)';
+  if (!rows.length) {
+    panel.replaceChildren(h('h2', {}, 'Frågor per läxa'), h('div', { class: 'empty' }, 'Inga besvarade frågor än.'));
+    return;
+  }
+  const sel = h('select', { class: 'hw-filter' }, h('option', { value: '' }, `Alla läxor (${rows.length})`),
+    rows.map((r, i) => h('option', { value: String(i) }, [title(r), r.subject].filter(Boolean).join(' · '))));
+  const body = h('div');
+  const count = c => c.questions ? `${c.questions} st` : '–';
+  const draw = () => {
+    const pick = sel.value === '' ? rows : [rows[+sel.value]];
+    if (pick.length === 1 && sel.value !== '') {
+      // En läxa: siffrorna stort, uppdelat på övningar och testprov
+      const r = pick[0];
+      body.replaceChildren(
+        h('div', { class: 'item-meta', style: 'margin:4px 0 10px' }, [r.kind ? (r.kind === 'TEST' ? 'Prov' : 'Läxa') : null, r.subject,
+          r.dueDate ? fmtLong(r.dueDate) : null, r.status === 'DONE' ? 'klar' : null].filter(Boolean).join(' · ')),
+        h('div', { class: 'grid cols-4' },
+          kpi('Besvarade frågor', r.total.questions, `${r.total.correct} rätt`),
+          kpi('Andel rätt', `${r.total.percent} %`, r.total.percent >= 80 ? 'sitter bra' : r.total.percent >= 50 ? 'på god väg' : 'behöver övas mer'),
+          kpi('Övningar', count(r.practice), r.practice.questions ? `${r.practice.percent} % rätt` : 'inga än'),
+          kpi('Testprov', count(r.exam), r.exam.questions ? `${r.exam.percent} % rätt` : 'inget än')),
+        r.lastAt ? h('div', { class: 'item-meta', style: 'margin-top:8px' }, 'Senast: ' + new Date(r.lastAt).toLocaleDateString(I18N.locale(), { weekday: 'short', day: 'numeric', month: 'numeric' })) : null);
+      return;
+    }
+    body.replaceChildren(h('table', { class: 'hw-stats' },
+      h('thead', {}, h('tr', {}, ['Läxa', 'Frågor', 'Rätt', 'Övningar', 'Testprov'].map(t => h('th', {}, t)))),
+      h('tbody', {}, pick.map((r, i) => h('tr', { style: 'cursor:pointer', onclick: () => { sel.value = String(rows.indexOf(r)); draw(); } },
+        h('td', {}, r.kind ? kindTag(r.kind) : null, ' ', h('span', { class: 'task' }, title(r)),
+          r.subject ? h('div', { class: 'item-meta' }, r.subject) : null),
+        h('td', {}, String(r.total.questions)),
+        h('td', {}, pctTag(r.total)),
+        h('td', {}, r.practice.questions ? `${r.practice.questions} · ${r.practice.percent} %` : '–'),
+        h('td', {}, r.exam.questions ? `${r.exam.questions} · ${r.exam.percent} %` : '–'))))));
+  };
+  sel.onchange = draw;
+  panel.replaceChildren(h('div', { style: 'display:flex;align-items:center;gap:10px;flex-wrap:wrap' },
+    h('h2', { style: 'flex:1;margin:0' }, 'Frågor per läxa'), sel), body);
+  draw();
+}
 
 function kpi(label, value, hint) {
   return h('div', { class: 'panel kpi' }, h('div', { class: 'label' }, label), h('div', { class: 'value' }, value),

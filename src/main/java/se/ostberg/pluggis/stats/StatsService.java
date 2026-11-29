@@ -68,8 +68,77 @@ public class StatsService {
     @Transactional
     public void onCardGraded(FlashcardService.CardGraded e) {
         Instant now = Instant.now();
-        reviews.save(new ReviewLog(e.deviceId(), e.card().getId(), e.card().getDeckId(), e.correct(),
-                LocalDate.now(props.zone()), now).withText(e.card().getFront(), e.card().getBack()));
+        Long deckId = e.card().getDeckId();
+        Long homeworkId = deckId == null ? null : flashcards.deck(deckId).map(d -> d.getHomeworkId()).orElse(null);
+        reviews.save(new ReviewLog(e.deviceId(), e.card().getId(), deckId, e.correct(),
+                LocalDate.now(props.zone()), now).withText(e.card().getFront(), e.card().getBack())
+                .withSource(homeworkId, "PRACTICE"));
+    }
+
+    /** Testprovets frågor räknas också: rätt = full poäng på frågan. */
+    @EventListener
+    @Transactional
+    public void onExamGraded(se.ostberg.pluggis.exam.MockExamService.ExamGraded e) {
+        Instant now = Instant.now();
+        LocalDate today = LocalDate.now(props.zone());
+        for (var it : e.items()) {
+            reviews.save(new ReviewLog(e.deviceId(), null, null, it.points() >= it.max(), today, now)
+                    .withText(it.question(), it.answer()).withSource(e.homeworkId(), "EXAM"));
+        }
+    }
+
+    public record Count(long questions, long correct, int percent) {
+        static Count of(long q, long c) {
+            return new Count(q, c, q == 0 ? 0 : Math.round(100f * c / q));
+        }
+    }
+
+    /** En rad per läxa: hur många frågor eleven svarat på och hur stor andel rätt (övningar och testprov). */
+    public record HomeworkStats(Long homeworkId, String title, String subject, String kind, LocalDate dueDate,
+                                String status, Count total, Count practice, Count exam, Instant lastAt) {
+    }
+
+    @Transactional(readOnly = true)
+    public List<HomeworkStats> perHomework(String deviceId) {
+        // läxa (null = utan läxa) -> [övningar frågor, övningar rätt, testprov frågor, testprov rätt]
+        Map<Long, long[]> acc = new LinkedHashMap<>();
+        Map<Long, Instant> last = new java.util.HashMap<>();
+        Map<Long, Long> deckToHomework = new java.util.HashMap<>();
+        for (Object[] row : reviews.perHomework(deviceId)) {
+            Long hw = (Long) row[0];
+            Long deckId = (Long) row[1];
+            if (hw == null && deckId != null) {   // äldre svar: läxan via kortleken om den finns kvar
+                long found = deckToHomework.computeIfAbsent(deckId,
+                        id -> flashcards.deck(id).map(d -> d.getHomeworkId()).filter(x -> x != null).orElse(-1L));
+                hw = found == -1L ? null : found;
+            }
+            if (hw != null && homework.get(hw).isEmpty()) {
+                hw = null;   // läxan är borttagen: räknas som "utan läxa"
+            }
+            boolean exam = "EXAM".equals(row[2]);
+            long q = ((Number) row[3]).longValue();
+            long c = row[4] == null ? 0 : ((Number) row[4]).longValue();
+            long[] a = acc.computeIfAbsent(hw, k -> new long[4]);
+            a[exam ? 2 : 0] += q;
+            a[exam ? 3 : 1] += c;
+            Instant at = (Instant) row[5];
+            if (at != null) {
+                last.merge(hw, at, (x, y) -> x.isAfter(y) ? x : y);
+            }
+        }
+        List<HomeworkStats> out = new ArrayList<>();
+        for (var en : acc.entrySet()) {
+            long[] a = en.getValue();
+            java.util.Optional<Homework> h = en.getKey() == null ? java.util.Optional.empty() : homework.get(en.getKey());
+            out.add(new HomeworkStats(en.getKey(),
+                    h.map(Homework::getTitle).orElse(null), h.map(Homework::getSubject).orElse(null),
+                    h.map(x -> x.getKind().name()).orElse(null), h.map(Homework::getDueDate).orElse(null),
+                    h.map(x -> x.getStatus().name()).orElse(null),
+                    Count.of(a[0] + a[2], a[1] + a[3]), Count.of(a[0], a[1]), Count.of(a[2], a[3]), last.get(en.getKey())));
+        }
+        out.sort(java.util.Comparator.comparing(HomeworkStats::lastAt,
+                java.util.Comparator.nullsLast(java.util.Comparator.reverseOrder())));
+        return out;
     }
 
     @Transactional(readOnly = true)

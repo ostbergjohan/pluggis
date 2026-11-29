@@ -35,6 +35,13 @@ public class ReviewLog {
     @jakarta.persistence.Column(length = 120)
     private String back;
 
+    /** Läxan/provet svaret hör till (null för äldre svar och kort utan läxa). */
+    private Long homeworkId;
+
+    /** Var svaret kom ifrån: {@code PRACTICE} (kort och övningar) eller {@code EXAM} (testprov). */
+    @jakarta.persistence.Column(length = 12)
+    private String source;
+
     protected ReviewLog() {
     }
 
@@ -52,6 +59,15 @@ public class ReviewLog {
         this.back = back == null ? null : back.length() > 120 ? back.substring(0, 120) : back;
         return this;
     }
+
+    public ReviewLog withSource(Long homeworkId, String source) {
+        this.homeworkId = homeworkId;
+        this.source = source;
+        return this;
+    }
+
+    public Long getHomeworkId() { return homeworkId; }
+    public String getSource() { return source == null ? "PRACTICE" : source; }
 
     public String getFront() {
         return front;
