@@ -46,6 +46,10 @@ class PlanningLogicTest {
         assertThat(plan).filteredOn(d -> d.date().equals(lastDay))
                 .extracting(PlanDays.Draft::type)
                 .containsExactly(PlanItem.Type.FLASHCARDS, PlanItem.Type.REVIEW);
+        if (days.size() >= 3) {   // inför provet: ett testprov i Pluggis (ger en knapp), inte "förhör dig själv"
+            assertThat(plan).filteredOn(d -> d.type() == PlanItem.Type.REVIEW).extracting(PlanDays.Draft::task)
+                    .containsExactly("Testprov i Pluggis");
+        }
         assertThat(plan).filteredOn(d -> d.type() == PlanItem.Type.OTHER)
                 .extracting(PlanDays.Draft::date)
                 .doesNotContain(lastDay)

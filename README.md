@@ -366,7 +366,10 @@ material are added.
 a suitable number of pages per reading task. The minutes of reading tasks are then recalculated from the pages (with
 a margin, at least 15 and at most 30 min). Pages are always written as "s. 40–45" and exercises as
 "Övningspass: <what>" (a mixed practice session, 10–20 min), so that they can be started in the app and on the Tab5.
-Plans made before this change keep their old wording ("Gör ett snabbquiz …") until they're redone; ▶ Start still
+Before a test the time goes mostly to reading/listening, practice sessions and mock tests: exercise-book tasks are
+at most about a fifth of the time and none the last two days (except maths and other tests where solving problems
+is the practice), and bigger tests (at least 5 study days, weight 70 % or more) get two mock tests – one halfway and
+one 1–2 days before. Plans made before this change keep their old wording ("Gör ett snabbquiz …") until they're redone; ▶ Start still
 gives a practice session. Before a test, new material is finished 1–2 days before and the
 last days are repetition and flashcards. Ticked-off tasks give points and are kept when replanning.
 **Max minutes per day and study days** are set per student under **Planning** (the max applies to all studying that
@@ -441,12 +444,13 @@ longer has a Practise tab.
   Multiple choice and gaps are marked directly, written questions by Claude (0–2 points, generously). The result page
   starts with **"Det här blev fel"** (what went wrong): each missed question with your answer and the right answer (or
   a good answer for written questions) – in the app and on the Tab5. All questions are under *Visa alla frågor*, and
-  the missed ones become a deck "🔁 Repeat: …".
+  the missed ones become a deck "🔁 Repeat: …". +10 points for doing the test. The plan adds "Testprov i Pluggis"
+  1–2 days before the test (and one halfway for bigger tests), with a 📝 Start button in the chat. The prompt is in
+  `prompts/exam.md`.
 - **Hard right now:** a question counts as hard when it has been answered wrong in the last four weeks and hasn't been
   right the last two times. New quick quizzes, fill-in-the-gap, vocabulary quizzes and mock tests for that homework
   include it (reworded, about a third of the questions) until it sits – right twice in a row. The overview shows the
-  list per homework. +10 points for doing the test. The plan adds "Testprov i Pluggis" 1–2 days before the test,
-  with a 📝 Start button in the chat. The prompt is in `prompts/exam.md`.
+  list per homework.
 - **🧩 Match pairs:** concept and explanation (or word and translation) from the homework's decks – tap one and then
   what belongs with it. Time and record per homework (saved on the phone). Played entirely in the app, without Claude.
 - **🔢 Right order:** Claude makes 2–3 sequences from the material (process steps, events, chains); the student taps

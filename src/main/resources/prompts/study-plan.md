@@ -44,6 +44,12 @@ Regler:
   Det aktiva sker i egna moment med övningarna i Pluggis – inte som skrivuppgifter till läsningen.
 - PROV med minst 3 pluggdagar: lägg in ett moment "Testprov i Pluggis" (15–20 min, typ REVIEW) 1–2 dagar före
   provet, efter att allt material gåtts igenom. Skriv det exakt så – eleven får en knapp för det i appen.
+- PROV – vad tiden går till: mest LÄSA/LYSSNA (läsmoment med sidor, som eleven kan lyssna på i Pluggis) och
+  ÖVNINGSPASS och TESTPROV i Pluggis. Uppgifter i övningshäftet eller arbetsboken ("Gör uppgift 1–8 s. 88") får vara
+  högst ungefär en femtedel av provets tid och inte alls de två sista dagarna före provet. Undantag: matte och andra
+  prov där man ska räkna eller lösa uppgifter – där är det att räkna som är övningen, men lägg ändå in testprovet.
+- STÖRRE PROV (minst 5 pluggdagar och VIKT minst 70 %): två "Testprov i Pluggis" – ett ungefär i mitten (efter
+  halva materialet) och ett 1–2 dagar före provet.
 - PROV: allt nytt material ska vara genomgånget senast 1–2 dagar före provet. De sista dagarna:
   repetition (REVIEW) med övningspass i Pluggis. Repetera tidigare
   avsnitt med några dagars mellanrum, inte bara på slutet.
