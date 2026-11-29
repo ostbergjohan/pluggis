@@ -292,6 +292,6 @@ public class StatsService {
                 perDay.stream().mapToLong(DayStat::points).sum(),
                 (int) perDay.stream().filter(d -> d.minutes() > 0 || d.cardsReviewed() > 0 || d.planItemsDone() > 0).count(),
                 decks, open.size(), upcomingTests,
-                recent.stream().sorted(java.util.Comparator.comparing(Recent::startedAt).reversed()).limit(8).toList());
+                recent.stream().sorted(java.util.Comparator.comparing(Recent::startedAt).reversed()).limit(300).toList());   // alla pass i perioden – översikten visar dem per dag
     }
 }

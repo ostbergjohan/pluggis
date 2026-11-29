@@ -314,20 +314,12 @@ views.oversikt = async (main) => {
           h('div', { class: 'item-meta' }, [x.subject, `${fmtLong(x.dueDate)} · ${relDays(x.dueDate)}`].filter(Boolean).join(' · '))))))
         : h('div', { class: 'empty' }, 'Inget inom tre veckor.'))));
 
-  // --- Senaste passen och övningarna, och kurvor
-  const recent = (stats.recent || []).map(r => {
-    const task = (r.task || '').replace(/^Övning:\s*/, '');
-    const when = new Date(r.startedAt);
-    return h('div', { class: 'check' },
-      h('div', { class: 'grow' }, h('div', { class: 'task' }, task || 'Pass'),
-        h('div', { class: 'item-meta' }, `${when.toLocaleDateString(I18N.locale(), { weekday: 'short', day: 'numeric', month: 'numeric' })} ${when.toLocaleTimeString(I18N.locale(), { hour: '2-digit', minute: '2-digit' })}`)),
-      h('span', { class: 'item-meta' }, `${r.minutes} min`));
-  });
+  // --- Senaste passen och övningarna (de senaste, eller en vald dag), och kurvor
+  const recentPanel = recentByDay(stats.recent || []);
   // Kort etikett ("mån 16") så att 14 dagar får plats utan att gå in i varandra
   const labels = stats.perDay.map(d => new Date(d.day + 'T12:00').toLocaleDateString(I18N.locale(), { weekday: 'short', day: 'numeric' }).replace('.', ''));
   main.append(h('div', { class: 'grid cols-2', style: 'margin-top:16px' },
-    h('section', { class: 'panel recent' }, h('h2', {}, 'Senaste passen och övningarna'),
-      recent.length ? h('div', { class: 'list' }, recent) : h('div', { class: 'empty' }, 'Inget de senaste två veckorna.')),
+    recentPanel,
     h('section', { class: 'panel' }, h('h2', {}, 'Pluggminuter per dag'),
       h('div', { class: 'item-meta', style: 'margin:-4px 0 6px' }, stats.activeDays
         ? `${stats.totalMinutes} min på 14 dagar · i snitt ${Math.round(stats.totalMinutes / stats.activeDays)} min per pluggdag`
@@ -337,10 +329,47 @@ views.oversikt = async (main) => {
       h('div', { class: 'item-meta', style: 'margin:-4px 0 6px' }, stats.totalCardsReviewed
         ? `${stats.totalCardsReviewed} frågor på 14 dagar · ${stats.totalCardsCorrect} rätt (${Math.round(100 * stats.totalCardsCorrect / stats.totalCardsReviewed)} %)`
         : 'Inga besvarade frågor de senaste 14 dagarna.'),
-      barChart([stats.perDay.map(d => d.cardsReviewed), stats.perDay.map(d => d.cardsCorrect)], labels),
+      barChart([stats.perDay.map(d => d.cardsReviewed), stats.perDay.map(d => d.cardsCorrect)], labels, { colors: ['bar', 'bar-good'] }),
       h('div', { class: 'legend' }, h('span', {}, h('i', { style: 'background:var(--accent)' }), 'besvarade'),
-        h('span', {}, h('i', { style: 'background:var(--blue)' }), 'rätt')))));
+        h('span', {}, h('i', { class: 'good' }), 'rätt')))));
 };
+
+/** Pass och övningar: de senaste, eller alla en vald dag (med dagens summa). */
+function recentByDay(all) {
+  const dayKey = r => { const d = new Date(r.startedAt); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const days = {};
+  for (const r of all) (days[dayKey(r)] = days[dayKey(r)] || []).push(r);
+  const keys = Object.keys(days).sort().reverse();
+  const dayName = k => new Date(k + 'T12:00').toLocaleDateString(I18N.locale(), { weekday: 'long', day: 'numeric', month: 'numeric' });
+  const sum = list => list.reduce((n, r) => n + (r.minutes || 0), 0);
+  const sel = h('select', { class: 'hw-filter' }, h('option', { value: '' }, 'Senaste'),
+    keys.map(k => h('option', { value: k }, `${dayName(k)} · ${days[k].length} st · ${sum(days[k])} min`)));
+  const body = h('div');
+  const row = (r, withDay) => {
+    const when = new Date(r.startedAt);
+    const time = when.toLocaleTimeString(I18N.locale(), { hour: '2-digit', minute: '2-digit' });
+    return h('div', { class: 'check' },
+      h('div', { class: 'grow' }, h('div', { class: 'task' }, (r.task || '').replace(/^Övning:\s*/, '') || 'Pass'),
+        h('div', { class: 'item-meta' }, withDay ? `${when.toLocaleDateString(I18N.locale(), { weekday: 'short', day: 'numeric', month: 'numeric' })} ${time}` : time)),
+      h('span', { class: 'item-meta' }, `${r.minutes} min`));
+  };
+  const draw = () => {
+    if (!all.length) { body.replaceChildren(h('div', { class: 'empty' }, 'Inget de senaste två veckorna.')); return; }
+    if (!sel.value) {
+      body.replaceChildren(h('div', { class: 'list' }, all.slice(0, 8).map(r => row(r, true))));
+      return;
+    }
+    const list = days[sel.value].slice().sort((a, b) => a.startedAt.localeCompare(b.startedAt));
+    body.replaceChildren(
+      h('div', { class: 'item-meta', style: 'margin:2px 0 6px' }, `${list.length} pass och övningar · ${sum(list)} min`),
+      h('div', { class: 'list' }, list.map(r => row(r, false))));
+  };
+  sel.onchange = draw;
+  draw();
+  return h('section', { class: 'panel recent' },
+    h('div', { style: 'display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px' },
+      h('h2', { style: 'flex:1;margin:0' }, 'Senaste passen och övningarna'), all.length ? sel : null), body);
+}
 
 function pctTag(c) {
   if (!c || !c.questions) return h('span', { class: 'item-meta' }, '–');
