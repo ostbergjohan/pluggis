@@ -618,9 +618,12 @@ static void loadDecks() {
 }
 
 static void practiceEnd();
+static bool focusCountsTime();
 
 static void practiceBegin() {
   if (practiceId.length()) practiceEnd();   // en övning åt gången
+  // Går fokustimern (ett vanligt pass, inte ett övningspass) räknar den redan tiden – annars blir det dubbelt
+  if (focusCountsTime()) { practiceActive = 0; return; }
   JsonDocument doc;
   String name = cur.name;
   name.replace("\"", "'");
@@ -1899,6 +1902,8 @@ struct FocusState {
   uint32_t nextAt = 0;           // nästa övning startar (efter att resultatet visats en stund)
 };
 static FocusState fz;
+/** Fokustimern räknar redan tiden (ett vanligt pass, inte ett övningspass). */
+static bool focusCountsTime() { return fz.practice.length() > 0; }
 static Screen focusReturn = Screen::Plan;
 static bool focusDim = false;
 
@@ -1918,6 +1923,8 @@ static void focusPracticeEnd() {
   fz.practice = "";
   JsonDocument r;
   api("POST", "/api/practice/" + id + "/end", "{\"activeSeconds\":" + String(focusedSeconds()) + "}", &r);
+  // Lyssnar eleven fortfarande när timern är slut: då räknas lyssnandet vidare som vanligt
+  if (listening && screen == Screen::HwDetail) practiceBegin();
 }
 
 static void focusBegin(int minutes, bool onBreak) {
@@ -1932,6 +1939,8 @@ static void focusBegin(int minutes, bool onBreak) {
     fz.minutes = minutes;
   } else if (!onBreak) {
     fz.minutes = minutes;
+    // Det som räknas just nu (lyssning, kort, spel) sparas först – sedan räknar fokustimern tiden
+    if (practiceId.length()) practiceEnd();
     String what = "Fokus: " + (fz.title.length() ? fz.title : String("fritt pass"));
     what.replace("\"", "'");
     what.replace("\\", "/");
