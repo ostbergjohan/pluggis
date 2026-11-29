@@ -439,8 +439,9 @@ longer has a Practise tab.
 - **Mock test:** a practice test that resembles the real one – about 10 questions over everything that's included
   (multiple choice, fill in the gap and 2–3 written questions), one question at a time, hand in and get the result.
   Multiple choice and gaps are marked directly, written questions by Claude (0–2 points, generously). The result page
-  shows points, the right answers and "Det här ska du kolla igen" (check this again), and the missed questions become
-  a deck "🔁 Repeat: …". +10 points for doing the test. The plan adds "Testprov i Pluggis" 1–2 days before the test,
+  starts with **"Det här blev fel"** (what went wrong): each missed question with your answer and the right answer (or
+  a good answer for written questions) – in the app and on the Tab5. All questions are under *Visa alla frågor*, and
+  the missed ones become a deck "🔁 Repeat: …". +10 points for doing the test. The plan adds "Testprov i Pluggis" 1–2 days before the test,
   with a 📝 Start button in the chat. The prompt is in `prompts/exam.md`.
 - **🧩 Match pairs:** concept and explanation (or word and translation) from the homework's decks – tap one and then
   what belongs with it. Time and record per homework (saved on the phone). Played entirely in the app, without Claude.

@@ -137,7 +137,7 @@ I18N.add({
   'Hittade inga läxor': "Didn't find any homework",
   'Fota en sida i taget och tryck ➕ för nästa – eller välj flera i Bilder på en gång. Alla sidor läses tillsammans.':
     'Take a photo of one page at a time and tap ➕ for the next – or choose several in Photos at once. All pages are read together.',
-  'Skicka': 'Send', 'Avbryt': 'Cancel', 'Spara': 'Save', 'Stäng': 'Close', 'Klar': 'Done', 'Tillbaka': 'Back', '‹ Tillbaka': '‹ Back',
+  'Skicka': 'Send', 'Avbryt': 'Cancel', 'Spara': 'Save', 'Stäng': 'Close', 'Klar': 'Done', 'Tillbaka': 'Back', 'Det här blev fel': 'What went wrong', 'Ditt svar:': 'Your answer:', 'Rätt svar:': 'Right answer:', 'Ett bra svar:': 'A good answer:', 'Kolla igen:': 'Check again:', 'Allt rätt – snyggt! 🎉': 'All right – nice! 🎉', 'Visa alla frågor ({0})': 'Show all questions ({0})', '‹ Tillbaka': '‹ Back',
   'Välj fil': 'Choose file', 'Ladda upp': 'Upload', 'Fota': 'Take photo',
 
   // Öva

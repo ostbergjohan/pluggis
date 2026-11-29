@@ -1348,18 +1348,26 @@ async function startExam(homeworkId, btn) {
   }
 
   function result(r) {
+    const wrong = r.items.filter(it => it.points < it.max);
     const mood = r.percent >= 80 ? 'Riktigt starkt! 🎉' : r.percent >= 50 ? 'Bra jobbat – du är på god väg 💪' : 'Bra att du gjorde det nu – nu vet du vad du ska kolla 💪';
     $('#view').replaceChildren(h('div', { class: 'page' },
       h('div', { class: 'box exam-score' },
         h('div', { class: 'exam-big' }, `${r.points} / ${r.maxPoints}`),
         h('div', {}, `${r.percent} % · `, h('span', {}, mood)),
         S.points !== false ? h('div', { class: 'meta' }, '+10 poäng för att du gjorde provet') : null),
-      r.review.length ? h('div', { class: 'box exam-review' },
-        h('div', { class: 'quiz-title' }, 'Det här ska du kolla igen'),
-        r.review.map(t => h('div', { class: 'ex-point miss' }, '○ ', t)),
+      // Det som blev fel först, med rätt svar direkt – det är där man lär sig något
+      wrong.length ? h('div', { class: 'box exam-review' },
+        h('div', { class: 'quiz-title' }, 'Det här blev fel'),
+        wrong.map(it => h('div', { class: 'exam-wrong' },
+          h('div', { class: 'task' }, `${it.n}. ${it.question}`),
+          h('div', { class: 'meta' }, h('span', {}, 'Ditt svar:'), ' ' + ((it.yourAnswer || '').trim() || '–')),
+          h('div', { class: 'exam-answer' }, h('span', {}, it.type === 'open' ? 'Ett bra svar:' : 'Rätt svar:'), ' ' + it.answer),
+          it.feedback ? h('div', { class: 'meta' }, it.feedback) : null)),
+        r.review.length ? h('div', { class: 'meta', style: 'margin-top:8px' }, h('span', {}, 'Kolla igen:'), ' ' + r.review.join(', ')) : null,
         r.reviewDeckId ? h('button', { class: 'big', style: 'margin-top:10px', onclick: () => practiceDeck({ deck: { id: r.reviewDeckId, name: '🔁 Repetera' }, dueNow: r.review.length }) },
-          '🔁 Öva på det du missade') : null) : null,
-      h('h3', {}, 'Alla frågor'),
+          '🔁 Öva på det du missade') : null)
+        : h('div', { class: 'box' }, h('div', { class: 'quiz-title' }, 'Allt rätt – snyggt! 🎉')),
+      h('details', { class: 'exam-all' }, h('summary', {}, `Visa alla frågor (${r.items.length})`),
       h('div', { class: 'box' }, r.items.map(it => h('div', { class: 'row exam-item' },
         h('div', { class: 'exam-mark ' + (it.points === it.max ? 'ok' : it.points ? 'half' : 'miss') }, it.points === it.max ? '✓' : it.points ? '½' : '✗'),
         h('div', { class: 'grow' },
@@ -1367,7 +1375,7 @@ async function startExam(homeworkId, btn) {
           h('div', { class: 'meta' }, 'Ditt svar: ', (it.yourAnswer || '').trim() || '–'),
           it.points < it.max ? h('div', { class: 'meta exam-answer' }, h('span', {}, it.type === 'open' ? 'Ett bra svar:' : 'Rätt svar:'), ' ' + it.answer) : null,
           it.feedback ? h('div', { class: 'meta' }, it.feedback) : null),
-        h('div', { class: 'meta' }, `${it.points}/${it.max}`)))),
+        h('div', { class: 'meta' }, `${it.points}/${it.max}`))))),
       h('button', { class: 'big', style: 'margin-top:14px', onclick: () => show('kort') }, 'Tillbaka till Öva')));
   }
 }

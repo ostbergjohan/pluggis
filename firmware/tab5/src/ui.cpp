@@ -1478,13 +1478,37 @@ void buildGame(const Game& m) {
       lv_obj_set_pos(t1, PAD + 360, 86);
       lv_obj_t* t2 = label(c, s, F_M, INK);
       lv_obj_set_pos(t2, PAD + 360, 140);
-      if (!m.review.empty()) {
-        lv_obj_t* t3 = label(c, "Det här ska du kolla igen:", F_MB, INK);
-        lv_obj_set_pos(t3, PAD + 360, 200);
-        lv_obj_t* l = bulletList(c, PAD + 360, 250, W - PAD - 360 - PAD, CH - 250 - 70);
-        for (auto& r : m.review) bullet(l, LV_SYMBOL_RIGHT, WARN, r, W - PAD - 360 - PAD);
+      // Det som blev fel, med rätt svar – listan går att dra om den är lång
+      int lx = PAD + 360, lw = W - PAD - lx;
+      if (!m.misses.empty()) {
+        lv_obj_t* t3 = label(c, "Det här blev fel:", F_MB, INK);
+        lv_obj_set_pos(t3, lx, 196);
+        lv_obj_t* l = bulletList(c, lx, 244, lw, CH - 244 - 70);
+        lv_obj_add_flag(l, LV_OBJ_FLAG_SCROLLABLE);
+        lv_obj_set_scroll_dir(l, LV_DIR_VER);
+        lv_obj_set_style_pad_row(l, 14, 0);
+        for (auto& x : m.misses) {
+          lv_obj_t* card = panel(l, SURFACE, 20);
+          lv_obj_set_size(card, lw - 8, LV_SIZE_CONTENT);
+          lv_obj_set_flex_flow(card, LV_FLEX_FLOW_COLUMN);
+          lv_obj_set_style_pad_all(card, 18, 0);
+          lv_obj_set_style_pad_row(card, 6, 0);
+          lv_obj_remove_flag(card, LV_OBJ_FLAG_CLICKABLE);
+          lv_obj_t* q = label(card, x.question, F_MB, INK);
+          lv_label_set_long_mode(q, LV_LABEL_LONG_WRAP);
+          lv_obj_set_width(q, lw - 44);
+          lv_obj_t* y = label(card, "Ditt svar: " + x.yours, F_S, MUTED);
+          lv_label_set_long_mode(y, LV_LABEL_LONG_WRAP);
+          lv_obj_set_width(y, lw - 44);
+          lv_obj_t* r = label(card, (x.open ? "Ett bra svar: " : "Rätt svar: ") + x.right, F_M, GOOD);
+          lv_label_set_long_mode(r, LV_LABEL_LONG_WRAP);
+          lv_obj_set_width(r, lw - 44);
+        }
+      } else {
+        lv_obj_t* t3 = label(c, "Allt rätt – snyggt!", F_L, GOOD);
+        lv_obj_set_pos(t3, lx, 200);
       }
-      lv_obj_t* h = label(c, "Rätta svar finns i Pluggis-appen. Tryck för att gå tillbaka.", F_S, MUTED);
+      lv_obj_t* h = label(c, m.misses.size() > 2 ? "Dra för att se alla. Tryck för att gå tillbaka." : "Tryck för att gå tillbaka", F_S, MUTED);
       lv_obj_align(h, LV_ALIGN_BOTTOM_MID, 0, -24);
       return;
     }

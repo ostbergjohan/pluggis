@@ -183,6 +183,9 @@ int main() {
   x.maxPoints = 20;
   x.percent = 75;
   x.review = {"Skillnaden mellan fotosyntes och cellandning", "Vad glukos används till", "Formeln: koldioxid + vatten ger socker + syre"};
+  x.misses = {{"3. Det gröna färgämnet ___ fångar solljuset.", "glukos", "klorofyll", false},
+              {"6. Vad händer vid cellandningen?", "cellerna andas", "Socker och syre blir energi, koldioxid och vatten", true},
+              {"9. Vad används glukosen till i växten?", "–", "Energi och byggmaterial, t.ex. cellulosa", true}};
   ui::buildGame(x);
   save("09-testprov-klart");
 

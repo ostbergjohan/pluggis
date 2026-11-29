@@ -66,7 +66,8 @@ static const EnText EN_EXACT[] = {
   {"(hörde inget – försök igen)", "(didn't hear anything – try again)"}, {"Inga kort att öva just nu.", "No cards to practise right now."},
   {"Rätt!", "Right!"}, {"Inte riktigt", "Not quite"},
   // spelen
-  {"Håll in och förklara", "Hold and explain"}, {"Tryck för att gå tillbaka", "Tap to go back"}, {"Testprov klart!", "Mock test done!"},
+  {"Håll in och förklara", "Hold and explain"}, {"Tryck för att gå tillbaka", "Tap to go back"}, {"Det här blev fel:", "What went wrong:"}, {"Allt rätt – snyggt!", "All right – nice!"},
+  {"Dra för att se alla. Tryck för att gå tillbaka.", "Drag to see all. Tap to go back."}, {"Testprov klart!", "Mock test done!"},
   {"Det här ska du kolla igen:", "Check this again:"}, {"Rätta svar finns i Pluggis-appen. Tryck för att gå tillbaka.", "The right answers are in the Pluggis app. Tap to go back."},
   {"Hoppa över", "Skip"}, {"Lämna in", "Hand in"}, {"Nästa", "Next"}, {"Tryck på ett ord och sedan det som hör ihop", "Tap a word and then what belongs with it"},
   {"Rätt ordning!", "Right order!"}, {"klart", "done"},
@@ -113,7 +114,7 @@ static const EnText EN_EXACT[] = {
 static const EnText EN_TEMPLATES[] = {
   {"Lösenord för {0}", "Password for {0}"}, {"Kod {0}", "Code {0}"}, {"Elevkod {0}", "Student code {0}"},
   {"{0} av {1}  ·  {2} rätt", "{0} of {1}  ·  {2} right"}, {"Ledtråd: {0}", "Hint: {0}"}, {"Förklara: {0}", "Explain: {0}"},
-  {"{0} av {1} poäng", "{0} of {1} points"}, {"Fråga {0} av {1}", "Question {0} of {1}"}, {"Ditt svar: {0}", "Your answer: {0}"},
+  {"{0} av {1} poäng", "{0} of {1} points"}, {"Fråga {0} av {1}", "Question {0} of {1}"}, {"Ditt svar: {0}", "Your answer: {0}"}, {"Rätt svar: {0}", "Right answer: {0}"}, {"Ett bra svar: {0}", "A good answer: {0}"},
   {"Fack {0} av 5", "Box {0} of 5"}, {"{0} av {1}", "{0} of {1}"},
   {"Prov: {0}", "Test: {0}"}, {"Läxa: {0}", "Homework: {0}"}, {"Kort: {0}", "Cards: {0}"}, {"Glosförhör: {0}", "Vocabulary quiz: {0}"},
   {"Snabbquiz: {0}", "Quick quiz: {0}"}, {"Lucktext: {0}", "Fill in the gap: {0}"}, {"Förklara: {0}", "Explain: {0}"},

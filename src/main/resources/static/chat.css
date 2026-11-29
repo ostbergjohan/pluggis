@@ -397,3 +397,10 @@ main { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; display: fl
 
 /* Övningspassets gula rad: knapparna läsbara i både ljust och mörkt läge */
 #runBar .small-btn { background: #022153; color: #fff; border-color: #022153; }
+
+/* Testprovets resultat: det som blev fel med rätt svar */
+.exam-wrong { padding: 10px 0; border-top: 1px solid var(--line, rgba(127,127,127,.2)); }
+.exam-wrong:first-of-type { border-top: 0; }
+.exam-wrong .exam-answer { color: var(--good, #1f9d55); font-weight: 600; margin-top: 2px; }
+.exam-all { margin-top: 14px; }
+.exam-all summary { cursor: pointer; font-weight: 600; padding: 6px 0; }

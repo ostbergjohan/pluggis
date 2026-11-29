@@ -996,6 +996,8 @@ static std::vector<ExamQ> examQs;
 static std::vector<String> examAns;
 static int examI = 0, examPoints = 0, examMax = 0, examPct = 0;
 static std::vector<String> examReview;
+struct ExamMiss { String question, yours, right; bool open; };
+static std::vector<ExamMiss> examMisses;   // det som blev fel, med rätt svar
 // Matcha par
 struct Pair { String a, b; };
 static std::vector<Pair> pairs;
@@ -1199,6 +1201,14 @@ static void examSubmit() {
   examPct = doc["percent"] | 0;
   examReview.clear();
   for (JsonVariant v : doc["review"].as<JsonArray>()) examReview.push_back(clean(v.as<const char*>()));
+  examMisses.clear();
+  for (JsonObject it : doc["items"].as<JsonArray>()) {
+    if ((it["points"] | 0) >= (it["max"] | 1)) continue;
+    String q = String((int)(it["n"] | 0)) + ". " + clean(it["question"] | "");
+    String yours = clean(it["yourAnswer"] | "");
+    yours.trim();
+    examMisses.push_back({q, yours.length() ? yours : String("–"), clean(it["answer"] | ""), String(it["type"] | "") == "open"});
+  }
 }
 
 static void gameExit() {
@@ -2334,6 +2344,7 @@ static void drawGame() {
     m.maxPoints = examMax;
     m.percent = examPct;
     for (auto& r : examReview) m.review.push_back(S(r));
+    for (auto& x : examMisses) m.misses.push_back({S(x.question), S(x.yours), S(x.right), x.open});
   } else if (game == Game::Match) {
     m.kind = 4;
     bool wrongNow = millis() < gWrongUntil;

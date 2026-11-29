@@ -248,6 +248,8 @@ struct Game {
   bool lastQuestion = false;
   int points = 0, maxPoints = 0, percent = 0;
   std::vector<std::string> review;
+  struct Miss { std::string question, yours, right; bool open = false; };
+  std::vector<Miss> misses;  // frågorna som blev fel, med rätt svar
   // Matcha par
   std::vector<std::string> left, right;
   std::vector<CellState> leftState, rightState;
