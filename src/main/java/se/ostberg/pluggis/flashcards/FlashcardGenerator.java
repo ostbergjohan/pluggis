@@ -128,6 +128,36 @@ public class FlashcardGenerator {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private se.ostberg.pluggis.support.Variety variety;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    @org.springframework.context.annotation.Lazy
+    private se.ostberg.pluggis.stats.StatsService stats;
+
+    /** Det eleven har svårt med just nu i läxan – tas med i nya frågor tills det sitter. */
+    private String hardNowHint(Long homeworkId, boolean vocab) {
+        if (stats == null || homeworkId == null) {
+            return "";
+        }
+        try {
+            var hard = stats.hardNow(homeworkId, 6);
+            if (hard.isEmpty()) {
+                return "";
+            }
+            StringBuilder b = new StringBuilder("\n\nSVÅRT JUST NU – eleven har svarat fel på det här nyligen. ")
+                    .append(vocab ? "Ta med de här glosorna bland de andra. "
+                            : "Låt ungefär en tredjedel av frågorna öva på samma sak, med nya formuleringar (inte samma fråga ord för ord). ")
+                    .append("Övriga frågor som vanligt ur materialet:");
+            for (var x : hard) {
+                b.append("\n- ").append(x.front());
+                if (x.back() != null) {
+                    b.append(" (svar: ").append(x.back()).append(')');
+                }
+            }
+            return b.toString();
+        } catch (RuntimeException e) {
+            return "";
+        }
+    }
+
     public Result quiz(String mode, String topic, String sourceText, String subject, int count, Long homeworkId) {
         return quiz(mode, topic, sourceText, subject, count, homeworkId, null);
     }
@@ -155,6 +185,9 @@ public class FlashcardGenerator {
         if (focused) {
             ask.append("\n\nFOKUS: eleven vill öva på \"").append(focus.trim())
                     .append("\". Gör BARA frågor om det delområdet ur materialet.");
+        }
+        if (!focused) {
+            ask.append(hardNowHint(homeworkId, false));
         }
         if (variety != null) {
             ask.append("\n\n").append(variety.focusHint());
@@ -205,6 +238,9 @@ public class FlashcardGenerator {
         }
         if (topic != null && !topic.isBlank()) {
             ask.append(" Område: ").append(topic).append('.');
+        }
+        if (focus == null || focus.isBlank()) {
+            ask.append(hardNowHint(homeworkId, true));
         }
         if (focus != null && !focus.isBlank()) {
             ask.append("\n\nFOKUS: bara glosor om \"").append(focus.trim()).append("\".");

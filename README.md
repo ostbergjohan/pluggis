@@ -266,7 +266,7 @@ Served by the same service (`src/main/resources/static`, no dependencies or buil
 
 | Tab | What |
 |---|---|
-| Overview | *Needs you* (homework without contents, tasks that are behind), study time, active days, answered questions (points and money only if points are on), **questions per homework** (how many and how many % right, practice and mock test, filter on one homework), today's plan, upcoming homework and tests, latest sessions and exercises |
+| Overview | *Needs you* (homework without contents, tasks that are behind), study time, active days, answered questions (points and money only if points are on), **questions per homework** (how many and how many % right, practice and mock test, filter on one homework, and what's *hard right now*), today's plan, upcoming homework and tests, latest sessions and exercises |
 | Homework & tests | Add, paste text (e.g. from InfoMentor), upload a file (new homework or material for an existing one), fill in what's included, plan, mark as done, delete |
 | Plan | Three weeks ahead; days without tasks are merged. Drag ⠿ to move tasks between days or reorder (⋯ on phones); minutes against the daily max are shown |
 | *The student's name* | Coach (name, tone, wishes, points on/off) · Planning (max per day, study days, study time) · Voice · Calendar (the school's calendar in, and the plan out to Google) · Points (if on) |
@@ -441,7 +441,11 @@ longer has a Practise tab.
   Multiple choice and gaps are marked directly, written questions by Claude (0–2 points, generously). The result page
   starts with **"Det här blev fel"** (what went wrong): each missed question with your answer and the right answer (or
   a good answer for written questions) – in the app and on the Tab5. All questions are under *Visa alla frågor*, and
-  the missed ones become a deck "🔁 Repeat: …". +10 points for doing the test. The plan adds "Testprov i Pluggis" 1–2 days before the test,
+  the missed ones become a deck "🔁 Repeat: …".
+- **Hard right now:** a question counts as hard when it has been answered wrong in the last four weeks and hasn't been
+  right the last two times. New quick quizzes, fill-in-the-gap, vocabulary quizzes and mock tests for that homework
+  include it (reworded, about a third of the questions) until it sits – right twice in a row. The overview shows the
+  list per homework. +10 points for doing the test. The plan adds "Testprov i Pluggis" 1–2 days before the test,
   with a 📝 Start button in the chat. The prompt is in `prompts/exam.md`.
 - **🧩 Match pairs:** concept and explanation (or word and translation) from the homework's decks – tap one and then
   what belongs with it. Time and record per homework (saved on the phone). Played entirely in the app, without Claude.

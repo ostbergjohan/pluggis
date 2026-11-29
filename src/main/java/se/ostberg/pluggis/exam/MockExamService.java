@@ -132,6 +132,10 @@ public class MockExamService {
     private org.springframework.context.ApplicationEventPublisher events;
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
+    @org.springframework.context.annotation.Lazy
+    private se.ostberg.pluggis.stats.StatsService stats;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
     private se.ostberg.pluggis.support.Variety variety;
 
     public Started start(Long homeworkId, int count) {
@@ -149,6 +153,17 @@ public class MockExamService {
         }
         if (focus != null && !focus.isBlank()) {
             task.put("focus", focus.trim());
+        } else if (stats != null && homeworkId != null) {
+            // Det eleven har svårt med just nu: kommer med i provet tills det sitter
+            try {
+                List<String> hard = stats.hardNow(homeworkId, 6).stream()
+                        .map(x -> x.back() == null ? x.front() : x.front() + " (svar: " + x.back() + ")").toList();
+                if (!hard.isEmpty()) {
+                    task.put("hard_now", hard);
+                }
+            } catch (RuntimeException ignored) {
+                // statistiken är en bonus – provet görs ändå
+            }
         }
         task.put("count", Math.max(5, Math.min(15, count <= 0 ? 10 : count)));
         if (h != null) {

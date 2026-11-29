@@ -348,6 +348,18 @@ function pctTag(c) {
   return h('span', { class: 'pct ' + cls }, h('i', { style: `width:${c.percent}%` }), h('b', {}, `${c.percent} %`));
 }
 
+/** Svårt just nu: fel nyligen och inte rätt de två senaste gångerna. Kommer med i nya övningar och testprov tills det sitter. */
+function hardList(hard) {
+  if (!hard || !hard.length) return h('div', { class: 'item-meta', style: 'margin-top:14px' }, 'Svårt just nu: inget – allt som blivit fel sitter nu.');
+  return h('div', { style: 'margin-top:16px' },
+    h('h3', { style: 'margin:0 0 4px' }, 'Svårt just nu'),
+    h('div', { class: 'item-meta', style: 'margin-bottom:8px' },
+      'Det här kommer med i nya snabbquiz, lucktexter och testprov tills det sitter (rätt två gånger i rad).'),
+    h('table', {}, h('thead', {}, h('tr', {}, ['Fråga', 'Rätt svar', 'Fel', 'Rätt'].map(t => h('th', {}, t)))),
+      h('tbody', {}, hard.map(x => h('tr', {}, h('td', {}, x.front), h('td', { class: 'item-meta' }, x.back || ''),
+        h('td', {}, String(x.wrong)), h('td', {}, String(x.right)))))));
+}
+
 function homeworkStatsPanel(panel, rows) {
   const title = r => r.title || 'Utan läxa (egna kortlekar m.m.)';
   if (!rows.length) {
@@ -371,18 +383,20 @@ function homeworkStatsPanel(panel, rows) {
           kpi('Andel rätt', `${r.total.percent} %`, r.total.percent >= 80 ? 'sitter bra' : r.total.percent >= 50 ? 'på god väg' : 'behöver övas mer'),
           kpi('Övningar', count(r.practice), r.practice.questions ? `${r.practice.percent} % rätt` : 'inga än'),
           kpi('Testprov', count(r.exam), r.exam.questions ? `${r.exam.percent} % rätt` : 'inget än')),
-        r.lastAt ? h('div', { class: 'item-meta', style: 'margin-top:8px' }, 'Senast: ' + new Date(r.lastAt).toLocaleDateString(I18N.locale(), { weekday: 'short', day: 'numeric', month: 'numeric' })) : null);
+        r.lastAt ? h('div', { class: 'item-meta', style: 'margin-top:8px' }, 'Senast: ' + new Date(r.lastAt).toLocaleDateString(I18N.locale(), { weekday: 'short', day: 'numeric', month: 'numeric' })) : null,
+        hardList(r.hard));
       return;
     }
     body.replaceChildren(h('table', { class: 'hw-stats' },
-      h('thead', {}, h('tr', {}, ['Läxa', 'Frågor', 'Rätt', 'Övningar', 'Testprov'].map(t => h('th', {}, t)))),
+      h('thead', {}, h('tr', {}, ['Läxa', 'Frågor', 'Rätt', 'Övningar', 'Testprov', 'Svårt just nu'].map(t => h('th', {}, t)))),
       h('tbody', {}, pick.map((r, i) => h('tr', { style: 'cursor:pointer', onclick: () => { sel.value = String(rows.indexOf(r)); draw(); } },
         h('td', {}, r.kind ? kindTag(r.kind) : null, ' ', h('span', { class: 'task' }, title(r)),
           r.subject ? h('div', { class: 'item-meta' }, r.subject) : null),
         h('td', {}, String(r.total.questions)),
         h('td', {}, pctTag(r.total)),
         h('td', {}, r.practice.questions ? `${r.practice.questions} · ${r.practice.percent} %` : '–'),
-        h('td', {}, r.exam.questions ? `${r.exam.questions} · ${r.exam.percent} %` : '–'))))));
+        h('td', {}, r.exam.questions ? `${r.exam.questions} · ${r.exam.percent} %` : '–'),
+        h('td', {}, (r.hard || []).length ? h('span', { class: 'tag late' }, `${r.hard.length} st`) : h('span', { class: 'item-meta' }, '–')))))));
   };
   sel.onchange = draw;
   panel.replaceChildren(h('div', { style: 'display:flex;align-items:center;gap:10px;flex-wrap:wrap' },

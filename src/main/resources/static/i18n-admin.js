@@ -350,6 +350,9 @@ I18N.add({
   'Förklara för Pluggis': 'Explain to Pluggis', 'Förklara för Pluggis, svar': 'Explain to Pluggis, answers', 'Testprov, rättning': 'Mock test, marking',
   'Delområden att öva på': 'Sub-topics to practise',
   // Frågor per läxa (översikten)
+  'Svårt just nu': 'Hard right now', 'Svårt just nu: inget – allt som blivit fel sitter nu.': 'Hard right now: nothing – everything answered wrong has been learned.',
+  'Det här kommer med i nya snabbquiz, lucktexter och testprov tills det sitter (rätt två gånger i rad).': 'This is included in new quick quizzes, fill-in-the-gap and mock tests until it sticks (right twice in a row).',
+  'Fråga': 'Question', 'Rätt svar': 'Right answer', 'Fel': 'Wrong',
   '{0} min på 14 dagar · i snitt {1} min per pluggdag': '{0} min in 14 days · {1} min per study day on average',
   'Inga pluggminuter de senaste 14 dagarna.': 'No study minutes in the last 14 days.',
   '{0} frågor på 14 dagar · {1} rätt ({2} %)': '{0} questions in 14 days · {1} right ({2} %)',

@@ -95,7 +95,61 @@ public class StatsService {
 
     /** En rad per läxa: hur många frågor eleven svarat på och hur stor andel rätt (övningar och testprov). */
     public record HomeworkStats(Long homeworkId, String title, String subject, String kind, LocalDate dueDate,
-                                String status, Count total, Count practice, Count exam, Instant lastAt) {
+                                String status, Count total, Count practice, Count exam, Instant lastAt, List<Hard> hard) {
+    }
+
+    /** En fråga som är svår just nu: fel minst en gång och inte rätt de två senaste gångerna. */
+    public record Hard(String front, String back, int wrong, int right) {
+    }
+
+    /** Hur långt bakåt "svårt just nu" tittar. */
+    static final int HARD_DAYS = 28;
+
+    /**
+     * Svårt just nu: frågor (samma framsida) som eleven svarat fel på och som inte sitter än. En fråga sitter när
+     * de två senaste svaren var rätt – då faller den bort och övas inte extra längre.
+     */
+    static List<Hard> hard(List<ReviewLog> logs, int limit) {
+        Map<String, List<ReviewLog>> byFront = new LinkedHashMap<>();
+        for (ReviewLog r : logs) {
+            if (r.getFront() == null || r.getFront().isBlank()) {
+                continue;
+            }
+            byFront.computeIfAbsent(r.getFront().trim(), k -> new ArrayList<>()).add(r);
+        }
+        record Cand(Hard hard, boolean lastWrong, Instant last) {
+        }
+        List<Cand> out = new ArrayList<>();
+        for (var en : byFront.entrySet()) {
+            List<ReviewLog> list = en.getValue();
+            list.sort(java.util.Comparator.comparing(ReviewLog::getReviewedAt, java.util.Comparator.nullsFirst(java.util.Comparator.naturalOrder())));
+            int wrong = (int) list.stream().filter(r -> !r.isCorrect()).count();
+            int right = list.size() - wrong;
+            int n = list.size();
+            boolean sits = n >= 2 && list.get(n - 1).isCorrect() && list.get(n - 2).isCorrect();
+            if (wrong == 0 || sits) {
+                continue;
+            }
+            ReviewLog last = list.get(n - 1);
+            String back = list.stream().map(ReviewLog::getBack).filter(b -> b != null && !b.isBlank())
+                    .reduce((a, b) -> b).orElse(null);
+            out.add(new Cand(new Hard(en.getKey(), back, wrong, right), !last.isCorrect(), last.getReviewedAt()));
+        }
+        // senast fel först, sedan flest fel, sedan senast övad
+        out.sort(java.util.Comparator.comparing((Cand c) -> !c.lastWrong())
+                .thenComparing(c -> -c.hard().wrong())
+                .thenComparing(Cand::last, java.util.Comparator.nullsLast(java.util.Comparator.reverseOrder())));
+        return out.stream().limit(limit).map(Cand::hard).toList();
+    }
+
+    /** Svårt just nu för en läxa – används när snabbquiz, lucktext och testprov skapas. */
+    @Transactional(readOnly = true)
+    public List<Hard> hardNow(Long homeworkId, int limit) {
+        if (homeworkId == null) {
+            return List.of();
+        }
+        LocalDate from = LocalDate.now(props.zone()).minusDays(HARD_DAYS);
+        return hard(new ArrayList<>(reviews.findByHomeworkIdAndReviewedOnGreaterThanEqual(homeworkId, from)), limit);
     }
 
     @Transactional(readOnly = true)
@@ -126,6 +180,21 @@ public class StatsService {
                 last.merge(hw, at, (x, y) -> x.isAfter(y) ? x : y);
             }
         }
+        // svårt just nu per läxa (de senaste veckorna; äldre svar via kortleken)
+        Map<Long, List<ReviewLog>> recentByHw = new java.util.HashMap<>();
+        for (ReviewLog r : reviews.findByDeviceIdAndReviewedOnGreaterThanEqual(deviceId, LocalDate.now(props.zone()).minusDays(HARD_DAYS))) {
+            Long hw = r.getHomeworkId();
+            if (hw == null && r.getDeckId() != null) {
+                Long found = deckToHomework.computeIfAbsent(r.getDeckId(),
+                        id -> flashcards.deck(id).map(d -> d.getHomeworkId()).filter(x -> x != null).orElse(-1L));
+                hw = found == -1L ? null : found;
+            }
+            if (hw != null && acc.containsKey(hw)) {
+                recentByHw.computeIfAbsent(hw, k -> new ArrayList<>()).add(r);
+            } else {
+                recentByHw.computeIfAbsent(null, k -> new ArrayList<>()).add(r);
+            }
+        }
         List<HomeworkStats> out = new ArrayList<>();
         for (var en : acc.entrySet()) {
             long[] a = en.getValue();
@@ -134,7 +203,8 @@ public class StatsService {
                     h.map(Homework::getTitle).orElse(null), h.map(Homework::getSubject).orElse(null),
                     h.map(x -> x.getKind().name()).orElse(null), h.map(Homework::getDueDate).orElse(null),
                     h.map(x -> x.getStatus().name()).orElse(null),
-                    Count.of(a[0] + a[2], a[1] + a[3]), Count.of(a[0], a[1]), Count.of(a[2], a[3]), last.get(en.getKey())));
+                    Count.of(a[0] + a[2], a[1] + a[3]), Count.of(a[0], a[1]), Count.of(a[2], a[3]), last.get(en.getKey()),
+                    hard(recentByHw.getOrDefault(en.getKey(), new ArrayList<>()), 10)));
         }
         out.sort(java.util.Comparator.comparing(HomeworkStats::lastAt,
                 java.util.Comparator.nullsLast(java.util.Comparator.reverseOrder())));
