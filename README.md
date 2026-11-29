@@ -4,8 +4,9 @@
 
 [![build](https://github.com/ostbergjohan/pluggis/actions/workflows/build.yml/badge.svg)](https://github.com/ostbergjohan/pluggis/actions/workflows/build.yml) [![docker](https://github.com/ostbergjohan/pluggis/actions/workflows/docker.yml/badge.svg)](https://github.com/ostbergjohan/pluggis/actions/workflows/docker.yml)
 
-An AI study buddy for students with ADHD: a student chat on the phone (as an app on the home screen) and a
-parent view in the browser. The brain is Claude, which coaches with questions instead of ready-made answers and
+An AI study buddy for any student who needs help getting started and planning their studying: a student chat on
+the phone (as an app on the home screen) and a parent view in the browser. It's designed with ADHD in mind, and
+what helps there – a clear plan, one step at a time, short tasks, read-aloud – helps most students. The brain is Claude, which coaches with questions instead of ready-made answers and
 helps the student get started, keep time and take one step at a time – with a study plan, flashcards,
 reminders, points and read-aloud. The coach's way of answering follows the ADHD-friendly rules of the
 [i-have-adhd](https://github.com/ayghri/i-have-adhd) Claude skill (next step first, one thing at a time, no filler),
@@ -379,7 +380,7 @@ weight redoes the plan.
 and on the Tab5, unless the voice is off under 🔊), all material can be listened to, answers can be spoken instead of
 written, and the coach and the exercises use ordinary, short words without abbreviations.
 
-**Adapted for ADHD:**
+**Built with ADHD in mind (and useful for everyone):**
 - **One block per subject every day:** tasks are grouped per homework/test (nearest deadline first, then weight) so
   that the student doesn't jump between subjects. Each subject has a fixed colour and symbol (🧪 science, ➗ maths,
   📖 Swedish, 🇬🇧 English, 🗣️ languages, 🌍 social studies …) in the chat, admin and the calendar. Days you have
