@@ -1850,7 +1850,9 @@ static void tickPractice() {
   if (!practicing || !practiceId.length()) { lastActiveTick = millis(); return; }
   if (millis() - lastActiveTick >= 1000) {
     lastActiveTick += 1000;
-    if (millis() - lastTouchAt < 120000) practiceActive++;
+    // Aktiv tid: nyss rört skärmen – eller lyssnar på uppläsningen (då rör man den inte)
+    bool listeningNow = screen == Screen::HwDetail && listening;
+    if (listeningNow || millis() - lastTouchAt < 120000) practiceActive++;
   }
 }
 

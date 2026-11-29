@@ -129,6 +129,7 @@ td input { padding: 5px 8px; }
 .chart .bar { fill: var(--accent); }
 .chart .bar2 { fill: var(--blue); opacity: .8; }
 .chart .axis { fill: var(--muted); font-size: 10px; }
+.chart .val { fill: var(--ink, currentColor); font-size: 10px; font-weight: 600; }
 .legend { display: flex; gap: 14px; font-size: 12px; color: var(--muted); margin-top: 6px; }
 .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
 

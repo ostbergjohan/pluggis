@@ -190,10 +190,11 @@ function homeworkTitle(id) {
 
 // ---------- Diagram ----------
 
-function barChart(series, labels, { height = 160, colors = ['bar', 'bar2'], unit = '' } = {}) {
+function barChart(series, labels, { height = 160, colors = ['bar', 'bar2'], unit = '', values = labels.length <= 16 } = {}) {
   const ns = 'http://www.w3.org/2000/svg';
   const w = 600, pad = 22, n = labels.length;
   const max = Math.max(1, ...series.flat());
+  const top = values ? 16 : 0;   // plats för siffran ovanför den högsta stapeln
   const svg = document.createElementNS(ns, 'svg');
   svg.setAttribute('viewBox', `0 0 ${w} ${height + pad}`);
   svg.setAttribute('role', 'img');
@@ -201,7 +202,7 @@ function barChart(series, labels, { height = 160, colors = ['bar', 'bar2'], unit
   const bw = Math.max(3, (slot - 6) / series.length);
   series.forEach((vals, si) => {
     vals.forEach((v, i) => {
-      const bh = Math.round((v / max) * (height - 14));
+      const bh = Math.round((v / max) * (height - 14 - top));
       const r = document.createElementNS(ns, 'rect');
       r.setAttribute('x', 5 + i * slot + 3 + si * bw);
       r.setAttribute('y', height - bh);
@@ -213,6 +214,16 @@ function barChart(series, labels, { height = 160, colors = ['bar', 'bar2'], unit
       title.textContent = `${labels[i]}: ${v}${unit}`;
       r.append(title);
       svg.append(r);
+      // Siffran syns direkt (hovringstexten syns inte på mobil och surfplatta)
+      if (values && v > 0) {
+        const t = document.createElementNS(ns, 'text');
+        t.setAttribute('x', 5 + i * slot + 3 + si * bw + (bw - 1) / 2);
+        t.setAttribute('y', height - Math.max(bh, 2) - 4);
+        t.setAttribute('text-anchor', 'middle');
+        t.setAttribute('class', 'val');
+        t.textContent = Number.isInteger(v) ? v : v.toFixed(1);
+        svg.append(t);
+      }
     });
   });
   labels.forEach((l, i) => {
@@ -312,13 +323,20 @@ views.oversikt = async (main) => {
         h('div', { class: 'item-meta' }, `${when.toLocaleDateString(I18N.locale(), { weekday: 'short', day: 'numeric', month: 'numeric' })} ${when.toLocaleTimeString(I18N.locale(), { hour: '2-digit', minute: '2-digit' })}`)),
       h('span', { class: 'item-meta' }, `${r.minutes} min`));
   });
-  const labels = stats.perDay.map(d => fmtDay(d.day).replace('.', ''));
+  // Kort etikett ("mån 16") så att 14 dagar får plats utan att gå in i varandra
+  const labels = stats.perDay.map(d => new Date(d.day + 'T12:00').toLocaleDateString(I18N.locale(), { weekday: 'short', day: 'numeric' }).replace('.', ''));
   main.append(h('div', { class: 'grid cols-2', style: 'margin-top:16px' },
     h('section', { class: 'panel recent' }, h('h2', {}, 'Senaste passen och övningarna'),
       recent.length ? h('div', { class: 'list' }, recent) : h('div', { class: 'empty' }, 'Inget de senaste två veckorna.')),
     h('section', { class: 'panel' }, h('h2', {}, 'Pluggminuter per dag'),
+      h('div', { class: 'item-meta', style: 'margin:-4px 0 6px' }, stats.activeDays
+        ? `${stats.totalMinutes} min på 14 dagar · i snitt ${Math.round(stats.totalMinutes / stats.activeDays)} min per pluggdag`
+        : 'Inga pluggminuter de senaste 14 dagarna.'),
       barChart([stats.perDay.map(d => d.minutes)], labels, { unit: ' min' }),
       h('h2', { style: 'margin-top:18px' }, 'Besvarade frågor per dag'),
+      h('div', { class: 'item-meta', style: 'margin:-4px 0 6px' }, stats.totalCardsReviewed
+        ? `${stats.totalCardsReviewed} frågor på 14 dagar · ${stats.totalCardsCorrect} rätt (${Math.round(100 * stats.totalCardsCorrect / stats.totalCardsReviewed)} %)`
+        : 'Inga besvarade frågor de senaste 14 dagarna.'),
       barChart([stats.perDay.map(d => d.cardsReviewed), stats.perDay.map(d => d.cardsCorrect)], labels),
       h('div', { class: 'legend' }, h('span', {}, h('i', { style: 'background:var(--accent)' }), 'besvarade'),
         h('span', {}, h('i', { style: 'background:var(--blue)' }), 'rätt')))));

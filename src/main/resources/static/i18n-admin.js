@@ -350,6 +350,10 @@ I18N.add({
   'Förklara för Pluggis': 'Explain to Pluggis', 'Förklara för Pluggis, svar': 'Explain to Pluggis, answers', 'Testprov, rättning': 'Mock test, marking',
   'Delområden att öva på': 'Sub-topics to practise',
   // Frågor per läxa (översikten)
+  '{0} min på 14 dagar · i snitt {1} min per pluggdag': '{0} min in 14 days · {1} min per study day on average',
+  'Inga pluggminuter de senaste 14 dagarna.': 'No study minutes in the last 14 days.',
+  '{0} frågor på 14 dagar · {1} rätt ({2} %)': '{0} questions in 14 days · {1} right ({2} %)',
+  'Inga besvarade frågor de senaste 14 dagarna.': 'No answered questions in the last 14 days.',
   'Frågor per läxa': 'Questions per homework', 'Alla läxor ({0})': 'All homework ({0})', 'Utan läxa (egna kortlekar m.m.)': 'No homework (own decks etc.)',
   'Inga besvarade frågor än.': 'No answered questions yet.', 'Frågor': 'Questions', 'Rätt': 'Right', 'Övningar': 'Practice', 'Testprov': 'Mock test',
   'Andel rätt': 'Share right', 'sitter bra': 'solid', 'på god väg': 'getting there', 'behöver övas mer': 'needs more practice', 'inget än': 'none yet',
