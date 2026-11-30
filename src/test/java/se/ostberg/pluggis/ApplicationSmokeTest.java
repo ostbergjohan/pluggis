@@ -413,6 +413,17 @@ class ApplicationSmokeTest {
                 .andReturn().getResponse().getContentAsString());
         assertThat(r.path("minutes").asInt()).isEqualTo(3);
         assertThat(r.path("reason").asText()).isNotBlank();
+        // Räknad (om inget pass pågår för eleven): då syns den på översikten under "Senaste passen och övningarna"
+        if (r.path("counted").asBoolean()) {
+            JsonNode stats = json(mvc.perform(get("/api/devices/" + first.path("deviceId").asText() + "/stats").cookie(parent()))
+                    .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+            JsonNode found = null;
+            for (JsonNode x : stats.path("recent")) if (x.path("task").asText().equals("Övning: Lyssnar: Omstartsprovet")) found = x;
+            assertThat(found).as("lyssningen på översikten").isNotNull();
+            assertThat(found.path("minutes").asInt()).isEqualTo(3);
+        } else {
+            assertThat(r.path("reason").asText()).contains("pass");
+        }
         // Utan uppgifter går det inte
         mvc.perform(post("/api/practice/" + java.util.UUID.randomUUID() + "/end").header(TOKEN, code)
                 .contentType(MediaType.APPLICATION_JSON).content("{\"activeSeconds\":180}")).andExpect(status().isNotFound());
