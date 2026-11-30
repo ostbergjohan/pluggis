@@ -165,7 +165,7 @@ public class MockExamService {
                 // statistiken är en bonus – provet görs ändå
             }
         }
-        task.put("count", Math.max(5, Math.min(15, count <= 0 ? 10 : count)));
+        task.put("count", Math.max(5, Math.min(20, count <= 0 ? 10 : count)));
         if (h != null) {
             task.put("title", h.getTitle());
             task.put("subject", h.getSubject());

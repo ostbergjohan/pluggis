@@ -950,6 +950,20 @@ views.kort = async () => {
 const focusState = { chosen: {}, topics: {} };
 function focusOf(homeworkId) { return focusState.chosen[homeworkId] || ''; }
 
+// Antal frågor just den här gången: null = standard (förälderns val), annars 10/15/20. Gäller tills appen laddas om.
+const countState = { chosen: null };
+function countRow() {
+  const row = h('div', { class: 'focus-row' });
+  const paint = () => {
+    const std = 'Standard';   // förälderns val (övningar och testprov kan ha olika antal)
+    row.replaceChildren(h('span', { class: 'focus-label' }, 'Frågor:'),
+      ...[null, 10, 15, 20].map(n => h('button', { class: 'focus-chip' + (n === countState.chosen ? ' on' : ''),
+        onclick: () => { countState.chosen = n; paint(); } }, n === null ? std : String(n))));
+  };
+  paint();
+  return row;
+}
+
 /** Knappraden "Öva på: Allt · Siffror · Veckodagar …" för vald läxa. getId() ger läxans id. */
 function focusRow(getId) {
   const row = h('div', { class: 'focus-row' });
@@ -985,7 +999,7 @@ function quizMaker(list) {
   sel.addEventListener('change', () => { focus.paint(); paintVocab(); });
   paintVocab();
   return h('div', { class: 'box quiz-maker' },
-    h('div', { class: 'quiz-title' }, 'Ny övning'), sel, focus.el,
+    h('div', { class: 'quiz-title' }, 'Ny övning'), sel, focus.el, countRow(),
     h('div', { class: 'quiz-btns six' },
       h('button', { class: 'quiz-btn', onclick: go('quiz') }, '⚡', h('span', {}, 'Snabbquiz'), h('small', {}, 'fyra alternativ')),
       h('button', { class: 'quiz-btn', onclick: go('cloze') }, '✏️', h('span', {}, 'Lucktext'), h('small', {}, 'fyll i ordet')),
@@ -1013,7 +1027,7 @@ async function makeQuiz(homeworkId, mode, btn) {
   const label = btn ? btn.closest('button').innerHTML : '';
   if (btn) { btn = btn.closest('button'); btn.disabled = true; btn.innerHTML = '⏳<span>Pluggis gör frågor…</span><small>tar några sekunder</small>'; }
   try {
-    const r = await api('/api/flashcards/quiz', { method: 'POST', body: { homeworkId, mode, count: 10, focus: focusOf(homeworkId) || null } });
+    const r = await api('/api/flashcards/quiz', { method: 'POST', body: { homeworkId, mode, count: countState.chosen, focus: focusOf(homeworkId) || null } });
     if (r.note) toast(r.note);
     practiceDeck({ deck: r.deck, dueNow: r.cardCount, vocab: mode === 'vocab' });
   } catch (e) {
@@ -1271,7 +1285,7 @@ async function startExam(homeworkId, btn) {
   if (btn) { btn.disabled = true; btn.innerHTML = '⏳<span>Pluggis gör provet…</span><small>tar en halv minut</small>'; }
   let ex;
   try {
-    ex = await api('/api/exam/start', { method: 'POST', body: { homeworkId, count: 10, focus: focusOf(homeworkId) || null } });
+    ex = await api('/api/exam/start', { method: 'POST', body: { homeworkId, count: countState.chosen, focus: focusOf(homeworkId) || null } });
   } catch (e) {
     toast(e.message || 'Det gick inte just nu', true);
     if (btn) { btn.disabled = false; btn.innerHTML = label; }
@@ -1712,7 +1726,7 @@ async function homeworkDetail(id) {
   }
   page.append(h('button', { class: 'big', style: 'margin-top:16px', onclick: () => openUpload(x.id) }, '📷 Lägg till sidor eller filer'));
   if (x.kind !== 'OTHER') {
-    page.append(h('h3', {}, 'Öva'), focusRow(() => x.id).el, h('div', { class: 'quiz-btns six' },
+    page.append(h('h3', {}, 'Öva'), focusRow(() => x.id).el, countRow(), h('div', { class: 'quiz-btns six' },
       h('button', { class: 'quiz-btn', onclick: (e) => makeQuiz(x.id, 'quiz', e.target) }, '⚡', h('span', {}, 'Snabbquiz'), h('small', {}, 'fyra alternativ')),
       h('button', { class: 'quiz-btn', onclick: (e) => makeQuiz(x.id, 'cloze', e.target) }, '✏️', h('span', {}, 'Lucktext'), h('small', {}, 'fyll i ordet')),
       h('button', { class: 'quiz-btn', onclick: (e) => explainFor(x.id, e.target) }, '🧠', h('span', {}, 'Förklara'), h('small', {}, 'lär ut till Pluggis')),
@@ -2147,6 +2161,8 @@ async function start() {
     S.serverVoice = !!me.serverVoice;
     S.points = me.pointsEnabled !== false;
     S.version = me.version || null;
+    S.practiceCount = me.practiceCount || 10;   // antal frågor som standard (föräldern väljer i admin)
+    S.examCount = me.examCount || 10;
     I18N.setLang(me.language);   // elevens språk (sv/en), sätts i föräldravyn
     paintPoints();
     if (S.voice === 'pluggis' && !S.serverVoice) S.voice = 'telefon';

@@ -15,7 +15,7 @@ public class StudentController {
 
     public record Update(String name, String tone, String extra, Integer maxMinutesPerDay, java.util.List<String> studyDays,
                          String studyTime, String studyCue, Boolean pointsEnabled, String language,
-                         java.util.List<Integer> planLead) {
+                         java.util.List<Integer> planLead, Integer practiceCount, Integer examCount) {
     }
 
     private final StudentProfile profile;
@@ -43,6 +43,9 @@ public class StudentController {
         m.put("maxMinutesPerDay", planning.maxMinutesPerDay());
         m.put("studyDays", planning.studyDays().stream().sorted().map(Enum::name).toList());
         m.put("planLead", planning.planLead().toList());
+        m.put("practiceCount", students.current().getPracticeCount());
+        m.put("examCount", students.current().getExamCount());
+        m.put("counts", se.ostberg.pluggis.student.Student.COUNTS);
         m.put("planLeadDefaults", se.ostberg.pluggis.planning.PlanStart.Lead.defaults().toList());
         var st = students.current();
         m.put("studyTime", st.studyTimeOrDefault().toString());
@@ -81,6 +84,12 @@ public class StudentController {
             students.save(s);
             // Ny pluggtid → passen i Google Kalender flyttas
             events.publishEvent(new se.ostberg.pluggis.planning.PlanningService.PlanChanged(s.getId()));
+        }
+        if (body.practiceCount() != null || body.examCount() != null) {
+            var s = students.current();
+            if (body.practiceCount() != null) s.setPracticeCount(body.practiceCount());
+            if (body.examCount() != null) s.setExamCount(body.examCount());
+            students.save(s);
         }
         if (body.planLead() != null) {
             var s = students.current();

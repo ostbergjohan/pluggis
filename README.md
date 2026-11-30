@@ -454,6 +454,10 @@ longer has a Practise tab.
   the missed ones become a deck "🔁 Repeat: …". +10 points for doing the test. The plan adds "Testprov i Pluggis"
   1–2 days before the test (and one halfway for bigger tests), with a 📝 Start button in the chat. The prompt is in
   `prompts/exam.md`.
+- **Number of questions:** the parent sets the default for practice (quick quiz, fill in the gap, vocabulary quiz)
+  and for the mock test under **Eleven → Planering** – 10, 15 or 20. The student can pick 10, 15 or 20 just that
+  time (a row of chips in the app, a button on the Tab5). In the mock test you can go back a question (*‹ Förra*)
+  and change the answer, in the app and on the Tab5.
 - **Hard right now:** a question counts as hard when it has been answered wrong in the last four weeks and hasn't been
   right the last two times. New quick quizzes, fill-in-the-gap, vocabulary quizzes and mock tests for that homework
   include it (reworded, about a third of the questions) until it sits – right twice in a row. The overview shows the

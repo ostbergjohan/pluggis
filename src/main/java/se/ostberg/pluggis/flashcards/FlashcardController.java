@@ -53,6 +53,17 @@ public class FlashcardController {
     public record GradeRequest(boolean correct) {
     }
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private se.ostberg.pluggis.student.StudentService students;
+
+    private int practiceCount() {
+        try {
+            return students == null ? 10 : students.current().getPracticeCount();
+        } catch (RuntimeException e) {
+            return 10;
+        }
+    }
+
     private final FlashcardService flashcards;
     private final FlashcardGenerator generator;
     private final ApplicationEventPublisher events;
@@ -106,8 +117,10 @@ public class FlashcardController {
             if (body.focus() != null && !body.focus().isBlank()) {
                 topic = body.focus().trim() + " (" + topic + ")";   // syns i kortlekens namn
             }
+            // Inget antal (eller 0) = föräldrens standard för eleven
+            int count = body.count() == null || body.count() <= 0 ? practiceCount() : body.count();
             return ResponseEntity.ok(generator.quiz(body.mode(), topic, source.toString(), subject,
-                    body.count() == null ? 10 : body.count(), body.homeworkId(), body.focus()));
+                    count, body.homeworkId(), body.focus()));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.unprocessableEntity().body(java.util.Map.of("error", e.getMessage()));
         } catch (RuntimeException e) {

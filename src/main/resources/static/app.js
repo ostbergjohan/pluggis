@@ -1859,6 +1859,15 @@ function planningPanel() {
     const leadRow = (label, hint, i) => h('tr', {},
       h('td', {}, h('div', {}, label), h('div', { class: 'item-meta' }, hint)),
       h('td', {}, leadInputs[i + 1]), h('td', {}, leadInputs[i]));
+    // Antal frågor som standard (eleven kan välja 10/15/20 just den gången i appen och på Tab5)
+    const countSel = (v) => h('select', {}, [10, 15, 20].map(n => h('option', { value: String(n), selected: n === v }, `${n} frågor`)));
+    const practiceCount = countSel(s.practiceCount || 10), examCount = countSel(s.examCount || 10);
+    const countBox = h('div', { style: 'margin-top:14px' },
+      h('label', {}, 'Antal frågor'),
+      h('div', { class: 'grid cols-2', style: 'gap:10px;margin-top:4px' },
+        h('div', {}, h('div', { class: 'item-meta' }, 'Övningar (snabbquiz, lucktext, glosförhör)'), practiceCount),
+        h('div', {}, h('div', { class: 'item-meta' }, 'Testprov'), examCount)),
+      h('p', { class: 'item-meta', style: 'margin:4px 0 0' }, 'Standard. Eleven kan välja 10, 15 eller 20 just den gången i appen och på Tab5.'));
     const leadBox = h('div', { style: 'margin-top:14px' },
       h('label', {}, 'När börjar pluggandet inför prov?'),
       h('p', { class: 'item-meta', style: 'margin:2px 0 6px' },
@@ -1878,12 +1887,13 @@ function planningPanel() {
         h('div', {}, h('label', {}, 'När (om-så-plan)'), cue)),
       h('p', { class: 'item-meta' }, 'Bestäm gärna tillsammans med eleven: "När jag ätit mellanmål, då tar jag fram boken." Påminnelsen kommer vid pluggtiden och en knuff två timmar senare; passet i Google Kalender läggs då.'),
       leadBox,
+      countBox,
       h('label', { style: 'display:flex;gap:6px;align-items:center;margin-top:10px' }, replan, 'Gör om befintliga planer med de nya inställningarna'),
       h('div', { class: 'toolbar', style: 'margin-top:12px' },
         h('button', { class: 'primary', onclick: async (e) => {
           const days = boxes.map(b => b.querySelector('input')).filter(c => c.checked).map(c => c.dataset.day);
           if (!days.length) return toast('Välj minst en pluggdag', true);
-          const r = await run(() => api('/api/student', { method: 'PUT', body: { maxMinutesPerDay: Number(minutes.value), studyDays: days, studyTime: time.value, studyCue: cue.value, planLead: leadInputs.map(x => Number(x.value) || 1) } }), e.target);
+          const r = await run(() => api('/api/student', { method: 'PUT', body: { maxMinutesPerDay: Number(minutes.value), studyDays: days, studyTime: time.value, studyCue: cue.value, planLead: leadInputs.map(x => Number(x.value) || 1), practiceCount: Number(practiceCount.value), examCount: Number(examCount.value) } }), e.target);
           if (!r) return;
           s = r;
           if (replan.checked) {

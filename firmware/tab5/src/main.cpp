@@ -516,6 +516,7 @@ static std::vector<long> allDeckIds, allDeckHw;
 static std::vector<String> mkTopics;
 static long mkTopicsFor = -1;
 static int mkFocus = 0;   // 0 = Allt
+static int mkCount = 0;   // antal frågor just den här gången: 0 = standard (förälderns val), annars 10/15/20
 static String currentFocus() { return mkFocus > 0 && mkFocus <= (int)mkTopics.size() ? mkTopics[mkFocus - 1] : String(); }   // alla kortlekar och deras läxa – för Matcha par
 static String makeBusy;
 static bool decksLoaded = false;
@@ -952,7 +953,7 @@ static void makeQuiz(long homeworkId, const char* mode) {
   JsonDocument doc;
   String focus = mkTopicsFor == homeworkId ? currentFocus() : String();
   int code = api("POST", "/api/flashcards/quiz", "{\"homeworkId\":" + String(homeworkId) + ",\"mode\":\"" + mode +
-                 "\",\"count\":10" + (focus.length() ? ",\"focus\":\"" + jsonEscape(focus) + "\"" : String()) + "}", &doc, 120000);
+                 "\",\"count\":" + String(mkCount) + (focus.length() ? ",\"focus\":\"" + jsonEscape(focus) + "\"" : String()) + "}", &doc, 120000);
   makeBusy = "";
   if (code == 422 && vocab) {
     ovaMessage = clean(doc["error"] | "Hittade inga glosor i läxan.") + "\n\nLägg till ett foto på glosorna i Pluggis-appen.";
@@ -1059,7 +1060,7 @@ static void startGame(int which, long hw, const String& title) {
     if (code == 200) explainApply(doc);
   } else if (game == Game::Exam) {
     gameBusy("Pluggis gör ett testprov av materialet ...\n\nDet kan ta en minut.");
-    int code = api("POST", "/api/exam/start", "{\"homeworkId\":" + String(hw) + ",\"count\":10" + focusJson + "}", &doc, 180000);
+    int code = api("POST", "/api/exam/start", "{\"homeworkId\":" + String(hw) + ",\"count\":" + String(mkCount) + focusJson + "}", &doc, 180000);
     gameMsg = code == 200 ? "" : serverError(doc, "Det gick inte att göra ett testprov just nu (" + String(code) + ").");
     examQs.clear();
     examAns.clear();
@@ -2292,6 +2293,7 @@ static void drawOvaList() {
   m.topicsLoading = mkTopicsFor != sel.id;
   if (!m.topicsLoading) for (auto& t : mkTopics) m.topics.push_back(S(t));
   m.focus = mkFocus;
+  m.count = mkCount;
   m.last = S(lastText);
   m.canAgain = lastKind >= 0;
   m.language = sel.language;
@@ -3101,6 +3103,7 @@ static void onAction(const ui::Action& a) {
       if (a.a >= 0 && a.a < (int)makeList.size() && !makeBusy.length()) { makeIdx = a.a; mkFocus = 0; dirtyOva = true; }
       break;
     case ui::Act::OvaFocus: mkFocus = a.a; dirtyOva = true; break;
+    case ui::Act::OvaCount: mkCount = mkCount == 0 ? 10 : mkCount >= 20 ? 0 : mkCount + 5; dirtyOva = true; break;
     case ui::Act::OvaExercise:
       if (!makeList.empty() && !makeBusy.length()) startExercise(a.a, makeList[makeIdx].id);
       break;
@@ -3162,6 +3165,9 @@ static void onAction(const ui::Action& a) {
     }
     case ui::Act::GameSkip:
       if (game == Game::Exam && !gameDone) examNext();
+      break;
+    case ui::Act::GamePrev:   // testprovet: backa en fråga (svaret ligger kvar och kan ändras)
+      if (game == Game::Exam && !gameDone && examI > 0) { examI--; examSpoken = examI; dirtyOva = true; }
       break;
     case ui::Act::GameLeft:
       if (game == Game::Match && a.a < (int)matched.size() && !matched[a.a]) { selL = a.a; dirtyOva = true; }

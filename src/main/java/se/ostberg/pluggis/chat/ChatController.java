@@ -54,9 +54,17 @@ public class ChatController {
     @GetMapping("/me")
     public Map<String, Object> me() {
         var me = students.current();
-        return Map.of("deviceId", me.getDeviceId(), "name", me.getName(), "studentId", me.getId(),
-                "serverVoice", speech.ttsEnabled(), "pointsEnabled", me.isPointsEnabled(), "version", UI_VERSION,
-                "language", me.getLanguage());
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("deviceId", me.getDeviceId());
+        m.put("name", me.getName());
+        m.put("studentId", me.getId());
+        m.put("serverVoice", speech.ttsEnabled());
+        m.put("pointsEnabled", me.isPointsEnabled());
+        m.put("version", UI_VERSION);
+        m.put("language", me.getLanguage());
+        m.put("practiceCount", me.getPracticeCount());   // antal frågor som standard (föräldern väljer)
+        m.put("examCount", me.getExamCount());
+        return m;
     }
 
     @GetMapping("/link")

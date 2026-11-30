@@ -145,6 +145,7 @@ I18N.add({
     'No homework or tests to practise right now. Add homework or send material with 📎, and Pluggis can make exercises from it.',
   'Tips: säg "förhör mig" i chatten så förhör Pluggis dig med rösten i stället.': 'Tip: say "quiz me" in the chat and Pluggis will quiz you by voice instead.',
   'Letar delområden …': 'Looking for sub-topics …',
+  'Frågor:': 'Questions:', 'Standard': 'Default',
   'Öva på:': 'Practise:', 'Allt': 'Everything',
   'Ny övning': 'New exercise',
   'Snabbquiz': 'Quick quiz', 'fyra alternativ': 'four options',

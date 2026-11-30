@@ -21,6 +21,17 @@ public class MockExamController {
     private static final Logger log = LoggerFactory.getLogger(MockExamController.class);
     private final MockExamService exams;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private se.ostberg.pluggis.student.StudentService students;
+
+    private int examCount() {
+        try {
+            return students == null ? 10 : students.current().getExamCount();
+        } catch (RuntimeException e) {
+            return 10;
+        }
+    }
+
     public MockExamController(MockExamService exams) {
         this.exams = exams;
     }
@@ -35,7 +46,9 @@ public class MockExamController {
     @PostMapping("/start")
     public ResponseEntity<?> start(@RequestBody StartRequest body) {
         try {
-            return ResponseEntity.ok(exams.start(body.homeworkId(), body.count() == null ? 10 : body.count(), body.focus()));
+            // Inget antal (eller 0) = föräldrens standard för eleven
+            int count = body.count() == null || body.count() <= 0 ? examCount() : body.count();
+            return ResponseEntity.ok(exams.start(body.homeworkId(), count, body.focus()));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.unprocessableEntity().body(Map.of("error", e.getMessage()));
         } catch (RuntimeException e) {

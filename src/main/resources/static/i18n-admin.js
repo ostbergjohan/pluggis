@@ -351,6 +351,8 @@ I18N.add({
   'Delområden att öva på': 'Sub-topics to practise',
   // Frågor per läxa (översikten)
   'När börjar pluggandet inför prov?': 'When does studying for a test start?',
+  'Antal frågor': 'Number of questions', 'Övningar (snabbquiz, lucktext, glosförhör)': 'Practice (quick quiz, fill in the gap, vocabulary quiz)',
+  '{0} frågor': '{0} questions', 'Standard. Eleven kan välja 10, 15 eller 20 just den gången i appen och på Tab5.': 'Default. The student can pick 10, 15 or 20 just that time in the app and on the Tab5.',
   'Pluggis räknar ut hur många dagar provet behöver (lästid, övning och testprov, gånger vikten) och börjar så, men aldrig tidigare än "tidigast" och aldrig senare än "senast". Dagar före provet.': 'Pluggis works out how many days the test needs (reading, practice and mock test, times the weight) and starts then, but never earlier than "earliest" and never later than "latest". Days before the test.',
   'Tidigast': 'Earliest', 'Senast': 'Latest', 'Litet förhör': 'Small quiz', 'Vanligt prov': 'Normal test', 'Stort prov': 'Big test',
   'vikt 30 % eller lägre': 'weight 30 % or less', 'vikt 40–70 %': 'weight 35–75 %', 'vikt 80 % eller högre': 'weight 80 % or more', 'Återställ standard': 'Reset to default',

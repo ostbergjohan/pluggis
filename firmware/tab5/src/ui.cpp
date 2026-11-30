@@ -1215,6 +1215,22 @@ void buildOva(const Ova& m) {
   lv_obj_set_flex_flow(topics, LV_FLEX_FLOW_ROW);
   lv_obj_set_flex_align(topics, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
   lv_obj_set_style_pad_column(topics, 10, 0);
+  // antal frågor: tryck för att byta (standard → 10 → 15 → 20)
+  {
+    lv_obj_t* b = box(topics);
+    lv_obj_add_flag(b, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_size(b, LV_SIZE_CONTENT, 54);
+    lv_obj_set_style_pad_hor(b, 22, 0);
+    lv_obj_set_style_radius(b, 999, 0);
+    lv_obj_set_style_bg_opa(b, LV_OPA_COVER, 0);
+    lv_obj_set_style_bg_color(b, C(m.count ? YELLOW : SURFACE2), 0);
+    lv_obj_set_style_bg_color(b, C(LINE), LV_STATE_PRESSED);
+    lv_obj_add_style(b, &stTrans, 0);
+    std::string t = m.count ? std::to_string(m.count) + " frågor" : std::string("Frågor: standard");
+    lv_obj_t* l = label(b, t, F_S, m.count ? 0x022153 : 0xC9D6E8);
+    lv_obj_set_align(l, LV_ALIGN_LEFT_MID);
+    lv_obj_add_event_cb(b, onClick, LV_EVENT_CLICKED, pack(Act::OvaCount, 0));
+  }
   if (m.topicsLoading) {
     spinner(topics, 34);
     label(topics, "Letar delområden ...", F_S, MUTED);
@@ -1520,12 +1536,14 @@ void buildGame(const Game& m) {
     if (hasChoices) {
       int oh = 2 * 108 + GAP, oy = CH - GAP - oh;
       questionCard(c, 80, oy - GAP - 80, m.question, "", MUTED, Act::GameSpeak);
+      if (m.qIndex > 0) button(c, PAD + 16, 96, 170, 56, "Förra", Kind::Secondary, Act::GamePrev, 0, LV_SYMBOL_LEFT, 999);
       std::vector<int> st;
       for (auto& ch : m.choices) st.push_back(ch == m.answer ? 3 : 0);
       options(c, oy, oh, m.choices, st, Act::GameChoice);
     } else {
       int ah = m.answer.empty() ? 0 : 64;
       questionCard(c, 80, by - GAP - 80 - ah, m.question, "", MUTED, Act::GameSpeak);
+      if (m.qIndex > 0) button(c, PAD + 16, 96, 170, 56, "Förra", Kind::Secondary, Act::GamePrev, 0, LV_SYMBOL_LEFT, 999);
       if (ah) textIn(c, "Ditt svar: " + m.answer, PAD, by - ah - 4, W - 2 * PAD, ah - 8, GOOD, {F_M, F_S}, LV_TEXT_ALIGN_CENTER, true);
       int bw = (W - 2 * PAD - GAP) / 2;
       talkButton(c, PAD, by, bw, BH, "Håll in och svara", m.recording);

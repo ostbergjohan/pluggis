@@ -59,12 +59,13 @@ enum class Act : uint16_t {
   // Öva
   OvaSelect,      // a = rad i läxlistan
   OvaFocus,       // a = delområde (0 = Allt)
+  OvaCount,       // byt antal frågor: standard → 10 → 15 → 20
   OvaExercise,    // a = 0 Snabbquiz … 5 Rätt ordning
   OvaAgain,
   // Ett kort
   CardSpeak, CardOption, CardNext, CardReveal, CardKnew, CardDidnt,
   // Förklara, Testprov, Matcha par, Rätt ordning
-  GameSpeak, GameChoice, GameSkip, GameLeft, GameRight, GameStep,
+  GameSpeak, GameChoice, GameSkip, GamePrev, GameLeft, GameRight, GameStep,
   // Läxor och plan
   HwOpen, HwBack, HwPrev, HwPlay, HwNext,
   PlanPrev, PlanNext, PlanRow, PlanCheck,
@@ -204,6 +205,7 @@ struct Ova {
   std::string meta;          // "NO · Fredag 28/11"
   uint32_t color = ACCENT;
   bool topicsLoading = false;
+  int count = 0;                     // antal frågor just nu: 0 = standard (förälderns val), annars 10/15/20
   std::vector<std::string> topics;   // utan "Allt"
   int focus = 0;                     // 0 = Allt
   bool language = false;             // språkläxa: Glosförhör i stället för Förklara

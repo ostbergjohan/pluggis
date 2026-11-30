@@ -69,6 +69,10 @@ public class Student {
     @jakarta.persistence.Column(length = 40)
     private String planLead;
 
+    /** Antal frågor som standard: övningar (snabbquiz, lucktext, glosförhör) och testprov – 10, 15 eller 20. */
+    private Integer practiceCount;
+    private Integer examCount;
+
     private Instant createdAt = Instant.now();
 
     protected Student() {
@@ -124,5 +128,18 @@ public class Student {
     public String getStudyDays() { return studyDays; }
     public String getPlanLead() { return planLead; }
     public void setPlanLead(String planLead) { this.planLead = planLead; }
+
+    /** Tillåtna antal frågor. */
+    public static final java.util.List<Integer> COUNTS = java.util.List.of(10, 15, 20);
+
+    public int getPracticeCount() { return practiceCount == null ? 10 : practiceCount; }
+    public int getExamCount() { return examCount == null ? 10 : examCount; }
+    public void setPracticeCount(int n) { this.practiceCount = count(n); }
+    public void setExamCount(int n) { this.examCount = count(n); }
+
+    /** Närmaste tillåtna antal (10, 15 eller 20). */
+    public static int count(int n) {
+        return n <= 12 ? 10 : n <= 17 ? 15 : 20;
+    }
     public void setStudyDays(String days) { this.studyDays = days; }
 }

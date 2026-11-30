@@ -63,7 +63,7 @@ let exTurn = 0;
 async function api(route) {
   const url = new URL(route.request().url());
   const p = url.pathname + url.search;
-  if (url.pathname === '/api/chat/me') return json(route, { deviceId: 'fred', name: 'Fred', serverVoice: true, pointsEnabled: true, version: 'x', language: EN ? 'en' : 'sv' });
+  if (url.pathname === '/api/chat/me') return json(route, { deviceId: 'fred', name: 'Fred', serverVoice: true, pointsEnabled: true, version: 'x', language: EN ? 'en' : 'sv', practiceCount: 10, examCount: 15 });
   if (url.pathname.endsWith('/rewards/events')) return json(route, [
     { points: 10, reason: 'Pluggpass 10 min', awardedOn: iso(0), kind: 'SESSION_MINUTES' },
     { points: 5, reason: 'Förklarade Fotosyntesen för Pluggis', awardedOn: iso(0), kind: 'BONUS' },
