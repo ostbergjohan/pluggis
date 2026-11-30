@@ -359,6 +359,7 @@ I18N.add({
   'Tidigast': 'Earliest', 'Senast': 'Latest', 'Litet förhör': 'Small quiz', 'Vanligt prov': 'Normal test', 'Stort prov': 'Big test',
   'vikt 30 % eller lägre': 'weight 30 % or less', 'vikt 40–70 %': 'weight 35–75 %', 'vikt 80 % eller högre': 'weight 80 % or more', 'Återställ standard': 'Reset to default',
   'Senaste': 'Latest', '{0} · {1} st · {2} min': '{0} · {1} · {2} min', '{0} pass och övningar · {1} min': '{0} sessions and exercises · {1} min',
+  '{0} · {1} delar': '{0} · {1} parts',
   'Svårt just nu': 'Hard right now', 'Svårt just nu: inget – allt som blivit fel sitter nu.': 'Hard right now: nothing – everything answered wrong has been learned.',
   'Det här kommer med i nya snabbquiz, lucktexter och testprov tills det sitter (rätt två gånger i rad).': 'This is included in new quick quizzes, fill-in-the-gap and mock tests until it sticks (right twice in a row).',
   'Fråga': 'Question', 'Rätt svar': 'Right answer', 'Fel': 'Wrong',

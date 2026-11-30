@@ -335,7 +335,28 @@ views.oversikt = async (main) => {
 };
 
 /** Pass och övningar: de senaste, eller alla en vald dag (med dagens summa). */
-function recentByDay(all) {
+/** Slår ihop pass i följd med samma namn (t.ex. lyssnande som pausats några gånger) till ett: högst 20 min mellanrum. */
+function mergeRecent(list) {
+  const MS = 60000, GAP = 20 * MS;
+  const sorted = list.slice().sort((a, b) => a.startedAt.localeCompare(b.startedAt));
+  const out = [];
+  for (const r of sorted) {
+    const start = new Date(r.startedAt).getTime();
+    const last = out[out.length - 1];
+    if (last && last.task === r.task && new Date(last.startedAt).toDateString() === new Date(start).toDateString()
+        && start - last.endMs <= GAP) {
+      last.minutes += r.minutes || 0;
+      last.endMs = Math.max(last.endMs, start + (r.minutes || 0) * MS);
+      last.parts++;
+    } else {
+      out.push({ ...r, minutes: r.minutes || 0, endMs: start + (r.minutes || 0) * MS, parts: 1 });
+    }
+  }
+  return out.reverse();   // senaste först
+}
+
+function recentByDay(raw) {
+  const all = mergeRecent(raw);
   const dayKey = r => { const d = new Date(r.startedAt); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
   const days = {};
   for (const r of all) (days[dayKey(r)] = days[dayKey(r)] || []).push(r);
@@ -347,7 +368,8 @@ function recentByDay(all) {
   const body = h('div');
   const row = (r, withDay) => {
     const when = new Date(r.startedAt);
-    const time = when.toLocaleTimeString(I18N.locale(), { hour: '2-digit', minute: '2-digit' });
+    const hm = d => d.toLocaleTimeString(I18N.locale(), { hour: '2-digit', minute: '2-digit' });
+    const time = r.parts > 1 ? `${hm(when)}–${hm(new Date(r.endMs))} · ${r.parts} delar` : hm(when);
     return h('div', { class: 'check' },
       h('div', { class: 'grow' }, h('div', { class: 'task' }, (r.task || '').replace(/^Övning:\s*/, '') || 'Pass'),
         h('div', { class: 'item-meta' }, withDay ? `${when.toLocaleDateString(I18N.locale(), { weekday: 'short', day: 'numeric', month: 'numeric' })} ${time}` : time)),
