@@ -45,6 +45,10 @@ dem, så låt ungefär en tredjedel av frågorna komma därifrån – som "open"
 "choice"/"cloze" när det passar. Skriv om till enkel svenska men behåll vad frågan prövar. Välj olika frågor från
 gång till gång (se `variation`). Går en fråga inte att svara på ur materialet: hoppa över den.
 
+Är `mode` "book": eleven övar på just bokens frågor. Gör EN fråga per fråga i `book_questions`, i samma ordning,
+alla som "open", med ett kort modellsvar och nyckelpunkter ur materialet. Behåll frågan nästan ordagrant (bara
+enklare ord om det behövs). Övriga regler om blandning och antal gäller inte då.
+
 Finns `focus` i uppgiften: eleven har valt att öva på just det delområdet. Håll dig ENBART till det (ur materialet);
 `variation` gäller då bara inom det delområdet.
 

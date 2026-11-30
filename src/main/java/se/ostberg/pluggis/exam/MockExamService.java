@@ -143,7 +143,13 @@ public class MockExamService {
     }
 
     public Started start(Long homeworkId, int count, String focus) {
+        return start(homeworkId, count, focus, null);
+    }
+
+    /** {@code mode} "book": bara bokens egna frågor, som skrivfrågor som Pluggis rättar. */
+    public Started start(Long homeworkId, int count, String focus, String mode) {
         prune();
+        boolean book = "book".equals(mode);
         Homework h = homeworkId == null ? null
                 : homework.get(homeworkId).orElseThrow(() -> new IllegalArgumentException("Hittar inte provet"));
         Map<String, Object> task = new LinkedHashMap<>();
@@ -151,7 +157,9 @@ public class MockExamService {
         if (variety != null) {
             task.put("variation", variety.focusHint());
         }
-        if (focus != null && !focus.isBlank()) {
+        if (book) {
+            task.put("mode", "book");
+        } else if (focus != null && !focus.isBlank()) {
             task.put("focus", focus.trim());
         } else if (stats != null && homeworkId != null) {
             // Det eleven har svårt med just nu: kommer med i provet tills det sitter
@@ -174,16 +182,28 @@ public class MockExamService {
             String mat = materials.allText(h.getId());
             task.put("material", mat.length() > 20000 ? mat.substring(0, 20000) : mat);
             List<String> bq = materials.bookQuestions(h.getId());
-            if (!bq.isEmpty()) {
+            if (book && bq.isEmpty()) {
+                throw new IllegalArgumentException("Det finns inga frågor från boken i materialet");
+            }
+            if (book) {
+                // olika frågor från gång till gång när boken har fler än som ryms
+                List<String> pick = new ArrayList<>(bq);
+                Collections.shuffle(pick);
+                int n = Math.max(1, Math.min(pick.size(), count <= 0 ? 10 : count));
+                List<String> chosen = pick.subList(0, n);
+                task.put("book_questions", bq.stream().filter(chosen::contains).toList());   // bokens ordning
+                task.put("count", n);
+            } else if (!bq.isEmpty()) {
                 task.put("book_questions", bq);
             }
         }
         Generated g = ask(task, Generated.class, "exam");
         List<Q> qs = clean(g);
-        if (qs.size() < 3) {
+        if (qs.size() < (book ? 1 : 3)) {
             throw new IllegalArgumentException(g.note() != null ? g.note() : "Det gick inte att göra ett testprov av materialet");
         }
-        String title = g.title() == null || g.title().isBlank() ? "Testprov" + (h == null ? "" : ": " + h.getTitle()) : g.title().trim();
+        String title = book && h != null ? "Bokens frågor: " + h.getTitle()
+                : g.title() == null || g.title().isBlank() ? "Testprov" + (h == null ? "" : ": " + h.getTitle()) : g.title().trim();
         Exam e = new Exam(StudentContext.currentOrDefault(), homeworkId, title, qs);
         exams.put(e.id, e);
         int max = qs.stream().mapToInt(Q::max).sum();

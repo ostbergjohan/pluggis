@@ -517,6 +517,8 @@ static std::vector<long> allDeckIds, allDeckHw;
 // Fokus: delområden i vald läxa ("Siffror 1–100", "Veckodagar" …) – välj ett eller Allt
 static std::vector<String> mkTopics;
 static long mkTopicsFor = -1;
+static int mkBookQs = 0;        // bokens egna frågor i vald läxa
+static bool examBook = false;   // nästa testprov: bara bokens frågor
 static int mkFocus = 0;   // 0 = Allt
 static int mkCount = 0;   // antal frågor just den här gången: 0 = standard (förälderns val), annars 10/15/20
 static String currentFocus() { return mkFocus > 0 && mkFocus <= (int)mkTopics.size() ? mkTopics[mkFocus - 1] : String(); }   // alla kortlekar och deras läxa – för Matcha par
@@ -1056,8 +1058,11 @@ static void startGame(int which, long hw, const String& title) {
   gameHeard = "";
   screen = Screen::Game;
   dirtyAll = true;
-  String focus = mkTopicsFor == hw ? currentFocus() : String();
-  String focusJson = focus.length() ? ",\"focus\":\"" + jsonEscape(focus) + "\"" : String();
+  bool book = examBook && game == Game::Exam;
+  examBook = false;
+  String focus = mkTopicsFor == hw && !book ? currentFocus() : String();
+  String focusJson = book ? String(",\"mode\":\"book\"")
+                          : focus.length() ? ",\"focus\":\"" + jsonEscape(focus) + "\"" : String();
   lastHw = hw;
   lastFocus = focus;
   if (focus.length()) gameTitle = focus + " · " + title;
@@ -1070,7 +1075,7 @@ static void startGame(int which, long hw, const String& title) {
     gameMsg = code == 200 ? "" : serverError(doc, "Det gick inte att starta just nu (" + String(code) + ").");
     if (code == 200) explainApply(doc);
   } else if (game == Game::Exam) {
-    gameBusy("Pluggis gör ett testprov av materialet ...\n\nDet kan ta en minut.");
+    gameBusy(book ? "Pluggis gör bokens frågor till ett prov ..." : "Pluggis gör ett testprov av materialet ...\n\nDet kan ta en minut.");
     int code = api("POST", "/api/exam/start", "{\"homeworkId\":" + String(hw) + ",\"count\":" + String(mkCount) + focusJson + "}", &doc, 180000);
     gameMsg = code == 200 ? "" : serverError(doc, "Det gick inte att göra ett testprov just nu (" + String(code) + ").");
     examQs.clear();
@@ -2457,6 +2462,7 @@ static void drawOvaList() {
   m.meta = S((sel.subject.length() ? sel.subject : String("Ämne saknas")) + (sel.due.length() ? "  ·  " + dateLabel(sel.due) : String()));
   m.color = subjectColor(sel.subject, sel.title);
   m.topicsLoading = mkTopicsFor != sel.id;
+  m.bookQs = m.topicsLoading ? 0 : mkBookQs;
   if (!m.topicsLoading) for (auto& t : mkTopics) m.topics.push_back(S(t));
   m.focus = mkFocus;
   m.count = mkCount;
@@ -3284,6 +3290,11 @@ static void onAction(const ui::Action& a) {
     case ui::Act::OvaExercise:
       if (!makeList.empty() && !makeBusy.length()) startExercise(a.a, makeList[makeIdx].id);
       break;
+    case ui::Act::OvaBook:
+      if (makeList.empty() || makeBusy.length() || mkBookQs <= 0) break;
+      examBook = true;
+      startGame(3, makeList[makeIdx].id, makeList[makeIdx].label);
+      break;
     case ui::Act::OvaAgain:
       if (lastKind < 0) break;
       for (size_t i = 0; i < makeList.size(); i++) if (makeList[i].id == lastHw) makeIdx = i;
@@ -3790,6 +3801,10 @@ void loop() {
     mkTopics.clear();
     if (api("GET", "/api/homework/" + String(id) + "/topics", "", &t, 60000) == 200)
       for (JsonVariant v : t["topics"].as<JsonArray>()) mkTopics.push_back(clean(v.as<const char*>()));
+    mkBookQs = 0;
+    JsonDocument bq;
+    if (api("GET", "/api/homework/" + String(id) + "/book-questions", "", &bq, 60000) == 200)
+      mkBookQs = bq["questions"].as<JsonArray>().size();
     mkTopicsFor = id;
     mkFocus = 0;
     dirtyOva = true;

@@ -996,7 +996,8 @@ function quizMaker(list) {
   const isLang = () => { const x = list.find(y => String(y.id) === sel.value); return !!x && LANG_HW.test(`${x.subject || ''} ${x.title || ''}`); };
   const vocabBtn = h('button', { class: 'quiz-btn', onclick: go('vocab') }, '🗣️', h('span', {}, 'Glosförhör'), h('small', {}, 'hör ordet, svara'));
   const paintVocab = () => { vocabBtn.hidden = !isLang(); };
-  sel.addEventListener('change', () => { focus.paint(); paintVocab(); });
+  const book = bookBtn(() => Number(sel.value));
+  sel.addEventListener('change', () => { focus.paint(); paintVocab(); book.paint(); });
   paintVocab();
   return h('div', { class: 'box quiz-maker' },
     h('div', { class: 'quiz-title' }, 'Ny övning'), sel, focus.el, countRow(),
@@ -1007,7 +1008,7 @@ function quizMaker(list) {
       h('button', { class: 'quiz-btn', onclick: (e) => startExam(Number(sel.value), e.target) }, '📝', h('span', {}, 'Testprov'), h('small', {}, 'som ett riktigt prov')),
       h('button', { class: 'quiz-btn', onclick: (e) => startMatch(Number(sel.value), e.target) }, '🧩', h('span', {}, 'Matcha par'), h('small', {}, 'slå ditt rekord')),
       h('button', { class: 'quiz-btn', onclick: (e) => startOrder(Number(sel.value), e.target) }, '🔢', h('span', {}, 'Rätt ordning'), h('small', {}, 'steg och händelser')),
-      vocabBtn));
+      vocabBtn, book.el));
 }
 
 /** Coachen öppnar en övning (eleven bad om ett quiz i chatten): gå till Öva och starta den där. */
@@ -1279,13 +1280,32 @@ async function startOrder(homeworkId, btn) {
 }
 
 // ---- Testprov ----
-async function startExam(homeworkId, btn) {
+/** Bokens frågor: knappen syns bara när läxans material har frågor från boken (t.ex. "Testa dig själv"). */
+const bookQs = {};
+function bookBtn(getId) {
+  const btn = h('button', { class: 'quiz-btn', hidden: true, onclick: (e) => startExam(getId(), e.target, 'book') },
+    '📖', h('span', {}, 'Bokens frågor'), h('small', {}, ''));
+  const paint = async () => {
+    const id = getId();
+    btn.hidden = true;
+    if (!id) return;
+    if (!(id in bookQs)) bookQs[id] = api(`/api/homework/${id}/book-questions`).then(r => (r.questions || []).length).catch(() => 0);
+    const n = await bookQs[id];
+    if (id !== getId()) return;
+    btn.querySelector('small').textContent = `${n} frågor, svara med egna ord`;
+    btn.hidden = n === 0;
+  };
+  paint();
+  return { el: btn, paint };
+}
+
+async function startExam(homeworkId, btn, mode) {
   btn = btn && btn.closest('button');
   const label = btn ? btn.innerHTML : '';
   if (btn) { btn.disabled = true; btn.innerHTML = '⏳<span>Pluggis gör provet…</span><small>tar en halv minut</small>'; }
   let ex;
   try {
-    ex = await api('/api/exam/start', { method: 'POST', body: { homeworkId, count: countState.chosen, focus: focusOf(homeworkId) || null } });
+    ex = await api('/api/exam/start', { method: 'POST', body: { homeworkId, count: countState.chosen, focus: mode ? null : focusOf(homeworkId) || null, mode: mode || null } });
   } catch (e) {
     toast(e.message || 'Det gick inte just nu', true);
     if (btn) { btn.disabled = false; btn.innerHTML = label; }
@@ -1732,7 +1752,8 @@ async function homeworkDetail(id) {
       h('button', { class: 'quiz-btn', onclick: (e) => explainFor(x.id, e.target) }, '🧠', h('span', {}, 'Förklara'), h('small', {}, 'lär ut till Pluggis')),
       h('button', { class: 'quiz-btn', onclick: (e) => startExam(x.id, e.target) }, '📝', h('span', {}, 'Testprov'), h('small', {}, 'som ett riktigt prov')),
       h('button', { class: 'quiz-btn', onclick: (e) => startMatch(x.id, e.target) }, '🧩', h('span', {}, 'Matcha par'), h('small', {}, 'slå ditt rekord')),
-      h('button', { class: 'quiz-btn', onclick: (e) => startOrder(x.id, e.target) }, '🔢', h('span', {}, 'Rätt ordning'), h('small', {}, 'steg och händelser'))));
+      h('button', { class: 'quiz-btn', onclick: (e) => startOrder(x.id, e.target) }, '🔢', h('span', {}, 'Rätt ordning'), h('small', {}, 'steg och händelser')),
+      bookBtn(() => x.id).el));
   }
   return page;
 }

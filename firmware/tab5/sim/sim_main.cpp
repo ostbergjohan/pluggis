@@ -90,8 +90,10 @@ int main() {
   o.focus = 0;
   o.last = "Snabbquiz · Fotosyntesen · 8 av 10 rätt · 6 min";
   o.canAgain = true;
+  o.bookQs = 6;
   ui::buildOva(o);
   save("01-ova");
+  o.bookQs = 0;
 
   ui::buildMessage("Pluggis gör ett snabbquiz av materialet ...", true, "Det kan ta en halv minut.");
   save("02-vantar");

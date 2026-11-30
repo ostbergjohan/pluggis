@@ -110,6 +110,7 @@ I18N.add({
   'Allt uppläst ✓': 'All read ✓',
   '{0} · {1} av {2}': '{0} · {1} of {2}',
   'Lyssnar …': 'Listening …',
+  'Bokens frågor': 'Questions from the book', '{0} frågor, svara med egna ord': '{0} questions, answer in your own words',
   'Lyssnar på {0} …': 'Listening to {0} …',
   'Lyssnar på {0}, med frågor …': 'Listening to {0}, with questions …',
   'Lyssnar, med frågor efter varje avsnitt …': 'Listening, with questions after each section …',

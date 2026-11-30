@@ -316,6 +316,10 @@ homework – gives points), and see the points.
   so that they can continue later – also on another device – and pages that have been listened to get ✓.
   *🎧 Listen from here* on each page jumps there. The time counts as practice. Reading stops if the phone is locked
   (the browser pauses the page).
+- **Questions from the book:** when the material has the book's own questions ("Test yourself", review questions),
+  Pluggis picks them out. Mock tests and quizzes take about a third of their questions from them – teachers often
+  build tests on them – and a separate *📖 Questions from the book* exercise (only shown when there are any) lets the
+  student answer them in their own words, graded by Pluggis.
 - **Listen with questions:** the second button, *❓ Listen with questions* (*With questions* on the Tab5), pauses after
   each page – and roughly every 300 words on long pages – for two short multiple-choice questions about what was just
   heard. Claude makes the questions for up to 12 sections in one go when listening starts. A wrong answer shows the

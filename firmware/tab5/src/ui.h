@@ -67,6 +67,7 @@ enum class Act : uint16_t {
   // Förklara, Testprov, Matcha par, Rätt ordning
   GameSpeak, GameChoice, GameSkip, GamePrev, GameLeft, GameRight, GameStep,
   // Läxor och plan
+  OvaBook,        // testprov med bara bokens frågor
   HwOpen, HwBack, HwPrev, HwPlay, HwNext,
   HwPlayQ,        // lyssna med frågor efter varje avsnitt
   HwQChoice,      // a = alternativ i frågan efter avsnittet
@@ -214,6 +215,7 @@ struct Ova {
   bool language = false;             // språkläxa: Glosförhör i stället för Förklara
   std::string last;                  // "Snabbquiz · Fotosyntesen · 8 av 10 rätt"
   bool canAgain = false;
+  int bookQs = 0;                    // bokens egna frågor i materialet (0 = ingen knapp)
 };
 void buildOva(const Ova& m);
 

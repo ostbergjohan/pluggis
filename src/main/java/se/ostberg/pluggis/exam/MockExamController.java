@@ -36,7 +36,7 @@ public class MockExamController {
         this.exams = exams;
     }
 
-    public record StartRequest(Long homeworkId, Integer count, String focus) {
+    public record StartRequest(Long homeworkId, Integer count, String focus, String mode) {
     }
 
     /** {@code answers}: frågans nummer → elevens svar (valt alternativ eller skriven text). */
@@ -48,7 +48,7 @@ public class MockExamController {
         try {
             // Inget antal (eller 0) = föräldrens standard för eleven
             int count = body.count() == null || body.count() <= 0 ? examCount() : body.count();
-            return ResponseEntity.ok(exams.start(body.homeworkId(), count, body.focus()));
+            return ResponseEntity.ok(exams.start(body.homeworkId(), count, body.focus(), body.mode()));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.unprocessableEntity().body(Map.of("error", e.getMessage()));
         } catch (RuntimeException e) {

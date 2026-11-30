@@ -1231,6 +1231,20 @@ void buildOva(const Ova& m) {
     lv_obj_set_align(l, LV_ALIGN_LEFT_MID);
     lv_obj_add_event_cb(b, onClick, LV_EVENT_CLICKED, pack(Act::OvaCount, 0));
   }
+  if (m.bookQs > 0) {   // bara när materialet har frågor från boken
+    lv_obj_t* b = box(topics);
+    lv_obj_add_flag(b, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_size(b, LV_SIZE_CONTENT, 54);
+    lv_obj_set_style_pad_hor(b, 22, 0);
+    lv_obj_set_style_radius(b, 999, 0);
+    lv_obj_set_style_bg_opa(b, LV_OPA_COVER, 0);
+    lv_obj_set_style_bg_color(b, C(0x7A4FD0), 0);
+    lv_obj_set_style_bg_color(b, C(LINE), LV_STATE_PRESSED);
+    lv_obj_add_style(b, &stTrans, 0);
+    lv_obj_t* l = label(b, "Bokens frågor (" + std::to_string(m.bookQs) + ")", F_S, INK);
+    lv_obj_set_align(l, LV_ALIGN_LEFT_MID);
+    lv_obj_add_event_cb(b, onClick, LV_EVENT_CLICKED, pack(Act::OvaBook, 0));
+  }
   if (m.topicsLoading) {
     spinner(topics, 34);
     label(topics, "Letar delområden ...", F_S, MUTED);
