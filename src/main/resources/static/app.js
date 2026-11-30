@@ -1486,7 +1486,7 @@ views.elev = async (main) => {
   if (sub === 'rapport') main.append(weeklyReport());
   else if (sub === 'coachen') main.append(studentPanel());
   else if (sub === 'planering') main.append(planningPanel());
-  else if (sub === 'rost') main.append(voicePanel());
+  else if (sub === 'rost') main.append(voicePanel(), readAloudPanel(s));
   else if (sub === 'kalender') {
     main.append(schoolCalendarPanel({ onChange: () => loadHomework(false).catch(() => {}) }),
       h('p', { class: 'item-meta', style: 'margin:-4px 0 16px' }, 'Läxor och prov hämtas härifrån till Pluggis. Nedan: Pluggis plan ut till Google Kalender.'),
@@ -1940,6 +1940,15 @@ function studentPanel() {
         } }, 'Spara')));
   })();
   return panel;
+}
+
+/** Uppläsning för eleven: läs upp svarsalternativen eller bara frågan. Gäller appen och Tab5. */
+function readAloudPanel(s) {
+  const box = h('input', { type: 'checkbox', checked: s.readChoices !== false });
+  return h('section', { class: 'panel', style: 'margin-top:16px' }, h('h2', {}, 'Uppläsning'),
+    h('label', { style: 'display:flex;gap:8px;align-items:center' }, box, 'Läs upp svarsalternativen (A, B, C, D)'),
+    h('p', { class: 'item-meta' }, 'I snabbquiz och testprov. Av: bara frågan läses upp – alternativen står på skärmen. Gäller appen och Tab5.'),
+    h('button', { class: 'primary', onclick: (e) => run(() => api('/api/student', { method: 'PUT', body: { readChoices: box.checked } }), e.target, 'Sparat') }, 'Spara'));
 }
 
 function voicePanel() {

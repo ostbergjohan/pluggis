@@ -1342,7 +1342,7 @@ async function startExam(homeworkId, btn) {
             submit();
           } }, 'Lämna in')
           : h('button', { class: 'big', onclick: () => go(i + 1) }, 'Nästa ›'))));
-    autoRead([q.question.replace(/___/g, ' … '), ...(q.choices || []).map((c, k) => `${'ABCD'[k]}: ${c}.`)], langOf(ex.title));
+    autoRead([q.question.replace(/___/g, ' … '), ...(S.readChoices ? (q.choices || []) : []).map((c, k) => `${'ABCD'[k]}: ${c}.`)], langOf(ex.title));
     if (q.type === 'open') input.focus();
   }
 
@@ -1502,7 +1502,7 @@ function practiceDeck(d) {
   const spoken = () => {
     if (!current) return front.textContent;
     const q = current.front.replace(/___/g, ' … ');   // luckan blir en kort paus ("lucka" lät som "lycka")
-    if (current.kind === 'BASIC' || !current.choices) return [q];
+    if (current.kind === 'BASIC' || !current.choices || !S.readChoices) return [q];
     return [q, ...current.choices.map((c, i) => `${'ABCD'[i]}: ${c}.`)];
   };
   $('#view').replaceChildren(h('div', { class: 'page' },
@@ -2163,6 +2163,7 @@ async function start() {
     S.version = me.version || null;
     S.practiceCount = me.practiceCount || 10;   // antal frågor som standard (föräldern väljer i admin)
     S.examCount = me.examCount || 10;
+    S.readChoices = me.readChoices !== false;   // läs upp svarsalternativen (A, B, C, D) – föräldern väljer
     I18N.setLang(me.language);   // elevens språk (sv/en), sätts i föräldravyn
     paintPoints();
     if (S.voice === 'pluggis' && !S.serverVoice) S.voice = 'telefon';

@@ -124,6 +124,7 @@ static int cardBox = 0;
 
 static int weekPoints = -1;
 static String studentName;      // elevens namn från /api/chat/me (visas i statusrutan)
+static bool readChoices = true;  // läs upp svarsalternativen i testprovet (admin) – hämtas från /api/chat/me
 static bool pointsOn = false;    // poäng av/på för eleven (admin) – hämtas från /api/chat/me
 static bool meLoaded = false;
 
@@ -1179,7 +1180,7 @@ static void examSpeak() {
   String t = q.question;
   const char* l = langFrom(gameTitle);
   if (*l) { sayAloud(t, l); return; }   // språkprov: allt med språkets röst
-  if (q.choices.size() >= 2) {
+  if (q.choices.size() >= 2 && readChoices) {
     const char* letters[] = {"A", "B", "C", "D"};
     for (size_t i = 0; i < q.choices.size() && i < 4; i++) t += String(". ") + letters[i] + ": " + q.choices[i];
   }
@@ -3611,6 +3612,7 @@ void loop() {
     JsonDocument me;
     if (api("GET", "/api/chat/me", "", &me) == 200) {
       pointsOn = me["pointsEnabled"] | false;
+      readChoices = me["readChoices"] | true;
       // elevens språk (föräldravyn → Eleven → Coachen): sparas så att startskärmen också blir rätt
       bool en = String((const char*)(me["language"] | "sv")) == "en";
       if (en != ui::isEnglish()) { ui::setEnglish(en); prefs.putString("lang", en ? "en" : "sv"); dirtyAll = true; }

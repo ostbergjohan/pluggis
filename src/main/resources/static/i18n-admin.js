@@ -351,6 +351,8 @@ I18N.add({
   'Delområden att öva på': 'Sub-topics to practise',
   // Frågor per läxa (översikten)
   'När börjar pluggandet inför prov?': 'When does studying for a test start?',
+  'Uppläsning': 'Read-aloud', 'Läs upp svarsalternativen (A, B, C, D)': 'Read the answer options aloud (A, B, C, D)',
+  'I snabbquiz och testprov. Av: bara frågan läses upp – alternativen står på skärmen. Gäller appen och Tab5.': 'In quick quizzes and mock tests. Off: only the question is read aloud – the options are on the screen. Applies to the app and the Tab5.',
   'Antal frågor': 'Number of questions', 'Övningar (snabbquiz, lucktext, glosförhör)': 'Practice (quick quiz, fill in the gap, vocabulary quiz)',
   '{0} frågor': '{0} questions', 'Standard. Eleven kan välja 10, 15 eller 20 just den gången i appen och på Tab5.': 'Default. The student can pick 10, 15 or 20 just that time in the app and on the Tab5.',
   'Pluggis räknar ut hur många dagar provet behöver (lästid, övning och testprov, gånger vikten) och börjar så, men aldrig tidigare än "tidigast" och aldrig senare än "senast". Dagar före provet.': 'Pluggis works out how many days the test needs (reading, practice and mock test, times the weight) and starts then, but never earlier than "earliest" and never later than "latest". Days before the test.',

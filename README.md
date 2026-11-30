@@ -454,6 +454,9 @@ longer has a Practise tab.
   the missed ones become a deck "🔁 Repeat: …". +10 points for doing the test. The plan adds "Testprov i Pluggis"
   1–2 days before the test (and one halfway for bigger tests), with a 📝 Start button in the chat. The prompt is in
   `prompts/exam.md`.
+- **Reading the options aloud** can be turned off per student under **Eleven → Röst → Uppläsning**: then only
+  the question is read aloud in quick quizzes and mock tests, the options stay on the screen. The gap in
+  fill-in-the-gap questions is read as a short pause.
 - **Number of questions:** the parent sets the default for practice (quick quiz, fill in the gap, vocabulary quiz)
   and for the mock test under **Eleven → Planering** – 10, 15 or 20. The student can pick 10, 15 or 20 just that
   time (a row of chips in the app, a button on the Tab5). In the mock test you can go back a question (*‹ Förra*)

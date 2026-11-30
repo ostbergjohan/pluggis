@@ -73,6 +73,9 @@ public class Student {
     private Integer practiceCount;
     private Integer examCount;
 
+    /** Läs upp svarsalternativen (A, B, C, D) i snabbquiz och testprov – av = bara frågan. */
+    private Boolean readChoices;
+
     private Instant createdAt = Instant.now();
 
     protected Student() {
@@ -131,6 +134,9 @@ public class Student {
 
     /** Tillåtna antal frågor. */
     public static final java.util.List<Integer> COUNTS = java.util.List.of(10, 15, 20);
+
+    public boolean isReadChoices() { return readChoices == null || readChoices; }
+    public void setReadChoices(boolean on) { this.readChoices = on; }
 
     public int getPracticeCount() { return practiceCount == null ? 10 : practiceCount; }
     public int getExamCount() { return examCount == null ? 10 : examCount; }

@@ -64,6 +64,7 @@ public class ChatController {
         m.put("language", me.getLanguage());
         m.put("practiceCount", me.getPracticeCount());   // antal frågor som standard (föräldern väljer)
         m.put("examCount", me.getExamCount());
+        m.put("readChoices", me.isReadChoices());   // läs upp svarsalternativen (föräldern väljer)
         return m;
     }
 
