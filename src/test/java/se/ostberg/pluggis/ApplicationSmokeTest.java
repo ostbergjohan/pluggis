@@ -395,9 +395,27 @@ class ApplicationSmokeTest {
                 .andReturn().getResponse().getContentAsString());
         assertThat(r.path("minutes").asInt()).isZero();
         assertThat(r.path("counted").asBoolean()).isFalse();
-        // Samma id två gånger går inte
+        // Samma id två gånger går inte – inte heller med uppgifterna
         mvc.perform(post("/api/practice/" + id + "/end").header(TOKEN, code).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"activeSeconds\":10}")).andExpect(status().isNotFound());
+        mvc.perform(post("/api/practice/" + id + "/end").header(TOKEN, code).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"activeSeconds\":300,\"what\":\"Glosor\"}")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void practiceIsCountedEvenIfTheServerRestartedDuringIt() throws Exception {
+        JsonNode first = json(mvc.perform(get("/api/students").cookie(parent())).andReturn().getResponse().getContentAsString()).get(0);
+        String code = first.path("code").asText();
+        // Ett id servern inte känner till (som efter en omstart), med vad övningen var
+        JsonNode r = json(mvc.perform(post("/api/practice/" + java.util.UUID.randomUUID() + "/end?deviceId=" + first.path("deviceId").asText())
+                .header(TOKEN, code).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"activeSeconds\":180,\"what\":\"Lyssnar: Omstartsprovet\"}")).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString());
+        assertThat(r.path("minutes").asInt()).isEqualTo(3);
+        assertThat(r.path("reason").asText()).isNotBlank();
+        // Utan uppgifter går det inte
+        mvc.perform(post("/api/practice/" + java.util.UUID.randomUUID() + "/end").header(TOKEN, code)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"activeSeconds\":180}")).andExpect(status().isNotFound());
     }
 
     @Test

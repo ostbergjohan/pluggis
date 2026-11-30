@@ -1065,7 +1065,7 @@ const Practice = {
     const id = this.id, active = this.active;
     this.id = null;
     if (!id) return;
-    api(`/api/practice/${id}/end?deviceId=${enc(S.deviceId)}`, { method: 'POST', body: { activeSeconds: active } })
+    api(`/api/practice/${id}/end?deviceId=${enc(S.deviceId)}`, { method: 'POST', body: { activeSeconds: active, what: this.what, homeworkId: this.homeworkId } })
       .then(r => {
         if (r.counted && r.minutes >= 1) { toast(`⏱ ${r.minutes} min övning räknad`); refreshPoints(); }
         if (ask && r.planItem) offerTick(r.planItem);
@@ -1077,7 +1077,7 @@ const Practice = {
     clearInterval(this.timer); this.timer = null;
     try {
       fetch(`/api/practice/${this.id}/end?deviceId=${enc(S.deviceId)}`, { method: 'POST', keepalive: true,
-        headers: { 'X-Pluggis-Token': S.token, 'Content-Type': 'application/json' }, body: JSON.stringify({ activeSeconds: this.active }) });
+        headers: { 'X-Pluggis-Token': S.token, 'Content-Type': 'application/json' }, body: JSON.stringify({ activeSeconds: this.active, what: this.what, homeworkId: this.homeworkId }) });
     } catch { /* tyst */ }
     this.id = null;
   },

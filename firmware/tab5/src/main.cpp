@@ -621,6 +621,9 @@ static void loadDecks() {
 
 static void practiceEnd();
 static bool focusCountsTime();
+static String jsonEscape(const String& s);
+static String practiceWhat;   // vad övningen heter och vilken läxa – skickas med när den avslutas
+static long practiceHw = 0;
 
 static void practiceBegin() {
   if (practiceId.length()) practiceEnd();   // en övning åt gången
@@ -633,6 +636,10 @@ static void practiceBegin() {
   String body = String("{\"what\":\"") + (name.startsWith("Lyssnar") ? "" : "Kort: ") + name + "\"" + (cur.homeworkId ? ",\"homeworkId\":" + String(cur.homeworkId) : "") + "}";
   body.replace("\n", " ");
   practiceId = api("POST", "/api/practice/start", body, &doc) == 200 ? String((const char*)(doc["id"] | "")) : "";
+  // Skickas med igen vid slutet, så att tiden räknas även om servern startats om under tiden
+  practiceWhat = (name.startsWith("Lyssnar") ? String() : String("Kort: ")) + name;
+  practiceWhat.replace("\n", " ");
+  practiceHw = cur.homeworkId;
   practiceActive = 0;
   lastTouchAt = lastActiveTick = millis();
 }
@@ -642,7 +649,9 @@ static void practiceEnd() {
   JsonDocument r;
   String id = practiceId;
   practiceId = "";
-  if (api("POST", "/api/practice/" + id + "/end", "{\"activeSeconds\":" + String(practiceActive) + "}", &r) == 200) {
+  String endBody = "{\"activeSeconds\":" + String(practiceActive) + ",\"what\":\"" + jsonEscape(practiceWhat) + "\"" +
+                   (practiceHw ? ",\"homeworkId\":" + String(practiceHw) : String()) + "}";
+  if (api("POST", "/api/practice/" + id + "/end", endBody, &r) == 200) {
     int min = r["minutes"] | 0;
     Serial.printf("[pluggis] övningstid: %u s aktiv, %d min räknades\n", (unsigned)practiceActive, min);
     if (min > 0 && lastText.length() && !lastText.endsWith(" min")) { lastText += " · " + String(min) + " min"; dirtyOva = true; }
