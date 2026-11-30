@@ -1685,13 +1685,25 @@ void buildHwDetail(const HwDetail& m) {
   lv_obj_t* meta = label(c, m.meta, F_S, m.test ? WARN : ACCENT);
   lv_obj_set_pos(meta, PAD + 8, 14);
   textIn(c, m.title, PAD + 8, 46, W - 2 * PAD - 16, 52, INK, {F_L, F_MB});
+  const int BH = 112;
+  int by = CH - GAP - BH;
+  if (!m.question.empty()) {
+    // Frågor efter ett avsnitt: frågan överst, alternativen under, "Hoppa över" längst ned
+    lv_obj_t* qh = label(c, m.qHead, F_S, MUTED);
+    lv_obj_set_pos(qh, PAD + 8, 104);
+    textIn(c, m.question, PAD + 8, 138, W - 2 * PAD - 16, 120, INK, {F_L, F_MB, F_M}, LV_TEXT_ALIGN_LEFT, true);
+    int oh = 2 * 96 + GAP, oy = by - GAP - oh;
+    options(c, oy, oh, m.choices, m.choiceState, Act::HwQChoice);
+    button(c, PAD, by, 230, BH, "Tillbaka", Kind::Ghost, Act::HwBack, 0, LV_SYMBOL_LEFT);
+    button(c, PAD + 230 + GAP, by, W - 2 * PAD - 230 - GAP, BH, "Hoppa över frågorna", Kind::Secondary, Act::HwQSkip, 0,
+           LV_SYMBOL_NEXT);
+    return;
+  }
   int y = 108;
   if (!m.about.empty()) {
     textIn(c, m.about, PAD + 8, y, W - 2 * PAD - 16, 64, MUTED, {F_S});
     y += 74;
   }
-  const int BH = 112;
-  int by = CH - GAP - BH;
   lv_obj_t* p = panel(c, SURFACE, 30);
   lv_obj_set_pos(p, PAD, y);
   lv_obj_set_size(p, W - 2 * PAD, by - GAP - y);
@@ -1713,8 +1725,14 @@ void buildHwDetail(const HwDetail& m) {
   if (m.hasMaterial) {
     int x = PAD + 230 + GAP, nw = 250, pw = W - 2 * PAD - 230 - 2 * nw - 3 * GAP;
     button(c, x, by, nw, BH, "Förra sida", Kind::Secondary, Act::HwPrev, 0, LV_SYMBOL_PREV);
-    button(c, x + nw + GAP, by, pw, BH, m.playLabel, m.listening ? Kind::Warn : Kind::Primary, Act::HwPlay, 0,
-           m.listening ? LV_SYMBOL_PAUSE : LV_SYMBOL_PLAY);
+    if (m.listening) {
+      button(c, x + nw + GAP, by, pw, BH, m.playLabel, Kind::Warn, Act::HwPlay, 0, LV_SYMBOL_PAUSE);
+    } else {
+      // Två sätt att lyssna: bara lyssna, eller med två korta frågor efter varje avsnitt
+      int qw = pw / 2 + 30;
+      button(c, x + nw + GAP, by, pw - qw - GAP, BH, m.playLabel, Kind::Primary, Act::HwPlay, 0, LV_SYMBOL_PLAY);
+      button(c, x + nw + GAP + pw - qw, by, qw, BH, "Med frågor", Kind::Secondary, Act::HwPlayQ, 0, LV_SYMBOL_LIST);
+    }
     button(c, x + nw + GAP + pw + GAP, by, nw, BH, "Nästa sida", Kind::Secondary, Act::HwNext, 0, LV_SYMBOL_NEXT);
   }
 }

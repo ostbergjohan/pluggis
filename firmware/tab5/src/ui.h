@@ -68,6 +68,9 @@ enum class Act : uint16_t {
   GameSpeak, GameChoice, GameSkip, GamePrev, GameLeft, GameRight, GameStep,
   // Läxor och plan
   HwOpen, HwBack, HwPrev, HwPlay, HwNext,
+  HwPlayQ,        // lyssna med frågor efter varje avsnitt
+  HwQChoice,      // a = alternativ i frågan efter avsnittet
+  HwQSkip,        // hoppa över frågorna och lyssna vidare
   PlanPrev, PlanNext, PlanRow, PlanCheck,
   PlanTimer,      // a = rad: starta fokustimern för momentet
   // Fokustimern
@@ -282,6 +285,10 @@ struct HwDetail {
   std::string line;          // meningen som läses (eller en hjälptext)
   bool listening = false;
   std::string playLabel;     // "Spela", "Fortsätt", "Paus"
+  // Lyssna med frågor: en fråga om det eleven nyss hörde (tom = ingen fråga just nu)
+  std::string qHead, question;
+  std::vector<std::string> choices;
+  std::vector<int> choiceState;   // 0 vanlig, 1 rätt, 2 fel (valt), 4 grå
 };
 void buildHwDetail(const HwDetail& m);
 

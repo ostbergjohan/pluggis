@@ -238,6 +238,20 @@ int main() {
   ui::buildHwDetail(hd);
   save("13-laxa-lyssna");
 
+  hd.listening = false;
+  hd.playLabel = "Fortsätt";
+  ui::buildHwDetail(hd);
+  save("13b-laxa-pausad");
+
+  hd.listening = true;
+  hd.qHead = "Fråga 1 av 2 om det du hörde";
+  hd.question = "Vad bildas när växten gör fotosyntes?";
+  hd.choices = {"Kväve och salt", "Socker och syre", "Koldioxid och vatten"};
+  hd.choiceState = {2, 1, 4};
+  ui::buildHwDetail(hd);
+  save("13c-laxa-fraga");
+  hd.qHead.clear(); hd.question.clear(); hd.choices.clear(); hd.choiceState.clear();
+
   // Plan
   top.tab = 3;
   ui::setTop(top);

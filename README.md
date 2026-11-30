@@ -316,6 +316,11 @@ homework – gives points), and see the points.
   so that they can continue later – also on another device – and pages that have been listened to get ✓.
   *🎧 Listen from here* on each page jumps there. The time counts as practice. Reading stops if the phone is locked
   (the browser pauses the page).
+- **Listen with questions:** the second button, *❓ Listen with questions* (*With questions* on the Tab5), pauses after
+  each page – and roughly every 300 words on long pages – for two short multiple-choice questions about what was just
+  heard. Claude makes the questions for up to 12 sections in one go when listening starts. A wrong answer shows the
+  right one; *Skip the questions* always continues. Wrong answers are saved with the homework and come back in
+  "Hard right now", so they are practised until they stick.
 
 ### The student and the coach's tone
 

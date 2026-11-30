@@ -20,6 +20,7 @@
 #include <Preferences.h>
 #include <deque>
 #include <vector>
+#include <map>
 #include <algorithm>
 #include <time.h>
 
@@ -1289,6 +1290,21 @@ static uint8_t* fetchedBuf = nullptr;
 static size_t fetchedLen = 0;
 static int fetchedIdx = -1, fetchedGen = -1, fetchedCode = 0;
 static bool listening = false, listenDone = false;
+static uint32_t listenWaitingSince = 0;   // när ljudet senast tog slut utan att nästa mening fanns
+
+// Lyssna med frågor: två korta frågor efter varje avsnitt (varje sida, och i långa sidor ca var 300:e ord).
+// Frågorna görs av servern för upp till 12 avsnitt i taget, innan uppläsningen går vidare.
+struct ListenQ {
+  String question, answer;
+  std::vector<String> choices;
+};
+static bool withQ = false, qMode = false, qBusy = false;
+static std::vector<int> qStops;            // meningen (index i sents) som avslutar ett avsnitt
+static std::vector<char> qAsked, qTried;   // per avsnitt: frågorna ställda / frågorna begärda
+static std::map<int, std::vector<ListenQ>> listenQs;   // avsnittets sista mening → frågor
+static std::vector<ListenQ> qList;          // frågorna just nu
+static int qI = 0, qPick = -1;
+static uint32_t qPickAt = 0;
 
 // Plan: en dag i taget
 struct PlanRow {
@@ -1459,6 +1475,37 @@ static void splitSentences(const String& text, long matId) {
   if (cur.length()) sents.push_back({matId, idx++, cur});
 }
 
+static int wordsIn(const String& t) {
+  int n = 0;
+  bool in = false;
+  for (size_t i = 0; i < t.length(); i++) {
+    bool sp = t[i] == ' ' || t[i] == '\n' || t[i] == '\t';
+    if (!sp && !in) n++;
+    in = !sp;
+  }
+  return n;
+}
+
+/** Var uppläsningen pausar för frågor: efter varje sida, och i långa sidor ca var 300:e ord (inte en kort svans). */
+static void computeStops() {
+  qStops.clear();
+  listenQs.clear();
+  withQ = qMode = qBusy = false;
+  std::vector<int> words(sents.size());
+  for (size_t i = 0; i < sents.size(); i++) words[i] = wordsIn(sents[i].text);
+  int w = 0;
+  for (size_t i = 0; i < sents.size(); i++) {
+    bool last = i + 1 == sents.size() || sents[i + 1].matId != sents[i].matId;
+    int rest = 0;
+    for (size_t j = i + 1; !last && j < sents.size() && sents[j].matId == sents[i].matId && rest < 80; j++) rest += words[j];
+    w += words[i];
+    if ((last && w >= 40) || (!last && w >= 300 && rest >= 80)) { qStops.push_back(i); w = 0; }
+    if (last) w = 0;
+  }
+  qAsked.assign(qStops.size(), 0);
+  qTried.assign(qStops.size(), 0);
+}
+
 static void openHomework(const HwInfo& h) {
   hwCur = h;
   screen = Screen::HwDetail;
@@ -1499,6 +1546,7 @@ static void openHomework(const HwInfo& h) {
   for (size_t i = 0; i < sents.size(); i++)
     if (sents[i].matId == hwCur.listenMat && sents[i].idx == hwCur.listenSent) { listenPos = i; break; }
   fetchPos = listenPos;
+  computeStops();
   dirtyAll = true;
 }
 
@@ -1519,6 +1567,7 @@ static void listenSave() {
 static void listenStop(bool save) {
   if (!listening) return;
   listening = false;
+  if (qMode) { qMode = false; sayStop(); }
   fetchReset();
   stopPlayback();
   fetchPos = listenPos;
@@ -1527,9 +1576,98 @@ static void listenStop(bool save) {
   practiceEnd();
 }
 
+/** Nästa avsnitt framåt vars frågor inte ställts än (index i qStops), eller -1. */
+static int nextStop() {
+  for (size_t k = 0; k < qStops.size(); k++) if (qStops[k] >= listenPos && !qAsked[k]) return k;
+  return -1;
+}
+
+/** Frågorna för de närmaste avsnitten (högst 12) i ett anrop. Uppläsningen väntar under tiden. */
+static void loadListenQuestions() {
+  int from = nextStop();
+  if (from < 0 || qTried[from]) return;
+  JsonDocument req;
+  JsonArray chunks = req["chunks"].to<JsonArray>();
+  int end = listenEnd >= 0 ? listenEnd : (int)sents.size();
+  for (size_t k = from; k < qStops.size() && chunks.size() < 12 && qStops[k] < end; k++) {
+    qTried[k] = 1;
+    int first = k > 0 ? qStops[k - 1] + 1 : 0;
+    if (first < 0 || sents[first].matId != sents[qStops[k]].matId)   // avsnittet börjar på sidans första mening
+      for (first = qStops[k]; first > 0 && sents[first - 1].matId == sents[qStops[k]].matId; first--) {}
+    String text;
+    for (int i = first; i <= qStops[k]; i++) text += sents[i].text + " ";
+    JsonObject c = chunks.add<JsonObject>();
+    c["key"] = String(qStops[k]);
+    c["text"] = text;
+  }
+  if (!chunks.size()) return;
+  String body;
+  serializeJson(req, body);
+  qBusy = true;
+  dirtyOva = true;
+  redraw();
+  JsonDocument doc;
+  int code = api("POST", "/api/homework/" + String(hwCur.id) + "/listen-questions", body, &doc, 120000);
+  qBusy = false;
+  if (code != 200) {
+    Serial.printf("[pluggis] lyssna med frågor: inga frågor (%d)\n", code);
+    ovaMessage = "Kunde inte göra frågor just nu – uppläsningen fortsätter utan.";
+    return;
+  }
+  int n = 0;
+  for (JsonPair p : doc["questions"].as<JsonObject>()) {
+    int stop = atoi(p.key().c_str());
+    for (JsonObject q : p.value().as<JsonArray>()) {
+      ListenQ lq;
+      lq.question = clean(q["question"] | "");
+      lq.answer = clean(q["answer"] | "");
+      for (JsonVariant ch : q["choices"].as<JsonArray>()) lq.choices.push_back(clean(ch.as<const char*>()));
+      if (lq.question.length() && lq.choices.size() >= 2 && lq.choices.size() <= 4) { listenQs[stop].push_back(lq); n++; }
+    }
+  }
+  Serial.printf("[pluggis] lyssna med frågor: %d frågor till %d avsnitt\n", n, (int)chunks.size());
+}
+
+static void speakListenQ() {
+  if (qI >= (int)qList.size()) return;
+  auto& q = qList[qI];
+  String t = q.question;
+  if (readChoices) {
+    const char* letters[] = {"A", "B", "C", "D"};
+    for (size_t i = 0; i < q.choices.size() && i < 4; i++) t += String(". ") + letters[i] + ": " + q.choices[i];
+  }
+  sayAloud(t);
+}
+
+static void endListenQs() {
+  qMode = false;
+  qPick = -1;
+  sayStop();
+  stopPlayback();
+  listenWaitingSince = 0;
+  dirtyOva = true;
+  if (listening && withQ) { int k = nextStop(); if (k >= 0 && !qTried[k]) loadListenQuestions(); }
+}
+
+/** Under frågorna: gå vidare en stund efter svaret (längre vid fel, så att eleven hinner se rätt svar). */
+static void pumpListenQs() {
+  if (qPick < 0) return;
+  bool right = qList[qI].choices[qPick] == qList[qI].answer;
+  if (millis() - qPickAt < (right ? 1500u : 3200u)) return;
+  qI++;
+  qPick = -1;
+  if (qI >= (int)qList.size()) { endListenQs(); return; }
+  speakListenQ();
+  dirtyOva = true;
+}
+
 static void listenStart() {
   if (sents.empty()) return;
   if (listenDone) { listenDone = false; listenPos = 0; }
+  if (withQ) {
+    int k = nextStop();
+    if (k >= 0 && !qTried[k]) loadListenQuestions();
+  }
   fetchReset();
   stopPlayback();
   fetchPos = listenPos;
@@ -1593,6 +1731,7 @@ static void openReading(const PlanRow& r) {
 static void pumpListening() {
   if (!listening) return;
   lastTouchAt = millis();   // lyssnande räknas som aktiv övningstid
+  if (qMode) { pumpListenQs(); return; }
   int playingTag = playing.data ? playing.tag : -1;
   if (playingTag >= 0 && playingTag != nowPlaying) {
     nowPlaying = playingTag;
@@ -1601,6 +1740,23 @@ static void pumpListening() {
     dirtyOva = true;
   }
   int end = listenEnd >= 0 && listenEnd < (int)sents.size() ? listenEnd : sents.size();
+  // Lyssna med frågor: läs bara fram till avsnittets slut, sedan frågorna
+  int qk = withQ ? nextStop() : -1;
+  bool qStopHere = qk >= 0 && qStops[qk] + 1 <= end;
+  if (qStopHere) end = qStops[qk] + 1;
+  if (qStopHere && !playing.data && playQueue.empty() && fetchPos >= end && fetchedIdx < 0) {
+    qAsked[qk] = 1;
+    auto it = listenQs.find(qStops[qk]);
+    if (it != listenQs.end() && !it->second.empty()) {
+      qList = it->second;
+      qI = 0;
+      qPick = -1;
+      qMode = true;
+      speakListenQ();
+      dirtyOva = true;
+    }
+    return;
+  }
   if (!playing.data && playQueue.empty() && fetchPos >= end && fetchedIdx < 0) {
     listening = false;
     if (end < (int)sents.size()) {
@@ -1622,7 +1778,7 @@ static void pumpListening() {
     return;
   }
   // Kommer inget ljud alls stannar uppläsningen med en förklaring i stället för att se ut att spela
-  static uint32_t waitingSince = 0;
+  uint32_t& waitingSince = listenWaitingSince;
   if (playing.data || !playQueue.empty()) waitingSince = 0;
   else if (!waitingSince) waitingSince = millis();
   else if (millis() - waitingSince > 25000) {
@@ -2427,6 +2583,17 @@ static void drawHwDetail() {
                : ovaMessage.length() ? ovaMessage
                : listening || listenPos > 0 ? sents[std::min(listenPos, (int)sents.size() - 1)].text
                : String("Tryck Spela för att lyssna på allt material."));
+  }
+  if (qBusy) m.line = "Pluggis gör frågor om det du ska lyssna på ...";
+  if (qMode && qI < (int)qList.size()) {
+    auto& q = qList[qI];
+    m.qHead = S("Fråga " + String(qI + 1) + " av " + String(qList.size()) + " om det du hörde");
+    m.question = S(q.question);
+    for (size_t i = 0; i < q.choices.size(); i++) {
+      m.choices.push_back(S(q.choices[i]));
+      bool isRight = q.choices[i] == q.answer;
+      m.choiceState.push_back(qPick < 0 ? 0 : isRight ? 1 : (int)i == qPick ? 2 : 4);
+    }
   }
   m.listening = listening;
   m.playLabel = listening ? "Paus" : listenPos > 0 && !listenDone ? "Fortsätt" : "Spela";
@@ -3234,8 +3401,33 @@ static void onAction(const ui::Action& a) {
     case ui::Act::HwPlay:
       if (sents.empty()) break;
       ovaMessage = "";
-      if (listening) listenStop(true); else listenStart();
+      if (listening) listenStop(true); else { withQ = false; listenStart(); }
       dirtyOva = true;
+      break;
+    case ui::Act::HwPlayQ:
+      if (sents.empty() || listening) break;
+      ovaMessage = "";
+      withQ = true;
+      listenStart();
+      dirtyOva = true;
+      break;
+    case ui::Act::HwQChoice: {
+      if (!qMode || qPick >= 0 || qI >= (int)qList.size() || a.a >= (int)qList[qI].choices.size()) break;
+      auto& q = qList[qI];
+      qPick = a.a;
+      qPickAt = millis();
+      bool right = q.choices[a.a] == q.answer;
+      sayStop();
+      if (right) SFX_OK(); else SFX_BAD();
+      // svaret sparas med läxan: fel hamnar i "svårt just nu" och övas tills det sitter
+      api("POST", "/api/homework/" + String(hwCur.id) + "/listen-answer",
+          "{\"question\":\"" + jsonEscape(q.question) + "\",\"answer\":\"" + jsonEscape(q.answer) + "\",\"correct\":" + (right ? "true" : "false") + "}",
+          nullptr);
+      dirtyOva = true;
+      break;
+    }
+    case ui::Act::HwQSkip:
+      if (qMode) endListenQs();
       break;
     case ui::Act::HwPrev: {
       if (sents.empty()) break;
