@@ -13,6 +13,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 public class UploadedDocumentTest {
 
+    static {
+        PptxToPdf.enabled = false;   // textinläsningen testas här, oavsett om LibreOffice finns där testerna körs
+    }
+
     public static byte[] docx(String documentXml) throws Exception {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         try (ZipOutputStream zip = new ZipOutputStream(out)) {

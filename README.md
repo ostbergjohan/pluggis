@@ -50,7 +50,7 @@ A student can be switched to **English** (see [Language](#language)).
 | Day-by-day study plan based on what's included (pages, chapters, concepts), replanning | ✅ |
 | Reminders in the chat (at study time + evening nudge, "test tomorrow") | ✅ |
 | Homework in via any school calendar subscription (iCal/webcal – InfoMentor, Google Classroom, Teams …), .ics file, screenshot, Word, PDF or pasted text | ✅ |
-| Material on homework/tests (screenshot, Word, PowerPoint, PDF, text – from PowerPoint the text on each slide and the speaker notes) → contents, new plan, optional flashcards | ✅ |
+| Material on homework/tests (screenshot, Word, PowerPoint, PDF, text – PowerPoint is made into a PDF on the server with LibreOffice, so diagrams and pictures come along; without LibreOffice only the text and speaker notes are read) → contents, new plan, optional flashcards | ✅ |
 | Student chat on the phone: chat, plan, homework, material, flashcards and points | ✅ |
 | Parent view: homework, plan (drag and drop), flashcards, points, cost, statistics, several students | ✅ |
 | Login: parent view with a password, student chat and Tab5 with the student's code | ✅ |

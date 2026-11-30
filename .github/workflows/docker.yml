@@ -33,6 +33,23 @@ jobs:
             echo "$v: $(stat -c %s "$v.wav") byte → $(curl -fs -X POST localhost:8090/stt -F audio=@"$v.wav")"
           done
           docker logs speech | tail -20
+      - name: LibreOffice gör om PowerPoint till PDF i Pluggis-avbilden (som vanlig användare)
+        run: |
+          img=$(docker images --format '{{.Repository}}' | grep -E '^pluggis(-pluggis)?$' | head -1)
+          pip install -q python-pptx
+          python3 -c "
+          from pptx import Presentation
+          from pptx.chart.data import CategoryChartData
+          from pptx.enum.chart import XL_CHART_TYPE
+          from pptx.util import Inches
+          p = Presentation(); s = p.slides.add_slide(p.slide_layouts[5]); s.shapes.title.text = 'Fotosyntesen'
+          d = CategoryChartData(); d.categories = ['Ljus', 'Vatten']; d.add_series('Mängd', (3, 5))
+          s.shapes.add_chart(XL_CHART_TYPE.COLUMN_CLUSTERED, Inches(1), Inches(2), Inches(6), Inches(4), d)
+          p.save('test.pptx')"
+          chmod 644 test.pptx
+          docker run --rm -v "$PWD/test.pptx:/tmp/in/test.pptx:ro" --entrypoint sh "$img" -c \
+            'soffice -env:UserInstallation=file:///tmp/profil --headless --norestore --convert-to pdf --outdir /tmp /tmp/in/test.pptx && ls -la /tmp/test.pdf && head -c 5 /tmp/test.pdf | grep -q "%PDF"'
+
       - name: Claude Code finns i Pluggis-avbilden och startar som vanlig användare
         run: |
           img=$(docker images --format '{{.Repository}}' | grep -E '^pluggis(-pluggis)?$' | head -1)

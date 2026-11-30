@@ -75,6 +75,11 @@ public final class UploadedDocument {
             return new UploadedDocument(Kind.WORD, filename, type, bytes, limit(docxText(bytes)));
         }
         if (name.endsWith(".pptx") || type.contains("presentationml")) {
+            // Helst som PDF (LibreOffice på servern): då ser Claude diagram, figurer och bilder – annars bara texten
+            byte[] pdf = PptxToPdf.convert(bytes).filter(x -> x.length <= MAX_PDF_BYTES).orElse(null);
+            if (pdf != null) {
+                return new UploadedDocument(Kind.PDF, filename, "application/pdf", pdf, null);
+            }
             return new UploadedDocument(Kind.SLIDES, filename, type, bytes, limit(pptxText(bytes)));
         }
         if (name.endsWith(".ppt") || type.equals("application/vnd.ms-powerpoint")) {

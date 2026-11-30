@@ -19,6 +19,15 @@ RUN if [ "$INSTALL_CLAUDE_CODE" = "true" ]; then \
       claude --version; \
     fi
 
+# LibreOffice (utan skärm) gör om PowerPoint till PDF, så att Claude ser diagram och bilder på bilderna – inte bara
+# texten. Ca 400 MB. Stäng av med: docker compose build --build-arg INSTALL_LIBREOFFICE=false
+ARG INSTALL_LIBREOFFICE=true
+RUN if [ "$INSTALL_LIBREOFFICE" = "true" ]; then \
+      apt-get update && apt-get install -y --no-install-recommends libreoffice-impress-nogui fonts-dejavu-core fonts-liberation2 && \
+      rm -rf /var/lib/apt/lists/* && \
+      soffice --version; \
+    fi
+
 COPY --from=build /src/target/pluggis-*.jar app.jar
 # Skrivbar datakatalog och hemkatalog (Claude Code skriver i ~/.claude) även med slumpat UID (OpenShift kör som grupp 0).
 RUN mkdir -p /app/data /app/home && chgrp -R 0 /app && chmod -R g=u /app

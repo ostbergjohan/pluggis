@@ -176,6 +176,7 @@ iCal/webcal link (Google Classroom, Microsoft Teams/Outlook, Schoolsoft, Unikum,
 | `PLUGGIS_SPEECH_URL` | set by docker-compose | The speech service (Whisper and Piper) |
 | `STT_MULTI_MODEL` (speech service) | `Systran/faster-whisper-small` | Whisper for English, Spanish, German and French |
 | `SPRING_PROFILES_ACTIVE=postgres` + `DB_URL`, `DB_USER`, `DB_PASSWORD` | H2 file | Postgres instead of the built-in database |
+| `PLUGGIS_PPTX_PDF` | `true` | PowerPoint is made into a PDF with LibreOffice (in the Docker image) so Claude sees diagrams and pictures; `false` = text only. Build without LibreOffice (~400 MB smaller): `docker compose build --build-arg INSTALL_LIBREOFFICE=false` |
 | `PLUGGIS_BACKUP_KEEP` / `PLUGGIS_BACKUP_DIR` | `14` / `./data/backups` | How many nightly backups are kept, and where (H2 only) |
 | `PLUGGIS_FIRMWARE_REPO` | `ostbergjohan/pluggis` | The GitHub repo whose release `tab5` has the Tab5 firmware |
 | `PLUGGIS_GITHUB_TOKEN` | – | Read access to the repo, only needed if it's private (for Tab5 updates) |
