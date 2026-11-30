@@ -57,6 +57,10 @@ public class Material {
     @Column(length = 2000)
     private String headings;
 
+    /** Bokens egna frågor på sidan, en per rad ("" = läst, inga frågor; null = inte läst än). */
+    @Column(length = 8000)
+    private String bookQuestions;
+
     protected Material() {
     }
 
@@ -86,6 +90,21 @@ public class Material {
 
     public void setBookPage(Integer bookPage) {
         setBookPages(bookPage, null);
+    }
+
+    public List<String> getBookQuestions() {
+        return bookQuestions == null || bookQuestions.isBlank() ? List.of() : List.of(bookQuestions.split("\n"));
+    }
+
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    public String getBookQuestionsRaw() {
+        return bookQuestions;
+    }
+
+    public void setBookQuestions(List<String> list) {
+        String joined = list == null ? "" : String.join("\n", list.stream().filter(java.util.Objects::nonNull)
+                .map(s -> s.replace('\n', ' ').strip()).filter(s -> !s.isEmpty()).toList());
+        this.bookQuestions = joined.length() > 7900 ? joined.substring(0, 7900) : joined;
     }
 
     public List<String> getHeadings() {

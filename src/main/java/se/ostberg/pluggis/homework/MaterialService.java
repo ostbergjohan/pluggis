@@ -39,7 +39,11 @@ public class MaterialService {
     @JsonIgnoreProperties(ignoreUnknown = true)
     record Reading(String summary, List<String> sections, @JsonProperty("key_terms") List<String> keyTerms,
                    String text, String kind, @JsonProperty("due_date") String dueDate, String note, List<Page> pages,
-                   List<String> topics) {
+                   List<String> topics, @JsonProperty("book_questions") List<BookQuestion> bookQuestions) {
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    record BookQuestion(Integer file, String question) {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
@@ -102,7 +106,7 @@ public class MaterialService {
                 throw new IllegalStateException("Claude kunde inte läsa materialet just nu – försök igen om en stund", e);
             }
             log.warn("Kunde inte läsa material med Claude för läxa {}: {}", homeworkId, e.toString());
-            reading = new Reading(null, List.of(), List.of(), null, null, null, null, List.of(), List.of());
+            reading = new Reading(null, List.of(), List.of(), null, null, null, null, List.of(), List.of(), List.of());
             note = "Materialet sparades, men Claude kunde inte läsa av det just nu – planen ändrades inte.";
         }
 
@@ -126,6 +130,15 @@ public class MaterialService {
                 }
             }
         }
+        java.util.Map<Integer, List<String>> questions = new java.util.HashMap<>();   // fil → bokens frågor
+        if (reading.bookQuestions() != null) {
+            for (BookQuestion q : reading.bookQuestions()) {
+                if (q != null && q.question() != null && !q.question().isBlank()) {
+                    int f = q.file() == null || q.file() < 1 || q.file() > docs.size() ? 1 : q.file();
+                    questions.computeIfAbsent(f, k -> new ArrayList<>()).add(q.question().strip());
+                }
+            }
+        }
         Material saved = null;
         StringBuilder allText = new StringBuilder();
         for (int i = 0; i < docs.size(); i++) {
@@ -139,6 +152,9 @@ public class MaterialService {
             }
             m.setBookPages(bookPages.get(i + 1), bookPagesTo.get(i + 1));
             m.setHeadings(headings.get(i + 1));
+            if (reading.bookQuestions() != null) {
+                m.setBookQuestions(questions.getOrDefault(i + 1, List.of()));   // tom = läst, inga frågor
+            }
             boolean keepImage = doc.kind() == UploadedDocument.Kind.IMAGE && doc.bytes() != null
                     && doc.bytes().length <= 3_000_000;
             if (keepImage) {
@@ -296,6 +312,72 @@ public class MaterialService {
             images.deleteById(m.getId());
         }
         materials.deleteByHomeworkId(homeworkId);
+    }
+
+    /**
+     * Bokens egna frågor i läxans material (t.ex. "Testa dig själv"). Lärare bygger ofta prov på dem, så testprov och
+     * quiz tar med dem. Material från före den här funktionen letas igenom en gång (bara texten, ett anrop).
+     */
+    public List<String> bookQuestions(long homeworkId) {
+        List<Material> all = forHomework(homeworkId);
+        List<Material> unread = all.stream()
+                .filter(m -> m.getBookQuestionsRaw() == null && m.getText() != null && !m.getText().isBlank()).toList();
+        if (!unread.isEmpty()) {
+            try {
+                findBookQuestions(unread);
+            } catch (RuntimeException e) {
+                log.warn("Kunde inte leta efter bokens frågor i läxa {}: {}", homeworkId, e.toString());
+            }
+            all = forHomework(homeworkId);
+        }
+        List<String> out = new ArrayList<>();
+        for (Material m : all) {
+            for (String q : m.getBookQuestions()) {
+                if (out.size() < 40 && !out.contains(q)) {
+                    out.add(q);
+                }
+            }
+        }
+        return out;
+    }
+
+    private void findBookQuestions(List<Material> list) {
+        ObjectNode req = claude.newRequest(props.anthropic().flashcards(), prompts.material());
+        req.put("max_tokens", 3000);
+        ObjectNode msg = req.putArray("messages").addObject();
+        msg.put("role", "user");
+        StringBuilder sb = new StringBuilder("Den här texten är redan läst. Svara bara med \"book_questions\" "
+                + "(övriga fält får vara tomma). Filerna:\n");
+        int chars = 0;
+        List<Material> sent = new ArrayList<>();
+        for (Material m : list) {
+            String t = m.getText();
+            if (chars + t.length() > 40000 || sent.size() >= 20) {
+                break;
+            }
+            sent.add(m);
+            chars += t.length();
+            sb.append("\n--- Fil ").append(sent.size()).append(" ---\n").append(t).append('\n');
+        }
+        msg.put("content", sb.toString());
+        Reading r = JsonExtract.parse(claude.create(req, "material").text(), mapper, Reading.class);
+        java.util.Map<Integer, List<String>> byFile = new java.util.HashMap<>();
+        if (r != null && r.bookQuestions() != null) {
+            for (BookQuestion q : r.bookQuestions()) {
+                if (q != null && q.file() != null && q.question() != null && !q.question().isBlank()) {
+                    byFile.computeIfAbsent(q.file(), k -> new ArrayList<>()).add(q.question().strip());
+                }
+            }
+        }
+        int n = 0;
+        for (int i = 0; i < sent.size(); i++) {
+            Material m = sent.get(i);
+            List<String> qs = byFile.getOrDefault(i + 1, List.of());
+            m.setBookQuestions(qs);
+            materials.save(m);
+            n += qs.size();
+        }
+        log.info("Bokens frågor: {} hittade i {} äldre material", n, sent.size());
     }
 
     /** All materialtext för en läxa – till flashkort och coachen. */

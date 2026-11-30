@@ -40,6 +40,11 @@ blir olika från gång till gång (men alltid ur materialet).
 Finns `hard_now` i uppgiften: det har eleven svarat fel på nyligen. Låt ungefär en tredjedel av frågorna pröva samma
 sak med nya formuleringar (inte samma fråga ord för ord) – resten som vanligt över hela materialet.
 
+Finns `book_questions` i uppgiften: det är bokens egna frågor (t.ex. "Testa dig själv"). Lärare bygger ofta prov på
+dem, så låt ungefär en tredjedel av frågorna komma därifrån – som "open" med modellsvar ur materialet, eller som
+"choice"/"cloze" när det passar. Skriv om till enkel svenska men behåll vad frågan prövar. Välj olika frågor från
+gång till gång (se `variation`). Går en fråga inte att svara på ur materialet: hoppa över den.
+
 Finns `focus` i uppgiften: eleven har valt att öva på just det delområdet. Håll dig ENBART till det (ur materialet);
 `variation` gäller då bara inom det delområdet.
 

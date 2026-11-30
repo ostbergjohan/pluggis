@@ -109,6 +109,11 @@ public class FlashcardController {
                 source.append("\n").append(String.join("\n", h.getSteps()));
             }
             String mat = materials == null ? "" : materials.allText(body.homeworkId());
+            List<String> bq = materials == null ? List.of() : materials.bookQuestions(body.homeworkId());
+            if (!bq.isEmpty()) {
+                source.append("\n\nBokens egna frågor (lärare bygger ofta prov på dem – låt ungefär en tredjedel av ")
+                        .append("frågorna pröva samma sak, med svaret ur materialet):\n- ").append(String.join("\n- ", bq));
+            }
             if (!mat.isBlank()) {
                 source.append("\n\nMaterial:\n").append(mat.length() > 20000 ? mat.substring(0, 20000) : mat);
             }

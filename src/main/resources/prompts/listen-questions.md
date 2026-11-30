@@ -20,4 +20,5 @@ Regler:
 - Kort: frågan högst 12 ord, rätt svar helst högst 6 ord. Den läses upp och ska gå att förstå utan att se texten.
 - Två felaktiga alternativ ("options"), rimliga och av samma sort som rätt svar, ungefär lika långa. Aldrig "alla
   ovan" eller "inget av dem". Frågan får inte avslöja svaret.
+- Är avsnittet bokens egna frågor (t.ex. "Testa dig själv"): gör inga frågor om frågorna – hoppa över avsnittet.
 - Samma språk som avsnittet. Språkläxa (t.ex. engelska eller spanska): fråga om innehållet på svenska.
