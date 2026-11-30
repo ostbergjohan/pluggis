@@ -1853,6 +1853,22 @@ function planningPanel() {
     const replan = h('input', { type: 'checkbox', checked: true });
     const time = h('input', { type: 'time', value: s.studyTime || '16:30', step: '300' });
     const cue = h('input', { value: s.studyCue || '', placeholder: 'T.ex. efter mellanmålet', maxlength: '80' });
+    // När pluggandet inför prov börjar: tidigast och senast dagar före, per provstorlek (vikten avgör storleken)
+    const lead = (s.planLead || s.planLeadDefaults || [2, 4, 4, 10, 7, 11]).slice();
+    const leadInputs = lead.map(v => h('input', { type: 'number', min: '1', max: '42', value: String(v), style: 'width:70px' }));
+    const leadRow = (label, hint, i) => h('tr', {},
+      h('td', {}, h('div', {}, label), h('div', { class: 'item-meta' }, hint)),
+      h('td', {}, leadInputs[i + 1]), h('td', {}, leadInputs[i]));
+    const leadBox = h('div', { style: 'margin-top:14px' },
+      h('label', {}, 'När börjar pluggandet inför prov?'),
+      h('p', { class: 'item-meta', style: 'margin:2px 0 6px' },
+        'Pluggis räknar ut hur många dagar provet behöver (lästid, övning och testprov, gånger vikten) och börjar så, men aldrig tidigare än "tidigast" och aldrig senare än "senast". Dagar före provet.'),
+      h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, ''), h('th', {}, 'Tidigast'), h('th', {}, 'Senast'))),
+        h('tbody', {},
+          leadRow('Litet förhör', 'vikt 30 % eller lägre', 0),
+          leadRow('Vanligt prov', 'vikt 40–70 %', 2),
+          leadRow('Stort prov', 'vikt 80 % eller högre', 4))),
+      h('button', { class: 'ghost', style: 'margin-top:6px', onclick: () => (s.planLeadDefaults || [2, 4, 4, 10, 7, 11]).forEach((v, i) => { leadInputs[i].value = String(v); }) }, 'Återställ standard'));
     panel.replaceChildren(h('h2', {}, `Planering för ${who() || s.name || 'eleven'}`),
       h('label', {}, 'Max plugg per dag (alla läxor och prov tillsammans): ', label), minutes,
       h('p', { class: 'item-meta' }, 'För årskurs 8 brukar 20–45 minuter vara lagom en vanlig dag. Inför prov kan planen lägga mer på de sista dagarna, men aldrig över max.'),
@@ -1861,12 +1877,13 @@ function planningPanel() {
         h('div', {}, h('label', {}, 'Pluggtid'), time),
         h('div', {}, h('label', {}, 'När (om-så-plan)'), cue)),
       h('p', { class: 'item-meta' }, 'Bestäm gärna tillsammans med eleven: "När jag ätit mellanmål, då tar jag fram boken." Påminnelsen kommer vid pluggtiden och en knuff två timmar senare; passet i Google Kalender läggs då.'),
+      leadBox,
       h('label', { style: 'display:flex;gap:6px;align-items:center;margin-top:10px' }, replan, 'Gör om befintliga planer med de nya inställningarna'),
       h('div', { class: 'toolbar', style: 'margin-top:12px' },
         h('button', { class: 'primary', onclick: async (e) => {
           const days = boxes.map(b => b.querySelector('input')).filter(c => c.checked).map(c => c.dataset.day);
           if (!days.length) return toast('Välj minst en pluggdag', true);
-          const r = await run(() => api('/api/student', { method: 'PUT', body: { maxMinutesPerDay: Number(minutes.value), studyDays: days, studyTime: time.value, studyCue: cue.value } }), e.target);
+          const r = await run(() => api('/api/student', { method: 'PUT', body: { maxMinutesPerDay: Number(minutes.value), studyDays: days, studyTime: time.value, studyCue: cue.value, planLead: leadInputs.map(x => Number(x.value) || 1) } }), e.target);
           if (!r) return;
           s = r;
           if (replan.checked) {

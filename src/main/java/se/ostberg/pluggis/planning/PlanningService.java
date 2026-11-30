@@ -110,6 +110,45 @@ public class PlanningService {
     }
 
     /** Aktuell elevs max minuter per dag, annars konfigurationens (40). */
+    /** Föräldrens gränser för när pluggandet inför prov börjar. */
+    public PlanStart.Lead planLead() {
+        return PlanStart.Lead.parse(students.current().getPlanLead());
+    }
+
+    /** Lästid för hela materialet (minuter), 0 om inget material med text finns. */
+    int readingMinutes(Homework h) {
+        if (materials == null || h.getId() == null) {
+            return 0;
+        }
+        long w = 0;
+        for (var m : materials.findByHomeworkIdOrderByCreatedAtAsc(h.getId())) {
+            if (m.getText() != null) {
+                w += words(m.getText());
+            }
+        }
+        return (int) Math.round(w / (double) WORDS_PER_MINUTE);
+    }
+
+    /**
+     * Prov: pluggdagarna börjar när provets storlek kräver det (räknat i koden, inom föräldrens gränser) – inte
+     * redan idag för ett prov om en månad. Läxor/inlämningar får alla dagar fram till datumet som förut.
+     */
+    List<LocalDate> startWindow(Homework h, List<LocalDate> days, LocalDate today) {
+        if (h.getKind() != Homework.Kind.TEST || h.getDueDate() == null || days.isEmpty()) {
+            return days;
+        }
+        PlanStart.Size size = PlanStart.size(h.weightOrDefault());
+        PlanStart.Lead lead = planLead();
+        int minutes = PlanStart.neededMinutes(readingMinutes(h), h.weightOrDefault());
+        int need = PlanStart.neededDays(minutes);
+        LocalDate start = PlanStart.start(today, h.getDueDate(), studyDays(), need, lead.min(size), lead.max(size));
+        List<LocalDate> window = days.stream().filter(d -> !d.isBefore(start)).toList();
+        log.info("Läxa {}: {} prov (vikt {} %), ca {} min → {} pluggdagar, börjar {} (gränser {}–{} dagar före)",
+                h.getId(), size.name().toLowerCase(java.util.Locale.ROOT), h.weightOrDefault(), minutes, need, start,
+                lead.min(size), lead.max(size));
+        return window.isEmpty() ? days : window;
+    }
+
     public int maxMinutesPerDay() {
         Integer m = students.current().getMaxMinutesPerDay();
         return m != null && m > 0 ? m : props.maxMinutesPerDay();
@@ -210,7 +249,7 @@ public class PlanningService {
         LocalDate today = todayDate();
         List<PlanItem> done = repo.findByHomeworkIdOrderByPlanDateAscIdAsc(homeworkId).stream()
                 .filter(PlanItem::isDone).toList();
-        List<LocalDate> days = PlanDays.available(today, h.getDueDate(), studyDays());
+        List<LocalDate> days = startWindow(h, PlanDays.available(today, h.getDueDate(), studyDays()), today);
 
         long start = System.nanoTime();
         log.info("Planerar läxa {} ({}, {} till {}): {} pluggdagar, {} moment redan klara, max {} min/dag",

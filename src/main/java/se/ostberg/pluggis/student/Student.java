@@ -65,6 +65,10 @@ public class Student {
     @Column(length = 80)
     private String studyDays;
 
+    /** När pluggandet inför prov börjar: sex tal (litet/vanligt/stort prov, senast/tidigast dagar före). */
+    @jakarta.persistence.Column(length = 40)
+    private String planLead;
+
     private Instant createdAt = Instant.now();
 
     protected Student() {
@@ -118,5 +122,7 @@ public class Student {
     public Integer getMaxMinutesPerDay() { return maxMinutesPerDay; }
     public void setMaxMinutesPerDay(Integer m) { this.maxMinutesPerDay = m; }
     public String getStudyDays() { return studyDays; }
+    public String getPlanLead() { return planLead; }
+    public void setPlanLead(String planLead) { this.planLead = planLead; }
     public void setStudyDays(String days) { this.studyDays = days; }
 }

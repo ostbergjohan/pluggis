@@ -58,8 +58,10 @@ Regler:
 - LÄXA/INLÄMNING: dela upp i delsteg fram till dagen före, och lägg in en kort kontroll/genomläsning sist.
 - Hoppa över det som redan är gjort.
 - Är tiden för knapp: prioritera det viktigaste och skriv det i "note".
-- VIKT (10–100 %, 50 % = normalt) säger hur viktigt det här är. Högre vikt: lägg mer total tid, fler
-  repetitionstillfällen och börja tidigare (t.ex. 80–100 % för ett stort prov eller nationellt prov).
+- PLUGGDAGARNA du får är redan valda: inför prov börjar de när provets storlek kräver det (inte tidigare).
+  Använd dem från första dagen, lägg inget före den och lämna inga tomma dagar i början.
+- VIKT (10–100 %, 50 % = normalt) säger hur viktigt det här är. Högre vikt: lägg mer total tid och fler
+  repetitionstillfällen (t.ex. 80–100 % för ett stort prov eller nationellt prov).
   Lägre vikt: håll det kort, t.ex. 10–30 % för ett litet förhör – ett par korta pass räcker.
   Vikten ändrar aldrig max minuter per dag.
 

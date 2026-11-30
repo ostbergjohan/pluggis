@@ -366,6 +366,13 @@ material are added.
 a suitable number of pages per reading task. The minutes of reading tasks are then recalculated from the pages (with
 a margin, at least 15 and at most 30 min). Pages are always written as "s. 40–45" and exercises as
 "Övningspass: <what>" (a mixed practice session, 10–20 min), so that they can be started in the app and on the Tab5.
+**When studying for a test starts** is worked out in code, not by Claude: the minutes the test needs (reading time
+from the material, about half of that for practice, and the mock test – times the weight) give a number of study
+days at about 25 min per day plus a buffer day, and the plan starts that many study days before – never earlier than
+*tidigast* (earliest) and never later than *senast* (latest). The limits per test size are set under **Eleven →
+Planering** (defaults: small quiz 4–2 days before, normal test 10–4, big test 11–7). Homework that's handed in
+keeps all days up to its date.
+
 Before a test the time goes mostly to reading/listening, practice sessions and mock tests: exercise-book tasks are
 at most about a fifth of the time and none the last two days (except maths and other tests where solving problems
 is the practice), and bigger tests (at least 5 study days, weight 70 % or more) get two mock tests – one halfway and

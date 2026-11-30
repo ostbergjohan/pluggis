@@ -350,6 +350,10 @@ I18N.add({
   'Förklara för Pluggis': 'Explain to Pluggis', 'Förklara för Pluggis, svar': 'Explain to Pluggis, answers', 'Testprov, rättning': 'Mock test, marking',
   'Delområden att öva på': 'Sub-topics to practise',
   // Frågor per läxa (översikten)
+  'När börjar pluggandet inför prov?': 'When does studying for a test start?',
+  'Pluggis räknar ut hur många dagar provet behöver (lästid, övning och testprov, gånger vikten) och börjar så, men aldrig tidigare än "tidigast" och aldrig senare än "senast". Dagar före provet.': 'Pluggis works out how many days the test needs (reading, practice and mock test, times the weight) and starts then, but never earlier than "earliest" and never later than "latest". Days before the test.',
+  'Tidigast': 'Earliest', 'Senast': 'Latest', 'Litet förhör': 'Small quiz', 'Vanligt prov': 'Normal test', 'Stort prov': 'Big test',
+  'vikt 30 % eller lägre': 'weight 30 % or less', 'vikt 40–70 %': 'weight 35–75 %', 'vikt 80 % eller högre': 'weight 80 % or more', 'Återställ standard': 'Reset to default',
   'Senaste': 'Latest', '{0} · {1} st · {2} min': '{0} · {1} · {2} min', '{0} pass och övningar · {1} min': '{0} sessions and exercises · {1} min',
   'Svårt just nu': 'Hard right now', 'Svårt just nu: inget – allt som blivit fel sitter nu.': 'Hard right now: nothing – everything answered wrong has been learned.',
   'Det här kommer med i nya snabbquiz, lucktexter och testprov tills det sitter (rätt två gånger i rad).': 'This is included in new quick quizzes, fill-in-the-gap and mock tests until it sticks (right twice in a row).',
