@@ -95,8 +95,8 @@ I18N.add({
   'Dölj': 'Hide',
   'vad ingår?': "what's included?",
   '📎 Material': '📎 Material',
-  'Lägg till material (bild på sidan, Word, PDF) så vet Pluggis vad som ingår och gör en plan.':
-    "Add material (a photo of the page, Word, PDF) so that Pluggis knows what's included and makes a plan.",
+  'Lägg till material (bild på sidan, Word, PowerPoint, PDF) så vet Pluggis vad som ingår och gör en plan.':
+    "Add material (a photo of the page, Word, PowerPoint, PDF) so that Pluggis knows what's included and makes a plan.",
   'Hittade inte läxan.': "Couldn't find the homework.",
   'Det här ingår': "What's included",
   'Material ({0})': 'Material ({0})',

@@ -4,7 +4,7 @@
 
 const $ = (s) => document.querySelector(s);
 const enc = encodeURIComponent;
-const FILE_ACCEPT = 'image/*,.pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+const FILE_ACCEPT = 'image/*,.pdf,.docx,.pptx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.presentationml.presentation';
 const MAX_FILES = 10;
 
 /** Förminskar foton (max 2000 px, JPEG) innan uppladdning – snabbare och inom Claudes gränser. */
@@ -929,7 +929,7 @@ views.laxor = async () => {
       isPast ? null : h('button', { class: 'small-btn', onclick: () => openUpload(x.id) }, '📎 Material'));
   }
   page.append(h('p', { class: 'meta', style: 'color:var(--muted);font-size:14px;margin-top:12px' },
-    'Lägg till material (bild på sidan, Word, PDF) så vet Pluggis vad som ingår och gör en plan.'));
+    'Lägg till material (bild på sidan, Word, PowerPoint, PDF) så vet Pluggis vad som ingår och gör en plan.'));
   return page;
 };
 

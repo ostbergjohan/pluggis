@@ -18,7 +18,7 @@ rewritten for a Swedish voice coach (see [Thanks](#thanks)).
    calendar subscription (iCal/webcal link or an .ics file: Google Classroom, Microsoft Teams/Outlook, Schoolsoft,
    Unikum, Vklass …) – or from a screenshot of the weekly plan, a file or pasted text.
 2. **Just photograph the book pages with your phone** – open the homework or test in the app, tap *📷 Lägg till sidor eller filer* (add pages or files),
-   take one photo per page (no scanner, no typing). Word, PDF and screenshots work too. Claude reads the photos –
+   take one photo per page (no scanner, no typing). Word, PowerPoint, PDF and screenshots work too. Claude reads the photos –
    text, book page numbers, sections and concepts – and they become the **material**: what's included, what gets
    read aloud, and what every exercise is made from.
 3. **Pluggis makes the plan – when and what to study.** From the material and the date, Claude spreads the work over
@@ -41,7 +41,7 @@ A student can be switched to **English** (see [Language](#language)).
 | Part | Status |
 |---|---|
 | **Study plan: when and what to study**, day by day from the material and the date, within the daily max, replanned every night | ✅ |
-| **Photos of the book's pages as material** (also Word, PDF, screenshots): read by Claude with page numbers, read aloud, used for every exercise | ✅ |
+| **Photos of the book's pages as material** (also Word, PowerPoint, PDF, screenshots): read by Claude with page numbers, read aloud, used for every exercise | ✅ |
 | Coach with Claude + tools (start/end sessions, save/list/complete homework) | ✅ |
 | Study sessions with a timer owned by the backend | ✅ |
 | Photo → Claude extracts tasks as JSON → saved as homework | ✅ |
@@ -50,7 +50,7 @@ A student can be switched to **English** (see [Language](#language)).
 | Day-by-day study plan based on what's included (pages, chapters, concepts), replanning | ✅ |
 | Reminders in the chat (at study time + evening nudge, "test tomorrow") | ✅ |
 | Homework in via any school calendar subscription (iCal/webcal – InfoMentor, Google Classroom, Teams …), .ics file, screenshot, Word, PDF or pasted text | ✅ |
-| Material on homework/tests (screenshot, Word, PDF, text) → contents, new plan, optional flashcards | ✅ |
+| Material on homework/tests (screenshot, Word, PowerPoint, PDF, text – from PowerPoint the text on each slide and the speaker notes) → contents, new plan, optional flashcards | ✅ |
 | Student chat on the phone: chat, plan, homework, material, flashcards and points | ✅ |
 | Parent view: homework, plan (drag and drop), flashcards, points, cost, statistics, several students | ✅ |
 | Login: parent view with a password, student chat and Tab5 with the student's code | ✅ |
@@ -295,7 +295,7 @@ Pluggis blue.
 
 The student chat (`/`, or `/chat.html`) is a separate, mobile-friendly page for the student (built for iPhone): chat
 with Pluggis (text or 🎤), quick buttons to start studying/quiz/finish, see today's plan and tick it off, see the
-homework and upload material (photo, screenshot, Word, PDF), practise (the **Öva** tab: flashcards, quick quiz,
+homework and upload material (photo, screenshot, Word, PowerPoint, PDF), practise (the **Öva** tab: flashcards, quick quiz,
 fill in the gap, Explain to Pluggis, mock test, match pairs, right order, and the vocabulary quiz on language
 homework – gives points), and see the points.
 

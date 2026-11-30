@@ -136,7 +136,7 @@ I18N.add({
   'Öva – kort och quiz': 'Practise – cards and quizzes', 'eller på Tab5': 'or on the Tab5',
   'Skapa kortlekar för hand, låt Claude göra dem från ett ämne eller ett foto, och öva här, i elevchatten{0}.':
     'Create decks by hand, let Claude make them from a topic or a photo, and practise here, in the student chat{0}.',
-  '"{0}": {1} kort': '"{0}": {1} cards', '📎 Från fil (foto, Word, PDF)': '📎 From a file (photo, Word, PDF)',
+  '"{0}": {1} kort': '"{0}": {1} cards', '📎 Från fil (foto, Word, PowerPoint, PDF)': '📎 From a file (photo, Word, PowerPoint, PDF)',
   '✨ Generera med Claude': '✨ Generate with Claude', '+ Skriv egen lek': '+ Write your own deck', 'Inga kortlekar än.': 'No decks yet.',
   'Att repetera': 'To repeat', 'Börja om: alla kort till fack 1': 'Start over: all cards to box 1',
   'Nollställa framstegen i "{0}"? Alla kort börjar om i fack 1.': 'Reset the progress in "{0}"? All cards start over in box 1.',

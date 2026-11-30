@@ -116,7 +116,7 @@ public class HomeworkController {
     }
 
     /**
-     * Ladda upp en fil (bild, Word .docx, PDF, text). Utan {@code homeworkId} blir den nya läxor/prov;
+     * Ladda upp en fil (bild, Word .docx, PowerPoint .pptx, PDF, text). Utan {@code homeworkId} blir den nya läxor/prov;
      * med {@code homeworkId} blir den material till den läxan (innehåll + ny plan, ev. flashkort).
      */
     @PostMapping(path = "/upload", consumes = "multipart/form-data")

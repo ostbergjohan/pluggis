@@ -15,12 +15,12 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
 /**
- * En uppladdad fil (skärmdump, foto, Word, PDF, text) och hur den skickas till Claude:
- * bilder som image-block, PDF som document-block, Word och text som läst text.
+ * En uppladdad fil (skärmdump, foto, Word, PowerPoint, PDF, text) och hur den skickas till Claude:
+ * bilder som image-block, PDF som document-block, Word, PowerPoint och text som läst text.
  */
 public final class UploadedDocument {
 
-    public enum Kind { IMAGE, PDF, WORD, TEXT }
+    public enum Kind { IMAGE, PDF, WORD, SLIDES, TEXT }
 
     public static final long MAX_IMAGE_BYTES = 5L * 1024 * 1024;
     public static final long MAX_PDF_BYTES = 20L * 1024 * 1024;
@@ -28,6 +28,13 @@ public final class UploadedDocument {
 
     private static final Pattern PARAGRAPH = Pattern.compile("<w:p[ >].*?</w:p>|<w:p/>", Pattern.DOTALL);
     private static final Pattern TEXT_RUN = Pattern.compile("<w:t(?: [^>]*)?>(.*?)</w:t>|<w:tab/>|<w:br/>", Pattern.DOTALL);
+    // PowerPoint (DrawingML): stycken <a:p>, text <a:t>, radbrytning <a:br/>
+    private static final Pattern SLIDE_PARAGRAPH = Pattern.compile("<a:p>.*?</a:p>|<a:p [^>]*>.*?</a:p>", Pattern.DOTALL);
+    private static final Pattern SLIDE_RUN = Pattern.compile("<a:t(?: [^>]*)?>(.*?)</a:t>|<a:br/>|<a:br [^>]*/>", Pattern.DOTALL);
+    private static final Pattern SLIDE_FILE = Pattern.compile("ppt/(slides/slide|notesSlides/notesSlide)(\\d+)\\.xml");
+    // Vilka anteckningar hör till vilken bild står i bildens relationsfil (numren behöver inte vara samma)
+    private static final Pattern SLIDE_RELS = Pattern.compile("ppt/slides/_rels/slide(\\d+)\\.xml\\.rels");
+    private static final Pattern NOTES_TARGET = Pattern.compile("notesSlides/notesSlide(\\d+)\\.xml");
 
     private final Kind kind;
     private final String filename;
@@ -67,6 +74,12 @@ public final class UploadedDocument {
         if (name.endsWith(".docx") || type.contains("wordprocessingml")) {
             return new UploadedDocument(Kind.WORD, filename, type, bytes, limit(docxText(bytes)));
         }
+        if (name.endsWith(".pptx") || type.contains("presentationml")) {
+            return new UploadedDocument(Kind.SLIDES, filename, type, bytes, limit(pptxText(bytes)));
+        }
+        if (name.endsWith(".ppt") || type.equals("application/vnd.ms-powerpoint")) {
+            throw new IllegalArgumentException("Gamla .ppt-filer stöds inte – spara som .pptx eller PDF i PowerPoint");
+        }
         if (name.endsWith(".doc") || type.equals("application/msword")) {
             throw new IllegalArgumentException("Gamla .doc-filer stöds inte – spara som .docx eller PDF i Word");
         }
@@ -74,7 +87,7 @@ public final class UploadedDocument {
             return new UploadedDocument(Kind.TEXT, filename, "text/plain", bytes,
                     limit(TextFix.fixMojibake(new String(bytes, StandardCharsets.UTF_8))));
         }
-        throw new IllegalArgumentException("Filtypen stöds inte. Använd bild, Word (.docx), PDF eller text.");
+        throw new IllegalArgumentException("Filtypen stöds inte. Använd bild, Word (.docx), PowerPoint (.pptx), PDF eller text.");
     }
 
     /** Läser texten ur word/document.xml i en .docx (stycken blir rader). */
@@ -109,6 +122,75 @@ public final class UploadedDocument {
         throw new IllegalArgumentException("Det här ser inte ut som en Word-fil (.docx)");
     }
 
+    /**
+     * Läser texten ur en .pptx: varje bild i ordning ("Bild 3: …") med talarens anteckningar under. Bilder och
+     * diagram på bilderna kommer inte med – bara texten.
+     */
+    static String pptxText(byte[] bytes) {
+        java.util.TreeMap<Integer, String> slides = new java.util.TreeMap<>();
+        java.util.TreeMap<Integer, String> notesByFile = new java.util.TreeMap<>();
+        java.util.Map<Integer, Integer> notesToSlide = new java.util.HashMap<>();
+        try (ZipInputStream zip = new ZipInputStream(new ByteArrayInputStream(bytes))) {
+            ZipEntry entry;
+            while ((entry = zip.getNextEntry()) != null) {
+                Matcher r = SLIDE_RELS.matcher(entry.getName());
+                if (r.matches()) {
+                    Matcher t = NOTES_TARGET.matcher(new String(zip.readAllBytes(), StandardCharsets.UTF_8));
+                    if (t.find()) {
+                        notesToSlide.put(Integer.parseInt(t.group(1)), Integer.parseInt(r.group(1)));
+                    }
+                    continue;
+                }
+                Matcher f = SLIDE_FILE.matcher(entry.getName());
+                if (f.matches()) {
+                    String text = drawingText(new String(zip.readAllBytes(), StandardCharsets.UTF_8));
+                    if (!text.isBlank()) {
+                        (f.group(1).startsWith("slides") ? slides : notesByFile).put(Integer.parseInt(f.group(2)), text);
+                    }
+                }
+            }
+        } catch (IOException e) {
+            throw new IllegalArgumentException("Kunde inte läsa PowerPoint-filen", e);
+        }
+        java.util.TreeMap<Integer, String> notes = new java.util.TreeMap<>();
+        notesByFile.forEach((n, text) -> notes.merge(notesToSlide.getOrDefault(n, n), text, (a, b) -> a + " " + b));
+        if (slides.isEmpty() && notes.isEmpty()) {
+            throw new IllegalArgumentException("PowerPoint-filen innehöll ingen text – spara den som PDF så läses även bilderna");
+        }
+        StringBuilder out = new StringBuilder();
+        java.util.TreeSet<Integer> all = new java.util.TreeSet<>(slides.keySet());
+        all.addAll(notes.keySet());
+        for (int n : all) {
+            out.append("Bild ").append(n).append(":\n");
+            if (slides.containsKey(n)) {
+                out.append(slides.get(n)).append('\n');
+            }
+            if (notes.containsKey(n)) {
+                out.append("Anteckningar: ").append(notes.get(n).replace('\n', ' ')).append('\n');
+            }
+            out.append('\n');
+        }
+        return out.toString().trim();
+    }
+
+    /** Texten i en bild (DrawingML), ett stycke per rad. Sidnumret i anteckningarna räknas inte. */
+    private static String drawingText(String xml) {
+        StringBuilder out = new StringBuilder();
+        Matcher p = SLIDE_PARAGRAPH.matcher(xml);
+        while (p.find()) {
+            Matcher t = SLIDE_RUN.matcher(p.group());
+            StringBuilder line = new StringBuilder();
+            while (t.find()) {
+                line.append(t.group(1) != null ? unescape(t.group(1)) : "\n");
+            }
+            String l = line.toString().trim();
+            if (!l.isEmpty() && !l.matches("\\d+")) {
+                out.append(l).append('\n');
+            }
+        }
+        return out.toString().trim();
+    }
+
     /** Lägger filen som innehållsblock i ett Claude-meddelande. */
     public void addTo(ArrayNode content, ObjectMapper mapper) {
         switch (kind) {
@@ -128,7 +210,7 @@ public final class UploadedDocument {
                 src.put("media_type", "application/pdf");
                 src.put("data", Base64.getEncoder().encodeToString(bytes));
             }
-            case WORD, TEXT -> {
+            case WORD, SLIDES, TEXT -> {
                 ObjectNode block = content.addObject();
                 block.put("type", "text");
                 block.put("text", "Innehåll i filen \"" + (filename == null ? "fil" : filename) + "\":\n\n" + text);
@@ -139,7 +221,7 @@ public final class UploadedDocument {
     public Kind kind() { return kind; }
     public String filename() { return filename; }
     public String mediaType() { return mediaType; }
-    /** Läst text för Word/text, annars null (bild/PDF läses av Claude). */
+    /** Läst text för Word/PowerPoint/text, annars null (bild/PDF läses av Claude). */
     public String text() { return text; }
     public byte[] bytes() { return bytes; }
 

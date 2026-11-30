@@ -138,7 +138,7 @@ function kindTag(kind) {
   return h('span', { class: 'tag' }, 'Läxa');
 }
 const enc = encodeURIComponent;
-const FILE_ACCEPT = 'image/*,.pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+const FILE_ACCEPT = 'image/*,.pdf,.docx,.pptx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.presentationml.presentation';
 const MAX_FILES = 10;
 
 /** Förminskar foton (max 2000 px, JPEG) innan uppladdning – snabbare och inom Claudes gränser. */
@@ -1083,7 +1083,7 @@ views.kort = async (main) => {
     if (r) { toast(`"${r.deck.name}": ${r.cardCount} kort`); render(); }
     photoInput.value = '';
   } });
-  const photoBtn = h('button', { onclick: () => photoInput.click() }, '📎 Från fil (foto, Word, PDF)');
+  const photoBtn = h('button', { onclick: () => photoInput.click() }, '📎 Från fil (foto, Word, PowerPoint, PDF)');
   main.append(h('div', { class: 'toolbar' },
     h('button', { class: 'primary', onclick: () => toggleForm(forms, generateForm) }, '✨ Generera med Claude'),
     h('button', { onclick: () => toggleForm(forms, manualForm) }, '+ Skriv egen lek'),

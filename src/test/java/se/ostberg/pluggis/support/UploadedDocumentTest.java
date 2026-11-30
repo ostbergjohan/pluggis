@@ -43,6 +43,65 @@ public class UploadedDocumentTest {
         assertThat(content.get(0).path("text").asText()).contains("Prov NO.docx").contains("klorofyll");
     }
 
+    static byte[] pptx(String... nameAndXml) throws Exception {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        try (ZipOutputStream zip = new ZipOutputStream(out)) {
+            zip.putNextEntry(new ZipEntry("[Content_Types].xml"));
+            zip.write("<Types/>".getBytes(StandardCharsets.UTF_8));
+            for (int i = 0; i < nameAndXml.length; i += 2) {
+                zip.putNextEntry(new ZipEntry(nameAndXml[i]));
+                zip.write(nameAndXml[i + 1].getBytes(StandardCharsets.UTF_8));
+            }
+        }
+        return out.toByteArray();
+    }
+
+    private static String slide(String... paragraphs) {
+        StringBuilder b = new StringBuilder("<p:sld><p:cSld><p:spTree><p:sp><p:txBody>");
+        for (String p : paragraphs) {
+            b.append("<a:p><a:pPr lvl=\"0\"/><a:r><a:rPr lang=\"sv-SE\"/><a:t>").append(p).append("</a:t></a:r></a:p>");
+        }
+        return b.append("<a:p><a:endParaRPr/></a:p></p:txBody></p:sp></p:spTree></p:cSld></p:sld>").toString();
+    }
+
+    @Test
+    void readsSlidesInOrderWithSpeakerNotes() throws Exception {
+        // slide10 före slide2 i zip-filen: ska ändå komma i bildordning
+        byte[] file = pptx(
+                "ppt/slides/slide10.xml", slide("Sammanfattning"),
+                "ppt/slides/slide1.xml", slide("Fotosyntesen", "Ljus + vatten + koldioxid &amp; klorofyll"),
+                "ppt/slides/slide2.xml", slide("Cellandning"),
+                // anteckningsfil 1 hör till bild 2 enligt relationsfilen
+                "ppt/slides/_rels/slide2.xml.rels", "<Relationships><Relationship Id=\"rId2\" Target=\"../notesSlides/notesSlide1.xml\"/></Relationships>",
+                "ppt/notesSlides/notesSlide1.xml", slide("Socker och syre ger energi", "2"));
+
+        UploadedDocument doc = UploadedDocument.of(file, "NO kap 4.pptx", "application/octet-stream");
+
+        assertThat(doc.kind()).isEqualTo(UploadedDocument.Kind.SLIDES);
+        assertThat(doc.text()).isEqualTo("""
+                Bild 1:
+                Fotosyntesen
+                Ljus + vatten + koldioxid & klorofyll
+
+                Bild 2:
+                Cellandning
+                Anteckningar: Socker och syre ger energi
+
+                Bild 10:
+                Sammanfattning""");
+        var content = new ObjectMapper().createArrayNode();
+        doc.addTo(content, new ObjectMapper());
+        assertThat(content.get(0).path("text").asText()).contains("NO kap 4.pptx").contains("Cellandning");
+    }
+
+    @Test
+    void rejectsEmptyAndOldPowerPoint() throws Exception {
+        assertThatThrownBy(() -> UploadedDocument.of(pptx("ppt/slides/slide1.xml", slide()), "tom.pptx", null))
+                .hasMessageContaining("PDF");
+        assertThatThrownBy(() -> UploadedDocument.of(new byte[]{1}, "gammal.ppt", null))
+                .hasMessageContaining(".pptx");
+    }
+
     @Test
     void detectsImagesPdfAndTextAndRejectsOldWord() {
         assertThat(UploadedDocument.of(new byte[]{1, 2, 3}, "skarm.PNG", null).kind()).isEqualTo(UploadedDocument.Kind.IMAGE);
