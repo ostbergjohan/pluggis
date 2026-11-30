@@ -67,7 +67,7 @@ static const EnText EN_EXACT[] = {
   {"Rätt!", "Right!"}, {"Inte riktigt", "Not quite"},
   // spelen
   {"Håll in och förklara", "Hold and explain"}, {"Tryck för att gå tillbaka", "Tap to go back"}, {"Frågor: standard", "Questions: default"}, {"Förra", "Back"}, {"Det här blev fel:", "What went wrong:"}, {"Allt rätt – snyggt!", "All right – nice!"},
-  {"Dra för att se alla. Tryck för att gå tillbaka.", "Drag to see all. Tap to go back."}, {"Testprov klart!", "Mock test done!"},
+  {"Dra i listan för att se alla", "Drag the list to see all"}, {"Tillbaka till Öva", "Back to Practise"}, {"Testprov klart!", "Mock test done!"},
   {"Det här ska du kolla igen:", "Check this again:"}, {"Rätta svar finns i Pluggis-appen. Tryck för att gå tillbaka.", "The right answers are in the Pluggis app. Tap to go back."},
   {"Hoppa över", "Skip"}, {"Lämna in", "Hand in"}, {"Nästa", "Next"}, {"Tryck på ett ord och sedan det som hör ihop", "Tap a word and then what belongs with it"},
   {"Rätt ordning!", "Right order!"}, {"klart", "done"},

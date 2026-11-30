@@ -1485,7 +1485,8 @@ void buildGame(const Game& m) {
   }
   if (m.kind == 3) {   // Testprov
     if (m.done) {
-      lv_obj_t* c = fresh(Act::Background);
+      // Inte "tryck var som helst": då gick det inte att dra i listan utan att hamna tillbaka. Egen knapp i stället.
+      lv_obj_t* c = fresh(Act::None);
       header(c, m.title, "");
       ring(c, PAD + 40, 80, 280, m.percent, m.percent >= 70 ? GOOD : m.percent >= 40 ? YELLOW : ACCENT);
       char s[64];
@@ -1499,8 +1500,11 @@ void buildGame(const Game& m) {
       if (!m.misses.empty()) {
         lv_obj_t* t3 = label(c, "Det här blev fel:", F_MB, INK);
         lv_obj_set_pos(t3, lx, 196);
-        lv_obj_t* l = bulletList(c, lx, 244, lw, CH - 244 - 70);
+        lv_obj_t* l = bulletList(c, lx, 244, lw, CH - 244 - GAP);
+        lv_obj_add_flag(l, LV_OBJ_FLAG_CLICKABLE);   // listan tar emot dragningen (och gör inget vid tryck)
         lv_obj_add_flag(l, LV_OBJ_FLAG_SCROLLABLE);
+        lv_obj_add_flag(l, LV_OBJ_FLAG_SCROLL_MOMENTUM);
+        lv_obj_set_scrollbar_mode(l, LV_SCROLLBAR_MODE_ACTIVE);
         lv_obj_set_scroll_dir(l, LV_DIR_VER);
         lv_obj_set_style_pad_row(l, 14, 0);
         for (auto& x : m.misses) {
@@ -1524,8 +1528,12 @@ void buildGame(const Game& m) {
         lv_obj_t* t3 = label(c, "Allt rätt – snyggt!", F_L, GOOD);
         lv_obj_set_pos(t3, lx, 200);
       }
-      lv_obj_t* h = label(c, m.misses.size() > 2 ? "Dra för att se alla. Tryck för att gå tillbaka." : "Tryck för att gå tillbaka", F_S, MUTED);
-      lv_obj_align(h, LV_ALIGN_BOTTOM_MID, 0, -24);
+      // under cirkeln: dra-tips och knappen tillbaka
+      if (m.misses.size() > 2) {
+        lv_obj_t* h = label(c, "Dra i listan för att se alla", F_S, MUTED);
+        lv_obj_set_pos(h, PAD + 8, CH - GAP - 96 - 40);
+      }
+      button(c, PAD, CH - GAP - 96, 330, 96, "Tillbaka till Öva", Kind::Secondary, Act::Background, 0, LV_SYMBOL_LEFT);
       return;
     }
     lv_obj_t* c = fresh();
