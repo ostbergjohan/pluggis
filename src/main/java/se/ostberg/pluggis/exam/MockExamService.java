@@ -175,7 +175,7 @@ public class MockExamService {
             task.put("material", mat.length() > 20000 ? mat.substring(0, 20000) : mat);
             List<String> bq = materials.bookQuestions(h.getId());
             if (!bq.isEmpty()) {
-                task.putPOJO("book_questions", bq);
+                task.put("book_questions", bq);
             }
         }
         Generated g = ask(task, Generated.class, "exam");
