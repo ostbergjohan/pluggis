@@ -1342,7 +1342,7 @@ async function startExam(homeworkId, btn) {
             submit();
           } }, 'Lämna in')
           : h('button', { class: 'big', onclick: () => go(i + 1) }, 'Nästa ›'))));
-    autoRead([q.question.replace(/___/g, ' lucka '), ...(q.choices || []).map((c, k) => `${'ABCD'[k]}: ${c}.`)], langOf(ex.title));
+    autoRead([q.question.replace(/___/g, ' … '), ...(q.choices || []).map((c, k) => `${'ABCD'[k]}: ${c}.`)], langOf(ex.title));
     if (q.type === 'open') input.focus();
   }
 
@@ -1501,7 +1501,7 @@ function practiceDeck(d) {
   let current = null;
   const spoken = () => {
     if (!current) return front.textContent;
-    const q = current.front.replace(/___/g, ' lucka ');
+    const q = current.front.replace(/___/g, ' … ');   // luckan blir en kort paus ("lucka" lät som "lycka")
     if (current.kind === 'BASIC' || !current.choices) return [q];
     return [q, ...current.choices.map((c, i) => `${'ABCD'[i]}: ${c}.`)];
   };

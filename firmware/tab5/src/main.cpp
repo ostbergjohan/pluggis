@@ -1698,7 +1698,7 @@ static void fetchTask(void*) {
 static void sayAloud(const String& text, const char* lang) {
   if (!text.length() || !fetchLock) return;
   String t = text;
-  t.replace("___", ", lucka, ");
+  t.replace("___", " ... ");   // luckan blir en kort paus ("lucka" lät som "lycka" och störde)
   if (t.length() > 290) t = t.substring(0, 290);
   stopPlayback();
   xSemaphoreTake(fetchLock, portMAX_DELAY);
