@@ -100,9 +100,10 @@ public class PracticeController {
         out.put("minutes", time.toMinutes());
         out.put("counted", counted);
         out.put("reason", why);
-        if (s.homeworkId() != null && time.toSeconds() >= 120) {
+        Long hw = s.homeworkId();
+        if (hw != null && time.toSeconds() >= 120) {
             planning.today().stream()
-                    .filter(t -> !t.item().isDone() && s.homeworkId().equals(t.item().getHomeworkId()))
+                    .filter(t -> !t.item().isDone() && hw.equals(t.item().getHomeworkId()))
                     .findFirst()
                     .ifPresent(t -> out.put("planItem", Map.of("id", t.item().getId(), "task", t.item().getTask())));
         }
