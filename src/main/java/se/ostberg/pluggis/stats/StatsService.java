@@ -75,6 +75,13 @@ public class StatsService {
                 .withSource(homeworkId, "PRACTICE"));
     }
 
+    /** Ett svar utanför korten (t.ex. frågorna när eleven lyssnar): räknas per läxa och i "svårt just nu". */
+    @Transactional
+    public void recordAnswer(String deviceId, Long homeworkId, String question, String answer, boolean correct) {
+        reviews.save(new ReviewLog(deviceId, null, null, correct, LocalDate.now(props.zone()), Instant.now())
+                .withText(question, answer).withSource(homeworkId, "PRACTICE"));
+    }
+
     /** Testprovets frågor räknas också: rätt = full poäng på frågan. */
     @EventListener
     @Transactional

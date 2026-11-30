@@ -24,6 +24,7 @@ public class Prompts {
     private final String exam;
     private final String order;
     private final String topics;
+    private final String listenQuestions;
 
     public Prompts() {
         this.coach = load("prompts/coach-system.md");
@@ -39,6 +40,11 @@ public class Prompts {
         this.exam = load("prompts/exam.md");
         this.order = load("prompts/order.md");
         this.topics = load("prompts/topics.md");
+        this.listenQuestions = load("prompts/listen-questions.md");
+    }
+
+    public String listenQuestions() {
+        return listenQuestions;
     }
 
     public String topics() {

@@ -404,3 +404,9 @@ main { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; display: fl
 .exam-wrong .exam-answer { color: var(--good, #1f9d55); font-weight: 600; margin-top: 2px; }
 .exam-all { margin-top: 14px; }
 .exam-all summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
+
+/* Lyssna med frågor: frågorna efter ett avsnitt, i spelaren */
+.listen-quiz { margin: 10px 0; padding: 12px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line, #8883); }
+.listen-quiz[hidden] { display: none; }
+.listen-qtext { font-size: 1.1rem; font-weight: 600; margin: 6px 0 10px; }
+.listen-q[hidden] { display: none; }

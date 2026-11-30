@@ -1832,6 +1832,20 @@ function listenPlayer(x, material) {
       label: m.bookPage ? `Sida ${m.bookPage}${m.bookPageTo ? '–' + m.bookPageTo : ''}` : m.page ? `Del ${m.page}` : (m.filename || `Del ${i + 1}`), sents: sentences(m.text) }))
     .filter(c => c.sents.length);
   if (!chapters.length) return null;
+  // Lyssna med frågor: en paus efter varje sida, och i långa sidor ungefär var 300:e ord (inte en kort svans)
+  const STOP_WORDS = 300, MIN_TAIL = 80, MIN_CHUNK = 40;
+  chapters.forEach(c => {
+    c.stops = [];
+    const lens = c.sents.map(t => t.split(/\s+/).filter(Boolean).length);
+    let w = 0, rest = lens.reduce((a, b) => a + b, 0);
+    lens.forEach((n, i) => {
+      w += n; rest -= n;
+      if ((i === lens.length - 1 && w >= MIN_CHUNK) || (w >= STOP_WORDS && rest >= MIN_TAIL)) { c.stops.push(i); w = 0; }
+    });
+  });
+  const chunkKey = (c, end) => `${c.id}-${end}`;
+  const chunkText = (c, end) => { const k = c.stops.indexOf(end); return c.sents.slice(k > 0 ? c.stops[k - 1] + 1 : 0, end + 1).join(' '); };
+  let withQ = false, qs = {}, asked = new Set(), qLoading = null, qResolve = null;
   const listened = new Set(x.listenedIds || []);
   const hwLang = langOf(x.subject, x.title);   // språkläxa: utländska meningar läses med språkets röst
   let ci = Math.max(0, chapters.findIndex(c => c.id === x.listenMaterialId));
@@ -1863,9 +1877,13 @@ function listenPlayer(x, material) {
   const back = h('button', { class: 'listen-btn', title: 'Förra meningen', 'aria-label': 'Förra meningen' }, '⏮');
   const fwd = h('button', { class: 'listen-btn', title: 'Nästa sida', 'aria-label': 'Nästa sida' }, '⏭');
   const hint = h('div', { class: 'meta listen-hint' });
+  // Två sätt att lyssna: bara lyssna (▶), eller med två korta frågor efter varje avsnitt
+  const qBtn = h('button', { class: 'small-btn listen-q' }, '❓ Lyssna med frågor');
+  const qBox = h('div', { class: 'listen-quiz', hidden: true });
   const el = h('div', { class: 'box listen' },
     h('div', { class: 'listen-head' }, h('span', { class: 'listen-ico' }, '🎧'), h('div', { class: 'grow' }, title, hint)),
-    bar, now, h('div', { class: 'listen-ctrl' }, back, playBtn, fwd));
+    bar, now, qBox, h('div', { class: 'listen-ctrl' }, back, playBtn, fwd),
+    h('div', { style: 'text-align:center;margin-top:8px' }, qBtn));
 
   function paint() {
     const c = chapters[ci];
@@ -1875,7 +1893,9 @@ function listenPlayer(x, material) {
     playBtn.setAttribute('aria-label', playing ? 'Pausa' : 'Spela');
     now.textContent = finished ? '' : c.sents[si] || '';
     now.hidden = !playing && !resumable && posOf() === 0;
-    hint.textContent = playing ? (range ? `Lyssnar på ${range.label} …` : 'Lyssnar …')
+    qBtn.hidden = playing;
+    hint.textContent = playing && withQ ? (range ? `Lyssnar på ${range.label}, med frågor …` : 'Lyssnar, med frågor efter varje avsnitt …')
+      : playing ? (range ? `Lyssnar på ${range.label} …` : 'Lyssnar …')
       : range ? `Från planen: tryck ▶ för att lyssna på ${range.label}`
       : finished ? 'Tryck ▶ för att lyssna igen från början.'
       : posOf() > 0 ? `Fortsätt där du slutade – ${Math.round(100 * posOf() / total)} % lyssnat`
@@ -1920,7 +1940,67 @@ function listenPlayer(x, material) {
       speechSynthesis.speak(u);
     });
   }
-  async function play() {
+  /** Frågorna för avsnitten framåt (högst 12, ett anrop) – hämtas medan uppläsningen redan går. */
+  function loadQuestions() {
+    if (qLoading) return qLoading;
+    const chunks = [];
+    const end = range ? range.end : chapters.length;
+    for (let k = ci; k < end && chunks.length < 12; k++) {
+      for (const e of chapters[k].stops) {
+        if (k === ci && e < si) continue;
+        const key = chunkKey(chapters[k], e);
+        if (!qs[key] && !asked.has(key) && chunks.length < 12) chunks.push({ key, text: chunkText(chapters[k], e) });
+      }
+    }
+    if (!chunks.length) return Promise.resolve();
+    qLoading = api(`/api/homework/${x.id}/listen-questions`, { method: 'POST', body: { chunks } })
+      .then(r => { Object.assign(qs, r.questions || {}); })
+      .catch(e => { toast(e.message || 'Kunde inte göra frågor – uppläsningen fortsätter utan', true); })
+      .finally(() => { qLoading = null; });
+    return qLoading;
+  }
+
+  /** Paus efter ett avsnitt: frågorna en i taget, sedan fortsätter uppläsningen. */
+  async function askStop(c, end, myRun) {
+    const key = chunkKey(c, end);
+    if (asked.has(key)) return;
+    if (!qs[key] && qLoading) {   // frågorna är på väg: vänta en stund, annars fortsätt utan
+      now.textContent = 'Pluggis gör frågor …';
+      await Promise.race([qLoading, new Promise(r => setTimeout(r, 12000))]);
+    }
+    const list = qs[key];
+    asked.add(key);
+    if (!list || !list.length || myRun !== run) return;
+    now.hidden = true;
+    for (let n = 0; n < list.length && myRun === run; n++) {
+      const q = list[n];
+      const answered = await new Promise(resolve => {
+        qResolve = resolve;
+        const skip = h('button', { class: 'small-btn', onclick: () => resolve(null) }, 'Hoppa över frågorna');
+        qBox.replaceChildren(h('div', { class: 'meta' }, `Fråga ${n + 1} av ${list.length} om det du hörde`),
+          h('div', { class: 'listen-qtext' }, q.question),
+          h('div', { class: 'choices' }, q.choices.map(ch => h('button', { class: 'choice', onclick: (e) => {
+            const right = ch === q.answer;
+            qBox.querySelectorAll('.choice').forEach(b => { b.disabled = true; if (b.textContent === q.answer) b.classList.add('right'); });
+            if (!right) e.currentTarget.classList.add('wrong');
+            api(`/api/homework/${x.id}/listen-answer?deviceId=${enc(S.deviceId)}`, { method: 'POST',
+              body: { question: q.question, answer: q.answer, correct: right } }).catch(() => {});
+            setTimeout(() => resolve(right), right ? 900 : 2200);
+          } }, ch))),
+          h('div', { style: 'text-align:right;margin-top:6px' }, skip));
+        qBox.hidden = false;
+        sayOne(q.question, myRun, null).then(() => {
+          if (S.readChoices && myRun === run) q.choices.reduce((p, ch, k) => p.then(() => myRun === run && sayOne(`${'ABC'[k]}: ${ch}.`, myRun, null)), Promise.resolve());
+        });
+      });
+      qResolve = null;
+      if (answered === null) break;
+    }
+    qBox.hidden = true; qBox.replaceChildren(); now.hidden = false;
+  }
+
+  async function play(questions) {
+    if (questions !== undefined) withQ = !!questions;
     if (finished) { finished = false; ci = 0; si = 0; }
     stopReading();
     if (Listener.active && Listener.active !== api_) Listener.active.pause();
@@ -1930,6 +2010,7 @@ function listenPlayer(x, material) {
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* */ }
     if (!playerUnlocked) { try { player.src = SILENCE; player.play().then(() => { playerUnlocked = true; }).catch(() => {}); } catch { /* */ } }
     Practice.begin(`Lyssnar: ${x.title}`, x.id, () => playing);
+    if (withQ) loadQuestions();
     paint();
     while (playing && myRun === run) {
       const c = chapters[ci];
@@ -1939,6 +2020,11 @@ function listenPlayer(x, material) {
       if (myRun !== run) return;
       if (!ok) { toast('Uppläsningen stannade – tryck ▶ igen', true); pause(); return; }
       si++;
+      if (withQ && c.stops.includes(si - 1)) {
+        await askStop(c, si - 1, myRun);
+        if (myRun !== run) return;
+        if (!qLoading && !Object.keys(qs).some(k => !asked.has(k))) loadQuestions();   // nästa omgång frågor
+      }
       if (si >= c.sents.length) {
         listened.add(c.id);
         if (range && ci + 1 >= range.end) {
@@ -1968,6 +2054,7 @@ function listenPlayer(x, material) {
   function pause() {
     if (!playing) return;
     playing = false; run++;
+    if (qResolve) qResolve(null);   // pausar mitt i frågorna: stäng dem
     stopServerAudio();
     try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch { /* */ }
     save(); paint();
@@ -1979,6 +2066,7 @@ function listenPlayer(x, material) {
     jump(id) { const i = chapters.findIndex(c => c.id === id); if (i < 0) return; pause(); finished = false; ci = i; si = 0; play(); },
   };
   playBtn.addEventListener('click', () => (playing ? pause() : play()));
+  qBtn.addEventListener('click', () => { if (!playing) play(true); });
   back.addEventListener('click', () => {
     const was = playing; pause();
     if (si > 0) si--; else if (ci > 0) { ci--; si = chapters[ci].sents.length - 1; }
