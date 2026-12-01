@@ -2011,7 +2011,7 @@ function listenPlayer(x, material) {
           h('div', { style: 'text-align:right;margin-top:6px' }, skip));
         qBox.hidden = false;
         sayOne(q.question, myRun, null).then(() => {
-          if (S.readChoices && myRun === run) q.choices.reduce((p, ch, k) => p.then(() => myRun === run && sayOne(`${'ABC'[k]}: ${ch}.`, myRun, null)), Promise.resolve());
+          if (S.readChoices && myRun === run) q.choices.reduce((p, ch, k) => p.then(() => myRun === run && sayOne(`${'ABCD'[k]}: ${ch}.`, myRun, null)), Promise.resolve());
         });
       });
       qResolve = null;

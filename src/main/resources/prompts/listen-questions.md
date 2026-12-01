@@ -9,7 +9,7 @@ Svara ENDAST med ett JSON-objekt, utan förklarande text:
 {
   "questions": [
     {"key": "a1", "question": "Vad behöver växter för att göra socker?", "answer": "Ljus, vatten och koldioxid",
-     "options": ["Jord, salt och syre", "Mörker och kväve"]}
+     "options": ["Jord, salt och syre", "Mörker och kväve", "Värme och socker"]}
   ]
 }
 
@@ -18,7 +18,7 @@ Regler:
   gör en enkel fråga om det som står – eller hoppa över avsnittet.
 - Det viktigaste i avsnittet: begrepp, orsak och verkan, vem/vad/när – inte småsaker som ett exakt tal i en bisats.
 - Kort: frågan högst 12 ord, rätt svar helst högst 6 ord. Den läses upp och ska gå att förstå utan att se texten.
-- Två felaktiga alternativ ("options"), rimliga och av samma sort som rätt svar, ungefär lika långa. Aldrig "alla
+- Tre felaktiga alternativ ("options"), så att det blir fyra att välja på, rimliga och av samma sort som rätt svar, ungefär lika långa. Aldrig "alla
   ovan" eller "inget av dem". Frågan får inte avslöja svaret.
 - Är avsnittet bokens egna frågor (t.ex. "Testa dig själv"): gör inga frågor om frågorna – hoppa över avsnittet.
 - Samma språk som avsnittet. Språkläxa (t.ex. engelska eller spanska): fråga om innehållet på svenska.
