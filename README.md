@@ -95,7 +95,8 @@ The student app on an iPhone, here for a student using English, in dark mode (te
 centred and today's plan and "on the way to" are shown next to the chat.
 
 **The parent view** – the overview answers "how is it going?": what needs you, one card per upcoming test (plan
-done, % right, what's hard right now), today's plan and what's coming. On the phone the
+done, % right, what's hard right now – tap it to see the questions), today's plan and what's coming. Questions per
+homework, recent sessions and charts are on a separate *Statistik* tab. On the phone the
 menu sits at the bottom like an app.
 
 <img src="docs/screenshots/admin-overview.png" width="720" alt="The parent view: overview with what needs you, one card per upcoming test and today's plan">

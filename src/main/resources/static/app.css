@@ -469,3 +469,9 @@ input.num { width: 64px; text-align: center; }
 .check-mark.on { background: #2f9e6b; border-color: #2f9e6b; }
 .tag-link { border: 0; cursor: pointer; font: inherit; font-size: 12px; }
 .tag-link:hover { filter: brightness(1.15); }
+
+/* Ruta ovanpå sidan (t.ex. svåra just nu från ett provkort) */
+.popup-back { position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,.45); display: grid; place-items: center; padding: 16px; }
+.popup { width: min(720px, 100%); max-height: 85vh; overflow: auto; margin: 0; }
+.popup-head { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+.popup .hard-list { margin-top: 4px !important; }

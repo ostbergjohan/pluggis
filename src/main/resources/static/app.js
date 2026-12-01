@@ -246,6 +246,10 @@ const views = {};
 views.oversikt = async (main) => {
   main.append(h('div', { style: 'display:flex;align-items:center;gap:10px' }, h('h1', { style: 'flex:1' }, 'Översikt'),
     h('a', { class: 'btn small', href: '#elev/rapport' }, '📄 Veckorapport')));
+  // Två flikar: Nu (det som behöver göras) och Statistik (frågor per läxa, passen, diagram)
+  const tab = state.sub === 'statistik' ? 'statistik' : 'nu';
+  const nu = h('div'), stat = h('div');
+  main.append(subnav('oversikt', [['nu', 'Nu'], ['statistik', 'Statistik']], tab), tab === 'nu' ? nu : stat);
   const [week, stats, today, student] = await Promise.all([
     api(`/api/devices/${enc(state.deviceId)}/rewards`),
     api(`/api/devices/${enc(state.deviceId)}/stats?days=14`),
@@ -292,9 +296,9 @@ views.oversikt = async (main) => {
   // --- Hur går det? En mening överst, och ett kort per kommande prov
   const tests = open.filter(x => x.kind === 'TEST' && x.dueDate && daysUntil(x.dueDate) >= 0 && daysUntil(x.dueDate) <= 21)
     .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
-  if (needs.length) main.append(h('section', { class: 'panel needs', style: 'margin-bottom:16px' }, h('h2', {}, 'Behöver dig'), needs));
+  if (needs.length) nu.append(h('section', { class: 'panel needs', style: 'margin-bottom:16px' }, h('h2', {}, 'Behöver dig'), needs));
   const testBox = h('div', { class: 'test-cards' });
-  if (tests.length) main.append(h('h2', { class: 'section-head' }, 'Kommande prov'), testBox);
+  if (tests.length) nu.append(h('h2', { class: 'section-head' }, 'Kommande prov'), testBox);
   const statsByHw = new Map();
   let progressByHw = new Map();
   const drawTests = () => {
@@ -313,7 +317,7 @@ views.oversikt = async (main) => {
         h('div', { class: 'test-card-stats' },
           st && st.total.questions ? pctTag(st.total) : h('span', { class: 'item-meta' }, 'Inga frågor besvarade än'),
           st && (st.hard || []).length ? h('button', { type: 'button', class: 'tag late tag-link', title: 'Visa frågorna',
-            onclick: () => perHw.showHard?.(x.id) }, `${st.hard.length} svåra just nu ›`) : null));
+            onclick: () => popup(x.title, hardList(st.hard)) }, `${st.hard.length} svåra just nu ›`) : null));
     }));
   };
   drawTests();
@@ -323,7 +327,7 @@ views.oversikt = async (main) => {
   const upcoming = open
     .filter(x => x.kind !== 'TEST' && x.dueDate && daysUntil(x.dueDate) >= 0 && daysUntil(x.dueDate) <= 21)
     .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
-  main.append(h('div', { class: 'grid cols-2', style: 'margin-top:16px' },
+  nu.append(h('div', { class: 'grid cols-2', style: 'margin-top:16px' },
     h('section', { class: 'panel' }, h('h2', {}, 'Idag'), planChecklist(today, true, true)),
     h('section', { class: 'panel' }, h('h2', {}, tests.length ? 'Kommande läxor' : 'Kommande läxor och prov'),
       upcoming.length ? h('div', { class: 'list' }, upcoming.map(x => h('div', { class: 'check' },
@@ -334,7 +338,7 @@ views.oversikt = async (main) => {
 
   // --- Frågor per läxa: hur många frågor och hur stor andel rätt (övningar och testprov), filtrerbart
   const perHw = h('section', { class: 'panel quiet', style: 'margin-top:16px' }, h('h2', {}, 'Frågor per läxa'), h('div', { class: 'empty' }, 'Laddar…'));
-  main.append(perHw);
+  stat.append(perHw);
   api(`/api/devices/${enc(state.deviceId)}/stats/homework`).then(rows => {
     rows.forEach(r => { if (r.homeworkId != null) statsByHw.set(r.homeworkId, r); });
     drawTests();
@@ -345,7 +349,7 @@ views.oversikt = async (main) => {
   const recentPanel = recentByDay(stats.recent || []);
   // Kort etikett ("mån 16") så att 14 dagar får plats utan att gå in i varandra
   const labels = stats.perDay.map(d => new Date(d.day + 'T12:00').toLocaleDateString(I18N.locale(), { weekday: 'short', day: 'numeric' }).replace('.', ''));
-  main.append(h('div', { class: 'grid cols-2', style: 'margin-top:16px' },
+  stat.append(h('div', { class: 'grid cols-2', style: 'margin-top:16px' },
     recentPanel,
     h('section', { class: 'panel quiet' }, h('h2', {}, 'Pluggminuter per dag'),
       h('div', { class: 'item-meta', style: 'margin:-4px 0 6px' }, stats.activeDays
@@ -494,7 +498,8 @@ function homeworkStatsPanel(panel, rows) {
         h('td', {}, pctTag(r.total)),
         h('td', {}, r.practice.questions ? `${r.practice.questions} · ${r.practice.percent} %` : '–'),
         h('td', {}, r.exam.questions ? `${r.exam.questions} · ${r.exam.percent} %` : '–'),
-        h('td', {}, (r.hard || []).length ? h('span', { class: 'tag late' }, `${r.hard.length} st`) : h('span', { class: 'item-meta' }, '–')))))));
+        h('td', {}, (r.hard || []).length ? h('button', { type: 'button', class: 'tag late tag-link', title: 'Visa frågorna',
+          onclick: () => popup(title(r), hardList(r.hard)) }, `${r.hard.length} st ›`) : h('span', { class: 'item-meta' }, '–')))))));
   };
   sel.onchange = draw;
   panel.replaceChildren(h('div', { style: 'display:flex;align-items:center;gap:10px;flex-wrap:wrap' },
@@ -508,6 +513,19 @@ function homeworkStatsPanel(panel, rows) {
     draw();
     (body.querySelector('.hard-list') || panel).scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
+}
+
+/** En ruta ovanpå sidan (stängs med ✕, Esc eller ett tryck utanför). */
+function popup(title, content) {
+  const close = () => { box.remove(); document.removeEventListener('keydown', onKey); };
+  const onKey = (e) => { if (e.key === 'Escape') close(); };
+  const box = h('div', { class: 'popup-back', onclick: (e) => { if (e.target === box) close(); } },
+    h('div', { class: 'popup panel', role: 'dialog', 'aria-modal': 'true' },
+      h('div', { class: 'popup-head' }, h('h2', { style: 'flex:1;margin:0' }, title),
+        h('button', { class: 'ghost small', 'aria-label': 'Stäng', onclick: close }, '✕')),
+      content));
+  document.addEventListener('keydown', onKey);
+  document.body.append(box);
 }
 
 function kpi(label, value, hint) {

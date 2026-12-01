@@ -364,6 +364,7 @@ I18N.add({
   'Senaste': 'Latest', '{0} · {1} st · {2} min': '{0} · {1} · {2} min', '{0} pass och övningar · {1} min': '{0} sessions and exercises · {1} min',
   '{0} · {1} delar': '{0} · {1} parts',
   'Övningar: {0}': 'Exercises: {0}',
+  '{0} st ›': '{0} ›', 'Nu': 'Now', 'Statistik': 'Statistics', 'Stäng': 'Close',
   '{0} svåra just nu ›': '{0} hard right now ›', 'Visa frågorna': 'Show the questions',
   'sidnr': 'page no.', '{0} sida saknar sidnummer': '{0} page has no page number', '{0} sidor saknar sidnummer': '{0} pages have no page number',
   'uppläsningen hittar inte rätt sidor': 'read-aloud cannot find the right pages', 'Fixa': 'Fix', '🔢 {0} utan sidnr': '🔢 {0} without page no.',
