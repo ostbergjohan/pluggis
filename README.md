@@ -12,6 +12,13 @@ reminders, points and read-aloud. The coach's way of answering follows the ADHD-
 [i-have-adhd](https://github.com/ayghri/i-have-adhd) Claude skill (next step first, one thing at a time, no filler),
 rewritten for a Swedish voice coach (see [Thanks](#thanks)).
 
+**Study without the phone:** Pluggis also runs on a small desk screen, the
+[M5Stack Tab5](#the-desk-screen-m5stack-tab5). It does only studying – the plan, listening, exercises, mock tests,
+the coach and a focus timer – with no apps, games, social media or notifications. The phone can stay in another room
+while the student studies, and the Tab5 stands on the desk as a clock when it's charging.
+
+<p align="center"><img src="docs/screenshots/tab5/plan.png" width="420" alt="The Tab5 desk screen: today's plan with Listen and Start"></p>
+
 ## How it works
 
 1. **Homework and tests come in** from the school's calendar – InfoMentor or any other service that offers a
@@ -26,7 +33,7 @@ rewritten for a Swedish voice coach (see [Thanks](#thanks)).
    in between, repetition and a mock test before the test, with everything new done 1–2 days before. One block per
    subject per day, 15–25 minute tasks, every study day filled up to the daily max you set – and when time runs
    short before a test, the last days go up to 2 hours. What's behind is replanned every night.
-4. **The student follows the plan** in the app or on the Tab5: 🎧 listen to the reading tasks, ▶ start the practice
+4. **The student follows the plan** in the app or on the Tab5 desk screen (no phone, no distractions): 🎧 listen to the reading tasks, ▶ start the practice
    sessions, tick things off – with the coach to get started, reminders at study time, points and a weekly report for
    the parent.
 
