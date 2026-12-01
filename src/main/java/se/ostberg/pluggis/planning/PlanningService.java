@@ -167,10 +167,21 @@ public class PlanningService {
         int need = Math.max(estimate, planned);
         java.util.Map<LocalDate, Integer> busyNow = busyMinutes(h, days);
         int room = days.stream().mapToInt(d -> Math.max(0, maxMinutesPerDay() - busyNow.getOrDefault(d, 0))).sum();
-        boolean active = crunchMinutesPerDay() > maxMinutesPerDay() && need > room * 0.8;
+        // Sent ute: färre pluggdagar kvar än provet borde ha haft (t.ex. uppskjutet eller inlagt sent) – då ska de
+        // sista dagarna fyllas upp till taket för tidsbrist, inte bara räcka till uppskattningen
+        boolean late = days.size() < PlanStart.neededDays(Math.max(estimate, 0));
+        boolean active = crunchMinutesPerDay() > maxMinutesPerDay() && (late || need > room * 0.8);
+        if (active && late) {
+            int full = days.subList(Math.max(0, days.size() - CRUNCH_DAYS), days.size()).stream()
+                    .mapToInt(d -> Math.max(0, crunchMinutesPerDay() - busyNow.getOrDefault(d, 0))).sum()
+                    + days.subList(0, Math.max(0, days.size() - CRUNCH_DAYS)).stream()
+                    .mapToInt(d -> Math.max(0, maxMinutesPerDay() - busyNow.getOrDefault(d, 0))).sum();
+            need = Math.max(need, full);
+        }
         log.info("Läxa {}: behöver ca {} min till provet (uppskattat {}, ogjort i planen {}), {} min ryms under max {} min/dag på {} dagar – {}",
                 h.getId(), need, estimate, planned, room, maxMinutesPerDay(), days.size(),
-                active ? "ont om tid, upp till " + crunchMinutesPerDay() + " min de sista dagarna" : "tiden räcker");
+                active ? (late ? "sent ute (" + days.size() + " av " + PlanStart.neededDays(Math.max(estimate, 0)) + " pluggdagar kvar), " : "")
+                        + "ont om tid, upp till " + crunchMinutesPerDay() + " min de sista dagarna" : "tiden räcker");
         return new Crunch(need, room, active);
     }
 
@@ -189,7 +200,7 @@ public class PlanningService {
         out.forEach(d -> load.computeIfPresent(d.date(), (k, v) -> v + d.minutes()));
         boolean hasExam = out.stream().anyMatch(d -> d.task().toLowerCase(Locale.ROOT).contains("testprov"));
         int added = 0;
-        while (total < need - 10 && added < 6) {
+        while (total < need - 10 && added < 12) {
             String task;
             int minutes;
             PlanItem.Type type;
