@@ -616,7 +616,7 @@ The images are drawn with the simulator (`firmware/tab5/sim/run.sh`, test data):
     <td align="center"><img src="docs/screenshots/tab5/lyssna.png" width="300" alt="Listen to the homework page by page"><br><sub>Listen to the homework page by page</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/screenshots/tab5/plan.png" width="300" alt="Plan with Listen and Start"><br><sub>Plan with Listen and Start</sub></td>
+    <td align="center"><img src="docs/screenshots/tab5/plan.png" width="300" alt="Plan with Listen, With questions and Start"><br><sub>Plan with Listen, With questions and Start</sub></td>
     <td align="center"><img src="docs/screenshots/tab5/chat.png" width="300" alt="Chat with the coach"><br><sub>Chat with the coach</sub></td>
     <td align="center"><img src="docs/screenshots/tab5/fokustimer.png" width="300" alt="Focus timer"><br><sub>Focus timer</sub></td>
   </tr>
