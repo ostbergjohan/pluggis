@@ -149,6 +149,77 @@ public class PlanningService {
         return window.isEmpty() ? days : window;
     }
 
+    /** Ont om tid inför ett prov: hur mycket som behövs och hur mycket som ryms under vanliga max. */
+    record Crunch(int need, int room, boolean active) {
+    }
+
+    /** Räknas i koden: behöver provet mer tid än som ryms under max de dagar som är kvar? */
+    Crunch crunch(Homework h, List<LocalDate> days, List<PlanItem> done) {
+        if (h.getKind() != Homework.Kind.TEST || days.isEmpty()) {
+            return new Crunch(0, 0, false);
+        }
+        int need = PlanStart.neededMinutes(readingMinutes(h), h.weightOrDefault())
+                - done.stream().mapToInt(PlanItem::getMinutes).sum();
+        java.util.Map<LocalDate, Integer> busyNow = busyMinutes(h, days);
+        int room = days.stream().mapToInt(d -> Math.max(0, maxMinutesPerDay() - busyNow.getOrDefault(d, 0))).sum();
+        boolean active = crunchMinutesPerDay() > maxMinutesPerDay() && need > room * 0.8;
+        log.info("Läxa {}: behöver ca {} min till provet, {} min ryms under max {} min/dag på {} dagar – {}", h.getId(), need,
+                room, maxMinutesPerDay(), days.size(),
+                active ? "ont om tid, upp till " + crunchMinutesPerDay() + " min de sista dagarna" : "tiden räcker");
+        return new Crunch(need, room, active);
+    }
+
+    /**
+     * Ont om tid: fyll på med övningspass och testprov de sista dagarna tills planen räcker till behovet (inom taket
+     * för tidsbrist). Claude kortar ofta ned planen för att hålla max – det här ser till att tiden faktiskt används.
+     * Mest läggs på den dag som har mest plats kvar, så att sista kvällen inte blir längst.
+     */
+    static List<PlanDays.Draft> topUp(String title, List<PlanDays.Draft> drafts, List<LocalDate> crunchDays, int need,
+                                      java.util.function.Function<LocalDate, Integer> cap,
+                                      java.util.Map<LocalDate, Integer> busy) {
+        List<PlanDays.Draft> out = new ArrayList<>(drafts);
+        int total = out.stream().mapToInt(PlanDays.Draft::minutes).sum();
+        java.util.Map<LocalDate, Integer> load = new java.util.HashMap<>();
+        crunchDays.forEach(d -> load.put(d, busy.getOrDefault(d, 0)));
+        out.forEach(d -> load.computeIfPresent(d.date(), (k, v) -> v + d.minutes()));
+        boolean hasExam = out.stream().anyMatch(d -> d.task().toLowerCase(Locale.ROOT).contains("testprov"));
+        int added = 0;
+        while (total < need - 10 && added < 6) {
+            String task;
+            int minutes;
+            PlanItem.Type type;
+            if (!hasExam) {
+                task = "Testprov i Pluggis";
+                minutes = 20;
+                type = PlanItem.Type.REVIEW;
+                hasExam = true;
+            } else if (added % 2 == 0) {
+                task = "Övningspass: " + title;
+                minutes = 25;
+                type = PlanItem.Type.PRACTICE;
+            } else {
+                task = "Lyssna och repetera: " + title;
+                minutes = 25;
+                type = PlanItem.Type.REVIEW;
+            }
+            final int m = minutes;
+            LocalDate day = crunchDays.stream()
+                    .filter(d -> load.get(d) + m <= cap.apply(d))
+                    .max(java.util.Comparator.comparing((LocalDate d) -> cap.apply(d) - load.get(d))
+                            .thenComparing(java.util.Comparator.reverseOrder()))
+                    .orElse(null);
+            if (day == null) {
+                break;
+            }
+            out.add(new PlanDays.Draft(day, task, minutes, type));
+            load.merge(day, minutes, Integer::sum);
+            total += minutes;
+            added++;
+        }
+        out.sort(java.util.Comparator.comparing(PlanDays.Draft::date));
+        return out;
+    }
+
     /** Så många dagar före provet som får gå upp till {@link #crunchMinutesPerDay()} när tiden inte räcker. */
     static final int CRUNCH_DAYS = 3;
 
@@ -298,6 +369,19 @@ public class PlanningService {
 
         // Läsmoment med sidor: minuterna räknas ur materialets uppläsningstid i stället för Claudes gissning
         drafts = readingMinutes(drafts, pageMinutes(h));
+
+        // Ont om tid inför provet: se till att planen räcker till behovet, upp till taket de sista dagarna
+        Crunch cr = crunch(h, days, done);
+        if (cr.active()) {
+            int before = drafts.stream().mapToInt(PlanDays.Draft::minutes).sum();
+            List<LocalDate> crunchDays = days.subList(Math.max(0, days.size() - CRUNCH_DAYS), days.size());
+            drafts = topUp(h.getTitle(), drafts, crunchDays, cr.need(), crunchCap(h, days), busyMinutes(h, days));
+            int after = drafts.stream().mapToInt(PlanDays.Draft::minutes).sum();
+            if (after > before) {
+                log.info("Läxa {}: ont om tid – planen fylldes på från {} till {} min (behov ca {})", homeworkId, before,
+                        after, cr.need());
+            }
+        }
 
         // Hård spärr: Claude får förslag, men koden ser till att max per dag håller
         PlanDays.Fitted fitted = PlanDays.fitToBudget(drafts, days, busyMinutes(h, days), maxMinutesPerDay());
@@ -640,20 +724,16 @@ public class PlanningService {
         ask.append("Vikt: ").append(h.weightOrDefault()).append(" % (hur viktigt föräldern tycker att det här är; 50 % = normalt)\n");
         ask.append("Kortlek finns: ").append(h.getDeckId() != null ? "ja" : "nej").append('\n');
         ask.append("Max minuter per dag (allt plugg den dagen, även andra läxor): ").append(maxMinutesPerDay()).append('\n');
-        if (h.getKind() == Homework.Kind.TEST && crunchMinutesPerDay() > maxMinutesPerDay() && !days.isEmpty()) {
-            // Räknas i koden: behöver provet mer tid än som ryms under max de dagar som är kvar?
-            int need = PlanStart.neededMinutes(readingMinutes(h), h.weightOrDefault())
-                    - done.stream().mapToInt(PlanItem::getMinutes).sum();
-            java.util.Map<LocalDate, Integer> busyNow = busyMinutes(h, days);
-            int room = days.stream().mapToInt(d -> Math.max(0, maxMinutesPerDay() - busyNow.getOrDefault(d, 0))).sum();
-            if (need > room * 0.8) {
+        Crunch cr = crunch(h, days, done);
+        if (cr.active()) {
+            int need = cr.need(), room = cr.room();
+            {
                 ask.append("ONT OM TID: provet behöver ca ").append(need).append(" min men bara ca ").append(room)
                    .append(" min ryms under max. Planera ändå ca ").append(need).append(" min: de sista ")
                    .append(CRUNCH_DAYS).append(" pluggdagarna får gå upp till ").append(crunchMinutesPerDay())
                    .append(" min (allt plugg den dagen), med upp till fyra moment per dag för provet. ")
                    .append("Ingen buffert de dagarna.\n");
-                log.info("Läxa {}: ont om tid – behöver ca {} min, {} min ryms under max {} – tak {} min de sista dagarna",
-                        h.getId(), need, room, maxMinutesPerDay(), crunchMinutesPerDay());
+
             }
         }
         var st = students.current();
