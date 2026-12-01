@@ -70,6 +70,7 @@ enum class Act : uint16_t {
   OvaBook,        // testprov med bara bokens frågor
   HwOpen, HwBack, HwPrev, HwPlay, HwNext,
   HwPlayQ,        // lyssna med frågor efter varje avsnitt
+  PlanListenQ,    // a = rad i planen: läs upp sidorna med frågor efter varje avsnitt
   HwQChoice,      // a = alternativ i frågan efter avsnittet
   HwQSkip,        // hoppa över frågorna och lyssna vidare
   PlanPrev, PlanNext, PlanRow, PlanCheck,

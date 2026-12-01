@@ -1697,7 +1697,7 @@ static void readingDone() {
 static void listenStart();
 
 /** Ett läsmoment i planen: öppna läxans material och läs upp just de sidorna. */
-static void openReading(const PlanRow& r) {
+static void openReading(const PlanRow& r, bool questions = false) {
   HwInfo h;
   bool found = false;
   for (auto& x : planHws) if (x.id == r.hwId) { h = x; found = true; }
@@ -1729,6 +1729,7 @@ static void openReading(const PlanRow& r) {
   listenDone = false;
   fetchPos = listenPos;
   readingPlanItem = r.id;
+  withQ = questions;   // openHomework nollställer; "Med frågor" i planen slår på
   listenStart();
   dirtyOva = true;
 }
@@ -3478,11 +3479,14 @@ static void onAction(const ui::Action& a) {
     case ui::Act::PlanPrev: if (planDay > 0) { planDay--; dirtyOva = true; } break;
     case ui::Act::PlanNext: if (planDay + 1 < (int)planDays.size()) { planDay++; dirtyOva = true; } break;
     case ui::Act::PlanRow:
+    case ui::Act::PlanListenQ:
     case ui::Act::PlanCheck: {
       if (a.a >= (int)planShown.size()) break;
       auto& r = planRows[planShown[a.a]];
       // Tryck på ett läsmoment: läs upp sidorna. Bocken bockar alltid av.
       if (a.act == ui::Act::PlanRow && r.type == "READ" && r.hwId) { openReading(r); break; }
+      if (a.act == ui::Act::PlanListenQ && r.type == "READ" && r.hwId) { openReading(r, true); break; }
+      if (a.act == ui::Act::PlanListenQ) break;
       // Tryck på en övning ("Gör ett snabbquiz"): starta den för läxan
       if (a.act == ui::Act::PlanRow && r.hwId && !r.done && exerciseFor(r.task).length()) {
         String kind = exerciseFor(r.task);

@@ -1820,9 +1820,20 @@ void buildPlan(const Plan& m) {
                           r.action == 1 ? ACCENT : 0x2FB58C, INK);
       lv_obj_update_layout(ml);
       lv_obj_align(lc, LV_ALIGN_TOP_RIGHT, (timerBtn ? -24 - TB - 16 : -24) - lv_obj_get_width(ml) - 16, 10);
+      if (r.action == 1) {
+        // Läsmoment: två sätt – bara lyssna (raden eller Lyssna), eller med två frågor efter varje avsnitt
+        lv_obj_add_flag(lc, LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_add_event_cb(lc, onClick, LV_EVENT_CLICKED, pack(Act::PlanRow, k));
+        lv_obj_t* qc = chip(b, std::string(LV_SYMBOL_LIST) + "  Med frågor", 0x7A4FD0, INK);
+        lv_obj_add_flag(qc, LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_set_ext_click_area(qc, 10);
+        lv_obj_add_event_cb(qc, onClick, LV_EVENT_CLICKED, pack(Act::PlanListenQ, k));
+        lv_obj_update_layout(lc);
+        lv_obj_align_to(qc, lc, LV_ALIGN_OUT_LEFT_MID, -12, 0);
+      }
     }
     if (!r.subject.empty()) {
-      lv_obj_t* sl = oneLine(b, r.subject, F_S, lv_color_to_u32(lv_color_lighten(C(r.color), 110)) & 0xFFFFFF, TW - (r.action && !r.done ? 320 : 140));
+      lv_obj_t* sl = oneLine(b, r.subject, F_S, lv_color_to_u32(lv_color_lighten(C(r.color), 110)) & 0xFFFFFF, TW - (r.action == 1 && !r.done ? 560 : r.action && !r.done ? 320 : 140));
       lv_obj_set_pos(sl, TX, 18);
     }
     lv_obj_t* tl = label(b, r.task, F_M, r.done ? MUTED : INK);
