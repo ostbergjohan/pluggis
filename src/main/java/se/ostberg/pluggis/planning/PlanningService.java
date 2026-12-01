@@ -335,6 +335,21 @@ public class PlanningService {
         return replanStatus().running();
     }
 
+    /** Om jobbet dog innan det hann sätta sitt eget läge: inte "pågår" för alltid. */
+    public void ensureReplanStopped() {
+        Long student = se.ostberg.pluggis.student.StudentContext.currentOrDefault();
+        ReplanStatus st = replanStatus.get(student);
+        if (st != null && st.running()) {
+            replanStatus.put(student, new ReplanStatus(false, st.total(), st.done(), st.skipped(), st.failed(), java.time.Instant.now()));
+        }
+    }
+
+    /** Markeras direkt när "Planera om allt" startas, så att appen ser att det pågår innan jobbet hunnit börja. */
+    public void markReplanStarting() {
+        replanStatus.put(se.ostberg.pluggis.student.StudentContext.currentOrDefault(),
+                new ReplanStatus(true, 0, 0, List.of(), List.of(), null));
+    }
+
     /** Gör om alla befintliga planer för aktuell elev (t.ex. efter ändrade pluggtider). Returnerar antal. */
     public int replanAll() {
         Long student = se.ostberg.pluggis.student.StudentContext.currentOrDefault();

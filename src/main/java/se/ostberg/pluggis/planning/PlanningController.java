@@ -79,7 +79,14 @@ public class PlanningController {
         if (planning.replanRunning()) {
             return Map.of("started", false);
         }
-        Runnable job = se.ostberg.pluggis.student.StudentContext.wrap(() -> planning.replanAll());
+        planning.markReplanStarting();
+        Runnable job = se.ostberg.pluggis.student.StudentContext.wrap(() -> {
+            try {
+                planning.replanAll();
+            } finally {
+                planning.ensureReplanStopped();
+            }
+        });
         Thread.ofVirtual().name("replan-all").start(job);
         return Map.of("started", true);
     }
