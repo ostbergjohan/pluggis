@@ -3684,21 +3684,11 @@ static void sleepUntilReminder(struct tm at) {
       m5::rtc_time_t(now.tm_hour, now.tm_min, now.tm_sec)));
   at.tm_min -= 3;
   mktime(&at);
-  Serial.printf("[pluggis] sover – vaknar %04d-%02d-%02d %02d:%02d till påminnelsen\n", at.tm_year + 1900, at.tm_mon + 1,
-                at.tm_mday, at.tm_hour, at.tm_min);
+  Serial.printf("[pluggis] sover – larmet ställt på %02d:%02d (påminnelsen)\n", at.tm_hour, at.tm_min);
   M5.Display.setBrightness(0);
   delay(200);
-  M5.Power.timerSleep(m5::rtc_date_t(at.tm_year + 1900, at.tm_mon + 1, at.tm_mday, at.tm_wday),
-                      m5::rtc_time_t(at.tm_hour, at.tm_min, 0));
-}
-
-/** Bara skärmen av: Tab5 är ansluten och påminnelsen tänder skärmen igen. */
-static void screenOff() {
-  Serial.println("[pluggis] inaktiv – släcker skärmen (påminnelsen kommer snart)");
-  M5.Display.setBrightness(0);
-  asleep = true;
-  idleWarned = false;
-  ui::idleWarning(false);
+  // Larm bara på klockslaget: Tab5 vaknar nästa gång klockan är det (en dag utan plugg somnar den om)
+  M5.Power.timerSleep(m5::rtc_time_t(at.tm_hour, at.tm_min, 0));
 }
 
 static void goToSleep() {
@@ -3713,9 +3703,7 @@ static void goToSleep() {
   if (!onUsb()) {
     // På batteri: nära pluggtiden släcks bara skärmen (påminnelsen ska komma fram), annars sover den till dess
     struct tm at;
-    int m = minutesToReminder(at);
-    if (m >= 0 && m <= 90) { screenOff(); return; }
-    if (m > 90) sleepUntilReminder(at);
+    if (minutesToReminder(at) > 3) sleepUntilReminder(at);
   }
   Serial.println("[pluggis] inaktiv – stänger av");
   M5.Display.setBrightness(0);
@@ -3765,8 +3753,7 @@ static void checkIdle(bool touched) {
     if (!onUsb() && millis() - lastCheck > 60000) {
       lastCheck = millis();
       struct tm at;
-      int m = minutesToReminder(at);
-      if (m > 90) sleepUntilReminder(at);
+      if (minutesToReminder(at) > 3) sleepUntilReminder(at);
     }
     return;
   }
