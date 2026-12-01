@@ -312,7 +312,8 @@ views.oversikt = async (main) => {
           : h('div', { class: 'item-meta' }, !x.description && !(x.steps || []).length ? 'Vad som ingår saknas – ingen plan än' : 'Ingen plan än'),
         h('div', { class: 'test-card-stats' },
           st && st.total.questions ? pctTag(st.total) : h('span', { class: 'item-meta' }, 'Inga frågor besvarade än'),
-          st && (st.hard || []).length ? h('span', { class: 'tag late' }, `${st.hard.length} svåra just nu`) : null));
+          st && (st.hard || []).length ? h('button', { type: 'button', class: 'tag late tag-link', title: 'Visa frågorna',
+            onclick: () => perHw.showHard?.(x.id) }, `${st.hard.length} svåra just nu ›`) : null));
     }));
   };
   drawTests();
@@ -441,7 +442,7 @@ function pctTag(c) {
 /** Svårt just nu: fel nyligen och inte rätt de två senaste gångerna. Kommer med i nya övningar och testprov tills det sitter. */
 function hardList(hard) {
   if (!hard || !hard.length) return h('div', { class: 'item-meta', style: 'margin-top:14px' }, 'Svårt just nu: inget – allt som blivit fel sitter nu.');
-  return h('div', { style: 'margin-top:16px' },
+  return h('div', { class: 'hard-list', style: 'margin-top:16px' },
     h('h3', { style: 'margin:0 0 4px' }, 'Svårt just nu'),
     h('div', { class: 'item-meta', style: 'margin-bottom:8px' },
       'Det här kommer med i nya snabbquiz, lucktexter och testprov tills det sitter (rätt två gånger i rad).'),
@@ -499,6 +500,14 @@ function homeworkStatsPanel(panel, rows) {
   panel.replaceChildren(h('div', { style: 'display:flex;align-items:center;gap:10px;flex-wrap:wrap' },
     h('h2', { style: 'flex:1;margin:0' }, 'Frågor per läxa'), sel), body);
   draw();
+  // Från provkortet: visa läxan och rulla till "Svårt just nu"
+  panel.showHard = (homeworkId) => {
+    const i = rows.findIndex(r => r.homeworkId === homeworkId);
+    if (i < 0) return;
+    sel.value = String(i);
+    draw();
+    (body.querySelector('.hard-list') || panel).scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 }
 
 function kpi(label, value, hint) {
