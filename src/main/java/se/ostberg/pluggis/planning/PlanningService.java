@@ -149,6 +149,63 @@ public class PlanningService {
         return window.isEmpty() ? days : window;
     }
 
+    /** Hur långt fram utfyllnaden görs. */
+    static final int FILL_DAYS = 21;
+
+    /**
+     * Fyller varje pluggdag upp till max per dag: det som inte redan är planerat fylls med övningspass och "lyssna
+     * och repetera" för den läxa eller det prov som ligger närmast i tid (och vars plan omfattar dagen). Görs om
+     * varje gång en plan ändras, så utfyllnaden flyttar sig när riktiga moment tillkommer.
+     */
+    public void fillDays() {
+        LocalDate today = todayDate(), end = today.plusDays(FILL_DAYS);
+        int removed = repo.deleteOpenFillersFrom(today);
+        java.util.Map<LocalDate, Integer> load = new java.util.HashMap<>();
+        java.util.Set<Long> planned = new HashSet<>();
+        for (PlanItem i : repo.findByPlanDateBetweenOrderByPlanDateAscIdAsc(today, end)) {
+            load.merge(i.getPlanDate(), i.getMinutes(), Integer::sum);
+        }
+        // läxor och prov med en plan, och dagarna planen får använda
+        java.util.Map<Homework, Set<LocalDate>> windows = new java.util.LinkedHashMap<>();
+        for (Homework h : homework.openSchoolwork()) {
+            if (h.getDueDate() == null || !h.getDueDate().isAfter(today) || h.isManualPlan()) {
+                continue;
+            }
+            if (repo.findByHomeworkIdOrderByPlanDateAscIdAsc(h.getId()).stream().noneMatch(i -> !i.isFiller())) {
+                continue;   // ingen plan (t.ex. inget innehåll än): inget att fylla ut med
+            }
+            planned.add(h.getId());
+            windows.put(h, new HashSet<>(startWindow(h, PlanDays.available(today, h.getDueDate(), studyDays()), today)));
+        }
+        int max = maxMinutesPerDay(), added = 0;
+        List<PlanItem> fill = new ArrayList<>();
+        java.util.Map<Long, Integer> turn = new HashMap<>();
+        for (LocalDate d = today; !d.isAfter(end); d = d.plusDays(1)) {
+            final LocalDate day = d;
+            Homework pick = windows.entrySet().stream().filter(e -> e.getValue().contains(day)).map(java.util.Map.Entry::getKey)
+                    .min(java.util.Comparator.comparing(Homework::getDueDate)
+                            .thenComparing(h -> h.getKind() == Homework.Kind.TEST ? 0 : 1)).orElse(null);
+            if (pick == null) {
+                continue;
+            }
+            int room = max - load.getOrDefault(day, 0);
+            while (room >= MIN_ITEM_MINUTES) {
+                int n = turn.merge(pick.getId(), 1, Integer::sum);
+                int minutes = Math.min(25, room);
+                boolean listen = n % 2 == 0;
+                fill.add(PlanItem.filler(pick.getId(), day,
+                        (listen ? "Lyssna och repetera: " : "Övningspass: ") + pick.getTitle(), minutes,
+                        listen ? PlanItem.Type.READ : PlanItem.Type.PRACTICE));
+                room -= minutes;
+                added += minutes;
+            }
+        }
+        repo.saveAll(fill);
+        if (removed > 0 || !fill.isEmpty()) {
+            log.info("Utfyllnad upp till {} min/dag: {} moment, {} min ({} gamla borttagna)", max, fill.size(), added, removed);
+        }
+    }
+
     /** Ont om tid inför ett prov: hur mycket som behövs och hur mycket som ryms under vanliga max. */
     record Crunch(int need, int room, boolean active) {
     }
@@ -216,7 +273,7 @@ public class PlanningService {
             } else {
                 task = "Lyssna och repetera: " + title;
                 minutes = 25;
-                type = PlanItem.Type.REVIEW;
+                type = PlanItem.Type.READ;
             }
             final int m = minutes;
             LocalDate day = crunchDays.stream()
@@ -427,6 +484,7 @@ public class PlanningService {
         List<PlanItem> saved = repo.saveAll(drafts.stream()
                 .map(d -> new PlanItem(homeworkId, d.date(), d.task(), d.minutes(), d.type()))
                 .toList());
+        fillDays();
         changed();
         log.info("Läxa {} planerad ({}): {} moment, {} min, {} dagar, på {} ms{}", homeworkId, source, saved.size(),
                 saved.stream().mapToInt(PlanItem::getMinutes).sum(),
@@ -438,6 +496,11 @@ public class PlanningService {
 
     public void deleteForHomework(long homeworkId) {
         repo.deleteAllForHomework(homeworkId);
+        try {
+            fillDays();   // dagarna fylls ut med det som finns kvar
+        } catch (RuntimeException e) {
+            log.warn("Utfyllnad efter borttagen läxa gick inte: {}", e.toString());
+        }
         changed();
     }
 
@@ -590,6 +653,7 @@ public class PlanningService {
         for (var student : students.all()) {
             se.ostberg.pluggis.student.StudentContext.run(student.getId(), () -> {
                 int n = replanBehind();
+                fillDays();
                 if (n > 0) {
                     log.info("Natt-omplanering elev {}: {} planer gjorda om", student.getId(), n);
                 }
@@ -896,7 +960,8 @@ public class PlanningService {
             return busy;
         }
         for (PlanItem other : repo.findByPlanDateBetweenOrderByPlanDateAscIdAsc(days.get(0), days.get(days.size() - 1))) {
-            if (!other.getHomeworkId().equals(h.getId()) && !other.isDone()) {
+            // utfyllnad räknas inte: den görs om efter planeringen så att dagen blir lagom full
+            if (!other.getHomeworkId().equals(h.getId()) && !other.isDone() && !other.isFiller()) {
                 busy.merge(other.getPlanDate(), other.getMinutes(), Integer::sum);
             }
         }

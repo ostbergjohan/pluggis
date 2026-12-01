@@ -42,6 +42,9 @@ public class PlanItem {
 
     private Instant doneAt;
 
+    /** Utfyllnad upp till max per dag (övningspass, lyssna och repetera) – görs om när planerna ändras. */
+    private Boolean filler;
+
     /** Ordning inom dagen när föräldern flyttat för hand; null = skapandeordning. */
     private Integer sortOrder;
 
@@ -86,5 +89,13 @@ public class PlanItem {
     public int getMinutes() { return minutes; }
     public Type getType() { return type; }
     public boolean isDone() { return done; }
+    public boolean isFiller() { return Boolean.TRUE.equals(filler); }
+
+    /** Ett utfyllnadsmoment: fyller dagen upp till max per dag. */
+    public static PlanItem filler(Long homeworkId, LocalDate date, String task, int minutes, Type type) {
+        PlanItem p = new PlanItem(homeworkId, date, task, minutes, type);
+        p.filler = true;
+        return p;
+    }
     public Instant getDoneAt() { return doneAt; }
 }

@@ -27,4 +27,9 @@ public interface PlanItemRepository extends JpaRepository<PlanItem, Long> {
     int deleteAllForHomework(Long homeworkId);
 
     List<PlanItem> findByDoneTrueAndDoneAtAfter(java.time.Instant after);
+
+    @Transactional
+    @Modifying
+    @Query("delete from PlanItem p where p.filler = true and p.done = false and p.planDate >= ?1")
+    int deleteOpenFillersFrom(LocalDate from);
 }
