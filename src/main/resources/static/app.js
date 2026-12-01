@@ -275,6 +275,14 @@ views.oversikt = async (main) => {
         h('div', { class: 'item-meta' }, [x.subject, x.dueDate ? relDays(x.dueDate) : null, 'vad som ingår saknas – ingen plan än'].filter(Boolean).flatMap((t, i) => i ? [' · ', t] : [t]))),
       h('button', { class: 'small primary', onclick: () => { state.openHomeworkId = x.id; location.hash = '#laxor'; } }, 'Fyll i')));
   }
+  // Fotade sidor utan sidnummer: "Läs s. 40–45" i planen hittar dem inte
+  const missingPages = await api('/api/homework/missing-pages').catch(() => ({}));
+  for (const x of open.filter(y => missingPages[y.id])) {
+    needs.push(h('div', { class: 'check' }, h('span', { class: 'tag late' }, 'sidnr'),
+      h('div', { class: 'grow' }, h('div', { class: 'task' }, x.title),
+        h('div', { class: 'item-meta' }, `${missingPages[x.id]} ${missingPages[x.id] === 1 ? 'sida saknar sidnummer' : 'sidor saknar sidnummer'}`, ' · ', 'uppläsningen hittar inte rätt sidor')),
+      h('button', { class: 'small', onclick: () => { state.openHomeworkId = x.id; state.openHomeworkTab = 'material'; location.hash = '#laxor'; } }, 'Fixa')));
+  }
   if (overdue.length) {
     needs.push(h('div', { class: 'check' }, h('span', { class: 'tag late' }, 'efter'),
       h('div', { class: 'grow' }, h('div', { class: 'task' }, `${overdue.length} ${overdue.length === 1 ? 'moment ligger' : 'moment ligger'} efter i planen`),
@@ -561,6 +569,7 @@ function planChecklist(items, showHomework) {
 // ----- Läxor & prov -----
 
 views.laxor = async (main) => {
+  state.missingPages = await api('/api/homework/missing-pages').catch(() => ({}));
   main.append(h('h1', {}, 'Läxor & prov'),
     info('Lägg till läxor och prov, och material att plugga på.', 'Prenumerera på skolans kalender (t.ex. InfoMentor), lägg till för hand, klistra in text eller fota sidor och ladda upp Word, PDF och PowerPoint.'));
 
@@ -749,6 +758,7 @@ function homeworkItem(x, rerender) {
       missing ? h('span', { class: 'tag late', title: 'Tryck för att fylla i vad som ingår' }, '✎ fyll i vad som ingår') : null,
       x.weight && x.weight !== 50 && x.kind !== 'OTHER' ? h('span', { class: 'tag' + (x.weight >= 80 ? ' late' : ''), title: 'Vikt' }, `vikt ${x.weight} %`) : null,
       x.status === 'DONE' ? h('span', { class: 'tag done' }, 'klar') : null,
+      (state.missingPages || {})[x.id] ? h('span', { class: 'tag late', title: 'Fotade sidor utan sidnummer – uppläsningen av "Läs s. …" hittar inte rätt sidor' }, `🔢 ${state.missingPages[x.id]} utan sidnr`) : null,
       h('div', { class: 'item-meta' }, meta)));
 
   async function fill() {
@@ -854,7 +864,9 @@ function homeworkItem(x, rerender) {
       }
       // Sidorna i boken (t.ex. 182, eller 182–183 för ett uppslag) – så hittar "Läs s. 182–187" i planen rätt
       const pagesLabel = m => m.bookPage ? `Sida ${m.bookPage}${m.bookPageTo ? '–' + m.bookPageTo : ''} · ` : (m.page ? `Del ${m.page} · ` : '');
-      const readPages = list.some(m => m.hasImage) ? h('div', { style: 'display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap' },
+      const noPage = list.filter(m => m.hasImage && !m.bookPage).length;
+      const readPages = list.some(m => m.hasImage) ? h('div', { class: noPage ? 'page-warn' : null, style: 'display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap' },
+        noPage ? h('strong', { style: 'flex-basis:100%' }, `⚠️ ${noPage} ${noPage === 1 ? 'sida saknar sidnummer' : 'sidor saknar sidnummer'} – "Läs s. …" i planen hittar dem inte`) : null,
         h('button', { class: 'small', onclick: async (e) => {
           const r = await run(() => api(`/api/homework/${x.id}/material/pages`, { method: 'POST' }), e.target);
           if (r !== undefined) {

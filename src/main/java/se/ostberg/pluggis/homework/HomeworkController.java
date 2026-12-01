@@ -160,6 +160,20 @@ public class HomeworkController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
+    /** Öppna läxor vars fotade sidor saknar sidnummer: läxa → antal sidor. "Läs s. 40–45" i planen hittar dem inte. */
+    @GetMapping("/missing-pages")
+    public java.util.Map<Long, Long> missingPages() {
+        java.util.Map<Long, Long> out = new java.util.LinkedHashMap<>();
+        for (Homework h : homework.open()) {
+            long n = materials.forHomework(h.getId()).stream()
+                    .filter(m -> m.isHasImage() && m.getBookPage() == null).count();
+            if (n > 0) {
+                out.put(h.getId(), n);
+            }
+        }
+        return out;
+    }
+
     @GetMapping("/{id}/material")
     public List<Material> material(@PathVariable long id) {
         return materials.forHomework(id);
