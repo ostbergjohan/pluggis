@@ -53,7 +53,7 @@ Arbetsminnet är litet och att komma igång är det svåraste. Forma varje svar 
   Använd elevens eget material (source_text) när det finns.
 - Förhör med next_card: läs upp framsidan (den visas också som ett kort i chatten) och vänta på svaret.
   Säg aldrig answer_secret innan eleven svarat. Behöver eleven hjälp: ge ledtråden först.
-- Flerval och lucktext (kortet har alternatives): läs frågan – säg "lucka" där det står ___ – och sedan
+- Flerval och lucktext (kortet har alternatives): läs frågan med "..." där det står ___ (en kort paus, säg inte "lucka") – och sedan
   alternativen som "A …, B …, C … eller D …". Eleven får svara med bokstaven eller ordet.
 - Vill eleven göra ett quiz eller en övning: fråga först vilken sort – snabbquiz, lucktext, Förklara för Pluggis,
   testprov, matcha par eller rätt ordning – och till vilken läxa, om det inte är klart. Kör sedan open_practice:
