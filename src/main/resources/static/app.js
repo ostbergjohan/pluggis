@@ -317,13 +317,7 @@ views.oversikt = async (main) => {
           : h('div', { class: 'item-meta' }, !x.description && !(x.steps || []).length ? 'Vad som ingår saknas – ingen plan än' : 'Ingen plan än'),
         h('div', { class: 'test-card-stats' },
           st && st.total.questions ? pctTag(st.total) : h('span', { class: 'item-meta' }, 'Inga frågor besvarade än'),
-          st && (st.hard || []).length ? h('span', { class: 'tag late' }, `${st.hard.length} svåra just nu`) : null),
-        h('div', { class: 'toolbar', style: 'margin:4px 0 0' },
-          h('button', { class: 'small', onclick: async (e) => {
-            const r = await run(() => api(`/api/plan/homework/${x.id}`, { method: 'POST' }), e.target, 'Ny plan gjord');
-            if (r) { if (r.note) toast(r.note); route(); }
-          } }, '🗓 Planera'),
-          h('button', { class: 'small', onclick: () => { state.openHomeworkId = x.id; state.openHomeworkTab = 'material'; location.hash = '#laxor'; } }, '📎 Material')));
+          st && (st.hard || []).length ? h('span', { class: 'tag late' }, `${st.hard.length} svåra just nu`) : null));
     }));
     // Meningen överst får med närmaste provet
     const next = tests[0];
@@ -349,19 +343,6 @@ views.oversikt = async (main) => {
         h('div', { style: 'flex:1' }, h('div', { class: 'task' }, x.title),
           h('div', { class: 'item-meta' }, [x.subject, `${fmtLong(x.dueDate)} · ${relDays(x.dueDate)}`].filter(Boolean).join(' · '))))))
         : h('div', { class: 'empty' }, 'Inget inom tre veckor.'))));
-
-  // --- Nyckeltal (pengar bara om poäng används)
-  const accuracy = stats.totalCardsReviewed ? Math.round(100 * stats.totalCardsCorrect / stats.totalCardsReviewed) : null;
-  const kpis = [
-    kpi('Pluggtid 14 dagar', `${stats.totalMinutes} min`, `${stats.totalSessions} pass och övningar`),
-    kpi('Aktiva dagar', `${stats.activeDays} av 14`, `streak ${week.streakDays} ${week.streakDays === 1 ? 'dag' : 'dagar'} i rad`),
-    kpi('Besvarade frågor', stats.totalCardsReviewed, accuracy === null ? 'inga än' : `${accuracy} % rätt`),
-  ];
-  if (pointsOn) {
-    kpis.push(kpi('Poäng denna vecka', week.weekPoints, `Totalt ${week.allTimePoints}`));
-    kpis.push(kpi('Intjänat denna vecka', kr(week.earnedSek), `Obetalt ${kr(week.unpaidSek)}`));
-  }
-  main.append(h('h2', { class: 'section-head' }, 'Senaste 14 dagarna'), h('div', { class: 'grid cols-4 kpis' }, kpis));
 
   // --- Frågor per läxa: hur många frågor och hur stor andel rätt (övningar och testprov), filtrerbart
   const perHw = h('section', { class: 'panel quiet', style: 'margin-top:16px' }, h('h2', {}, 'Frågor per läxa'), h('div', { class: 'empty' }, 'Laddar…'));
