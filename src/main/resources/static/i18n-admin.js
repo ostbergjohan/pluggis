@@ -364,6 +364,7 @@ I18N.add({
   'Senaste': 'Latest', '{0} · {1} st · {2} min': '{0} · {1} · {2} min', '{0} pass och övningar · {1} min': '{0} sessions and exercises · {1} min',
   '{0} · {1} delar': '{0} · {1} parts',
   'Övningar: {0}': 'Exercises: {0}',
+  '📷 Ta en till': '📷 Take another', '🖼 Välj fler': '🖼 Choose more', '📷 Fota sida': '📷 Photo a page',
   'Svårt just nu': 'Hard right now', 'Svårt just nu: inget – allt som blivit fel sitter nu.': 'Hard right now: nothing – everything answered wrong has been learned.',
   'Det här kommer med i nya snabbquiz, lucktexter och testprov tills det sitter (rätt två gånger i rad).': 'This is included in new quick quizzes, fill-in-the-gap and mock tests until it sticks (right twice in a row).',
   'Fråga': 'Question', 'Rätt svar': 'Right answer', 'Fel': 'Wrong',

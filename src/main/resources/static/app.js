@@ -708,20 +708,25 @@ function homeworkItem(x, rerender) {
           f.type && f.type.startsWith('image/') ? h('img', { src: URL.createObjectURL(f), alt: '' }) : h('span', { class: 'stage-doc' }, (f.name.split('.').pop() || 'fil').toUpperCase()),
           h('span', { class: 'item-meta' }, `${i + 1}. ${f.name}`),
           h('button', { class: 'ghost', title: 'Ta bort', onclick: () => { staged.splice(i, 1); drawStage(); } }, '✕')))),
+        // Flera sidor på raken: "Ta en till" öppnar kameran direkt (på datorn: välj fil)
         h('div', { class: 'toolbar', style: 'margin-top:8px' },
-          staged.length < MAX_FILES ? h('button', { onclick: () => matInput.click() }, '➕ Lägg till fler sidor') : null,
+          staged.length < MAX_FILES ? h('button', { class: 'primary', onclick: () => camInput.click() }, '📷 Ta en till') : null,
+          staged.length < MAX_FILES ? h('button', { onclick: () => matInput.click() }, '🖼 Välj fler') : null,
           h('button', { class: 'primary', onclick: () => sendMaterial(staged.splice(0), cardsCb.checked) },
             `Skicka ${staged.length} ${staged.length === 1 ? 'fil' : 'sidor'}`),
           h('button', { class: 'ghost', onclick: () => { staged.length = 0; drawStage(); } }, 'Avbryt'))));
+      stageBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     };
-    const matInput = h('input', { type: 'file', accept: FILE_ACCEPT, multiple: true, style: 'display:none', onchange: () => {
-      const picked = [...matInput.files];
-      matInput.value = '';
+    const addPicked = (input) => {
+      const picked = [...input.files];
+      input.value = '';
       const room = MAX_FILES - staged.length;
       if (picked.length > room) toast(`Högst ${MAX_FILES} sidor åt gången`, true);
       staged.push(...picked.slice(0, room));
       drawStage();
-    } });
+    };
+    const matInput = h('input', { type: 'file', accept: FILE_ACCEPT, multiple: true, style: 'display:none', onchange: () => addPicked(matInput) });
+    const camInput = h('input', { type: 'file', accept: 'image/*', capture: 'environment', style: 'display:none', onchange: () => addPicked(camInput) });
     const sendMaterial = async (files, cards) => {
       drawStage();
       if (!files.length) return;
@@ -750,6 +755,7 @@ function homeworkItem(x, rerender) {
             'Ny plan gjord');
           if (r) { if (r.note) toast(r.note); showPlan(); }
         } }, '🗓 Planera'),
+        h('button', { onclick: () => camInput.click() }, '📷 Fota sida'),
         h('button', { onclick: () => matInput.click() }, '📎 Material'),
         h('span', { class: 'spacer' }),
         x.status === 'OPEN'
@@ -761,7 +767,7 @@ function homeworkItem(x, rerender) {
           rerender();
         } }, 'Ta bort')),
       h('h3', { style: 'margin-top:16px' }, 'Material'), matBox, stageBox, matInput,
-      h('h3', { style: 'margin-top:16px' }, 'Plan'), planBox);
+      h('h3', { style: 'margin-top:16px' }, 'Plan'), planBox, camInput);
     item.append(body);
     showMaterial();
 
