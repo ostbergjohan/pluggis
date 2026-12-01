@@ -679,13 +679,17 @@ function planAction(item) {
   if (item.done || !item.homeworkId) return null;
   const stop = (e) => { e.stopPropagation(); e.preventDefault(); };
   if (item.type === 'READ') {
-    return h('button', { class: 'small-btn', style: 'margin-left:8px', onclick: (e) => {
+    // Två sätt: bara lyssna, eller med två korta frågor efter varje avsnitt
+    const open = (withQuestions) => (e) => {
       stop(e);
       const p = pagesIn(item.task);
-      S.readRange = { homeworkId: item.homeworkId, from: p ? p.from : 0, to: p ? p.to : 0, planItemId: item.id, task: item.task };
+      S.readRange = { homeworkId: item.homeworkId, from: p ? p.from : 0, to: p ? p.to : 0, planItemId: item.id, task: item.task, withQ: withQuestions };
       S.openHomework = item.homeworkId;
       show('laxor');
-    } }, '🎧 Lyssna');
+    };
+    return h('span', { class: 'plan-actions' },
+      h('button', { class: 'small-btn', style: 'margin-left:8px', onclick: open(false) }, '🎧 Lyssna'),
+      h('button', { class: 'small-btn', style: 'margin-left:6px', onclick: open(true) }, '❓ Med frågor'));
   }
   const kind = exerciseFor(item.task);
   if (!kind) return null;
@@ -1887,6 +1891,7 @@ function listenPlayer(x, material) {
     let end = chapters.length;
     if (start >= 0) { const after = chapters.findIndex((c, k) => k > start && c.from > r.to); if (after >= 0) end = after; }
     range = { end, planItemId: r.planItemId, label: start >= 0 && r.from ? `s. ${r.from}${r.to > r.from ? '–' + r.to : ''}` : 'materialet' };
+    if (r.withQ) withQ = true;   // "❓ Med frågor" i planen: ▶ läser med frågor efter varje avsnitt
     setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
   }
   const resumable = ci > 0 || si > 0;
@@ -1917,6 +1922,7 @@ function listenPlayer(x, material) {
     qBtn.hidden = playing;
     hint.textContent = playing && withQ ? (range ? `Lyssnar på ${range.label}, med frågor …` : 'Lyssnar, med frågor efter varje avsnitt …')
       : playing ? (range ? `Lyssnar på ${range.label} …` : 'Lyssnar …')
+      : range && withQ ? `Från planen: tryck ▶ för att lyssna på ${range.label} med frågor`
       : range ? `Från planen: tryck ▶ för att lyssna på ${range.label}`
       : finished ? 'Tryck ▶ för att lyssna igen från början.'
       : posOf() > 0 ? `Fortsätt där du slutade – ${Math.round(100 * posOf() / total)} % lyssnat`
