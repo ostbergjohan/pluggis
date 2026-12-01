@@ -94,11 +94,11 @@ The student app on an iPhone, here for a student using English, in dark mode (te
 **On a computer** (or an iPad in landscape) the space is used better: the tabs become a side menu, the content is
 centred and today's plan and "on the way to" are shown next to the chat.
 
-**The parent view** – the overview answers "how is it going?": how much the student has studied, the next test, what
-needs you, one card per upcoming test (plan done, % right, what's hard right now) and today's plan. On the phone the
+**The parent view** – the overview answers "how is it going?": what needs you, one card per upcoming test (plan
+done, % right, what's hard right now), today's plan and what's coming. On the phone the
 menu sits at the bottom like an app.
 
-<img src="docs/screenshots/admin-overview.png" width="720" alt="The parent view: overview with a summary, what needs you, one card per upcoming test and today's plan">
+<img src="docs/screenshots/admin-overview.png" width="720" alt="The parent view: overview with what needs you, one card per upcoming test and today's plan">
 
 ## Addresses and home screen apps
 

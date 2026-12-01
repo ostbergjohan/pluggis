@@ -290,13 +290,8 @@ views.oversikt = async (main) => {
       h('button', { class: 'small', onclick: () => { location.hash = '#plan'; } }, 'Till planen')));
   }
   // --- Hur går det? En mening överst, och ett kort per kommande prov
-  const last7 = (stats.perDay || []).slice(-7);
-  const days7 = last7.filter(d => d.minutes > 0).length, min7 = last7.reduce((a, d) => a + d.minutes, 0);
   const tests = open.filter(x => x.kind === 'TEST' && x.dueDate && daysUntil(x.dueDate) >= 0 && daysUntil(x.dueDate) <= 21)
     .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
-  const summary = h('div', { class: 'summary' }, h('div', { class: 'summary-main' },
-    `${currentStudentName()} har pluggat ${days7} av de senaste 7 dagarna`, min7 ? ` (${min7} min).` : '.'));
-  main.append(summary);
   if (needs.length) main.append(h('section', { class: 'panel needs', style: 'margin-bottom:16px' }, h('h2', {}, 'Behöver dig'), needs));
   const testBox = h('div', { class: 'test-cards' });
   if (tests.length) main.append(h('h2', { class: 'section-head' }, 'Kommande prov'), testBox);
@@ -319,14 +314,6 @@ views.oversikt = async (main) => {
           st && st.total.questions ? pctTag(st.total) : h('span', { class: 'item-meta' }, 'Inga frågor besvarade än'),
           st && (st.hard || []).length ? h('span', { class: 'tag late' }, `${st.hard.length} svåra just nu`) : null));
     }));
-    // Meningen överst får med närmaste provet
-    const next = tests[0];
-    summary.querySelector('.summary-next')?.remove();
-    if (next) {
-      const p = progressByHw.get(next.id), st = statsByHw.get(next.id), d = daysUntil(next.dueDate);
-      summary.append(h('div', { class: 'summary-next' }, `Nästa prov: ${next.title} ${d === 0 ? 'idag' : d === 1 ? 'imorgon' : `om ${d} dagar`}`,
-        p ? ` · ${p.percent} % av planen klar` : '', st && st.total.questions ? ` · ${st.total.percent} % rätt` : ''));
-    }
   };
   drawTests();
   api('/api/plan/progress').then(list => { progressByHw = new Map(list.map(p => [p.homeworkId, p])); drawTests(); }).catch(() => {});
@@ -336,7 +323,7 @@ views.oversikt = async (main) => {
     .filter(x => x.kind !== 'TEST' && x.dueDate && daysUntil(x.dueDate) >= 0 && daysUntil(x.dueDate) <= 21)
     .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
   main.append(h('div', { class: 'grid cols-2', style: 'margin-top:16px' },
-    h('section', { class: 'panel' }, h('h2', {}, 'Idag'), planChecklist(today, true)),
+    h('section', { class: 'panel' }, h('h2', {}, 'Idag'), planChecklist(today, true, true)),
     h('section', { class: 'panel' }, h('h2', {}, tests.length ? 'Kommande läxor' : 'Kommande läxor och prov'),
       upcoming.length ? h('div', { class: 'list' }, upcoming.map(x => h('div', { class: 'check' },
         kindTag(x.kind),
@@ -519,10 +506,18 @@ function kpi(label, value, hint) {
     hint ? h('div', { class: 'hint' }, hint) : null);
 }
 
-function planChecklist(items, showHomework) {
+function planChecklist(items, showHomework, readOnly = false) {
   if (!items.length) return h('div', { class: 'empty' }, 'Inget planerat.');
   return h('div', {}, items.map(t => {
     const item = t.item || t;
+    if (readOnly) {   // Översikten: bara visa (avbockning sker i Plan)
+      return h('div', { class: 'check' + (item.done ? ' done' : '') },
+        h('span', { class: 'check-mark' + (item.done ? ' on' : '') }, item.done ? '✓' : ''),
+        h('div', {}, h('div', { class: 'task' }, item.task),
+          h('div', { class: 'item-meta' }, `${item.minutes} min`,
+            showHomework && t.homeworkTitle ? ` · ${t.homeworkTitle}` : '',
+            t.overdue ? ' · ' : '', t.overdue ? h('span', { class: 'tag late' }, 'ligger efter') : '')));
+    }
     const box = h('input', {
       type: 'checkbox', checked: item.done, title: item.done ? 'Klicka för att ångra' : 'Bocka av',
       onchange: async () => {

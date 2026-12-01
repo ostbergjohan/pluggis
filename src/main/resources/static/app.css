@@ -465,3 +465,5 @@ input.num { width: 64px; text-align: center; }
 @media (max-width: 680px) { .tabs a:has(.lbl-short) .lbl { display: none; } .tabs .lbl-short { display: block; } }
 .page-warn { padding: 8px 10px; border-radius: 10px; border: 1px solid var(--gold); background: rgba(183,134,42,.10); }
 .page-warn strong { color: var(--gold); font-size: 14px; }
+.check-mark { flex: none; width: 18px; height: 18px; margin-top: 2px; border-radius: 4px; border: 1.5px solid var(--muted); display: grid; place-items: center; font-size: 12px; color: #fff; }
+.check-mark.on { background: #2f9e6b; border-color: #2f9e6b; }
