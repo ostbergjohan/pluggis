@@ -9,6 +9,10 @@ public interface ReviewLogRepository extends JpaRepository<ReviewLog, Long> {
 
     List<ReviewLog> findByDeviceIdAndReviewedOnGreaterThanEqual(String deviceId, LocalDate from);
 
+    @org.springframework.data.jpa.repository.Modifying
+    @org.springframework.data.jpa.repository.Query("delete from ReviewLog r where r.homeworkId = :homeworkId")
+    int deleteByHomework(@org.springframework.data.repository.query.Param("homeworkId") Long homeworkId);
+
     List<ReviewLog> findByHomeworkIdAndReviewedOnGreaterThanEqual(Long homeworkId, LocalDate from);
 
     /** Antal svar och rätt per läxa och källa (äldre svar utan läxa grupperas per kortlek). */

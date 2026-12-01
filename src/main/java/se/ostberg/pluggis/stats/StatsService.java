@@ -27,6 +27,8 @@ import java.util.Map;
 @Service
 public class StatsService {
 
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(StatsService.class);
+
     public record DayStat(LocalDate day, long minutes, int sessions, int cardsReviewed, int cardsCorrect,
                           int planItemsDone, long points) {
     }
@@ -35,7 +37,8 @@ public class StatsService {
     }
 
     /** Ett pass eller en övning, för "Senaste" i föräldravyn. */
-    public record Recent(String task, Instant startedAt, long minutes) {
+    /** {@code practice}: en övning i appen eller på Tab5 (quiz, testprov, lyssna …), annars ett pluggpass. */
+    public record Recent(String task, Instant startedAt, long minutes, boolean practice) {
     }
 
     public record Stats(String deviceId, int days, List<DayStat> perDay,
@@ -73,6 +76,16 @@ public class StatsService {
         reviews.save(new ReviewLog(e.deviceId(), e.card().getId(), deckId, e.correct(),
                 LocalDate.now(props.zone()), now).withText(e.card().getFront(), e.card().getBack())
                 .withSource(homeworkId, "PRACTICE"));
+    }
+
+    /** Läxan är borttagen: dess svar tas bort också (frågor och % per läxa, svårt just nu). */
+    @Transactional
+    public int deleteForHomework(long homeworkId) {
+        int n = reviews.deleteByHomework(homeworkId);
+        if (n > 0) {
+            log.info("Tog bort {} svar för borttagen läxa {}", n, homeworkId);
+        }
+        return n;
     }
 
     /** Ett svar utanför korten (t.ex. frågorna när eleven lyssnar): räknas per läxa och i "svårt just nu". */
@@ -235,7 +248,8 @@ public class StatsService {
         for (StudySession s : sessions.since(deviceId, fromInstant)) {
             Instant fin = s.getFinishedAt() != null ? s.getFinishedAt() : Instant.now();
             recent.add(new Recent(s.getTask(), s.getStartedAt(),
-                    Math.max(0, Math.min(Duration.between(s.getStartedAt(), fin).toMinutes(), s.getPlannedMinutes()))));
+                    Math.max(0, Math.min(Duration.between(s.getStartedAt(), fin).toMinutes(), s.getPlannedMinutes())),
+                    "Övning i appen".equals(s.getSummary())));
             long[] a = acc.get(s.getStartedAt().atZone(zone).toLocalDate());
             if (a == null) {
                 continue;

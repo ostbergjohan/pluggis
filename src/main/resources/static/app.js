@@ -335,22 +335,35 @@ views.oversikt = async (main) => {
 };
 
 /** Pass och övningar: de senaste, eller alla en vald dag (med dagens summa). */
-/** Slår ihop pass i följd med samma namn (t.ex. lyssnande som pausats några gånger) till ett: högst 20 min mellanrum. */
+/**
+ * Slår ihop det som hör ihop (högst 20 min mellanrum, samma dag): övningar i följd blir en rad ("Övningar: Snabbquiz,
+ * Lucktext"), lyssnande och pluggpass med samma namn blir en rad. Testprov visas alltid för sig.
+ */
 function mergeRecent(list) {
   const MS = 60000, GAP = 20 * MS;
+  const cls = r => !r.practice ? 'pass' : /^Lyssnar/.test(r.task) ? 'listen' : /^(Testprov|Bokens frågor)/.test(r.task) ? 'exam' : 'ex';
   const sorted = list.slice().sort((a, b) => a.startedAt.localeCompare(b.startedAt));
   const out = [];
   for (const r of sorted) {
     const start = new Date(r.startedAt).getTime();
+    const c = cls(r);
     const last = out[out.length - 1];
-    if (last && last.task === r.task && new Date(last.startedAt).toDateString() === new Date(start).toDateString()
-        && start - last.endMs <= GAP) {
+    if (last && c !== 'exam' && last.cls === c && (c === 'ex' || last.task === r.task)
+        && new Date(last.startedAt).toDateString() === new Date(start).toDateString() && start - last.endMs <= GAP) {
       last.minutes += r.minutes || 0;
       last.endMs = Math.max(last.endMs, start + (r.minutes || 0) * MS);
       last.parts++;
+      last.names.push(r.task);
     } else {
-      out.push({ ...r, minutes: r.minutes || 0, endMs: start + (r.minutes || 0) * MS, parts: 1 });
+      out.push({ ...r, cls: c, minutes: r.minutes || 0, endMs: start + (r.minutes || 0) * MS, parts: 1, names: [r.task] });
     }
+  }
+  for (const r of out) {
+    if (r.cls !== 'ex' || r.parts < 2) continue;
+    const uniq = a => [...new Set(a)];
+    const kinds = uniq(r.names.map(n => n.split(':')[0].trim()));
+    const titles = uniq(r.names.map(n => n.includes(':') ? n.slice(n.indexOf(':') + 1).trim() : ''));
+    r.task = `Övningar: ${kinds.join(', ')}` + (titles.length === 1 && titles[0] ? ` · ${titles[0]}` : '');
   }
   return out.reverse();   // senaste först
 }

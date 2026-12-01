@@ -22,6 +22,7 @@ import se.ostberg.pluggis.session.StudySessionService;
 import java.time.LocalDate;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -400,6 +401,29 @@ class ApplicationSmokeTest {
                 .content("{\"activeSeconds\":10}")).andExpect(status().isNotFound());
         mvc.perform(post("/api/practice/" + id + "/end").header(TOKEN, code).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"activeSeconds\":300,\"what\":\"Glosor\"}")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void deletingHomeworkRemovesItsAnswers() throws Exception {
+        long id = json(mvc.perform(post("/api/homework").cookie(parent()).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"title\":\"Borttaget prov\"}")).andReturn().getResponse().getContentAsString()).path("id").asLong();
+        mvc.perform(post("/api/homework/" + id + "/listen-answer?deviceId=tab5-1").cookie(parent())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"question\":\"Vad är ljus?\",\"answer\":\"Strålning\",\"correct\":false}"))
+                .andExpect(status().isOk());
+        java.util.function.Supplier<Boolean> listed = () -> {
+            try {
+                String perHw = mvc.perform(get("/api/devices/tab5-1/stats/homework").cookie(parent()))
+                        .andReturn().getResponse().getContentAsString();
+                for (JsonNode r : json(perHw)) if (r.path("homeworkId").asLong() == id) return true;
+                return false;
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            }
+        };
+        assertThat(listed.get()).as("läxan finns i frågor per läxa").isTrue();
+        mvc.perform(delete("/api/homework/" + id).cookie(parent())).andExpect(status().isNoContent());
+        assertThat(listed.get()).as("borta när läxan tagits bort").isFalse();
     }
 
     @Test

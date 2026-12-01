@@ -1312,7 +1312,7 @@ async function startExam(homeworkId, btn, mode) {
     return;
   }
   if (ex.note) toast(ex.note);
-  Practice.begin(ex.title, homeworkId);
+  Practice.begin(/^(Testprov|Bokens frågor)/.test(ex.title) ? ex.title : `Testprov: ${ex.title}`, homeworkId);
   const answers = {};
   let i = -1;
   const mins = Math.max(5, Math.round(ex.questions.length * 1.2));

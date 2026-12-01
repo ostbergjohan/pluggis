@@ -85,10 +85,17 @@ public class HomeworkController {
         return ResponseEntity.of(updated);
     }
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    @org.springframework.context.annotation.Lazy
+    private se.ostberg.pluggis.stats.StatsService stats;
+
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable long id) {
         planning.deleteForHomework(id);
         materials.deleteForHomework(id);
+        if (stats != null && homework.get(id).isPresent()) {
+            stats.deleteForHomework(id);   // frågor per läxa ska inte ligga kvar för alltid
+        }
         return homework.delete(id) ? ResponseEntity.noContent().build() : ResponseEntity.notFound().build();
     }
 
