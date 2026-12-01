@@ -24,7 +24,8 @@ rewritten for a Swedish voice coach (see [Thanks](#thanks)).
 3. **Pluggis makes the plan – when and what to study.** From the material and the date, Claude spreads the work over
    the student's study days, within the daily max: which pages to read which day ("Läs s. 40–45"), practice sessions
    in between, repetition and a mock test before the test, with everything new done 1–2 days before. One block per
-   subject per day, 15–25 minute tasks, a buffer, and what's behind is replanned every night.
+   subject per day, 15–25 minute tasks, every study day filled up to the daily max you set – and when time runs
+   short before a test, the last days go up to 2 hours. What's behind is replanned every night.
 4. **The student follows the plan** in the app or on the Tab5: 🎧 listen to the reading tasks, ▶ start the practice
    sessions, tick things off – with the coach to get started, reminders at study time, points and a weekly report for
    the parent.
@@ -52,7 +53,9 @@ A student can be switched to **English** (see [Language](#language)).
 | Homework in via any school calendar subscription (iCal/webcal – InfoMentor, Google Classroom, Teams …), .ics file, screenshot, Word, PDF or pasted text | ✅ |
 | Material on homework/tests (screenshot, Word, PowerPoint, PDF, text – PowerPoint is made into a PDF on the server with LibreOffice, so diagrams and pictures come along; without LibreOffice only the text and speaker notes are read) → contents, new plan, optional flashcards | ✅ |
 | Student chat on the phone: chat, plan, homework, material, flashcards and points | ✅ |
-| Parent view: homework, plan (drag and drop), flashcards, points, cost, statistics, several students | ✅ |
+| Parent view: an overview of how it's going (one card per upcoming test), homework, plan (drag and drop), flashcards, points, cost, statistics, several students | ✅ |
+| 🎧 Listen with questions: two short questions after each page or section while listening (app and Tab5) | ✅ |
+| Questions from the book ("Test yourself") picked out of the material: used in mock tests and quizzes, and as their own exercise | ✅ |
 | Login: parent view with a password, student chat and Tab5 with the student's code | ✅ |
 | Prometheus metrics for Claude latency and tokens | ✅ |
 | Audio: KB-Whisper (speech to text) + Piper (text to speech), read aloud sentence by sentence | ✅ |
@@ -84,10 +87,11 @@ The student app on an iPhone, here for a student using English, in dark mode (te
 **On a computer** (or an iPad in landscape) the space is used better: the tabs become a side menu, the content is
 centred and today's plan and "on the way to" are shown next to the chat.
 
-**The parent view** – here the choice of how Claude is run (API key, hybrid or your subscription) and how much of
-the subscription's limits has been used:
+**The parent view** – the overview answers "how is it going?": how much the student has studied, the next test, what
+needs you, one card per upcoming test (plan done, % right, what's hard right now) and today's plan. On the phone the
+menu sits at the bottom like an app.
 
-<img src="docs/screenshots/admin-claude.png" width="720" alt="The parent view: Claude via API key, hybrid or subscription, with the limits">
+<img src="docs/screenshots/admin-overview.png" width="720" alt="The parent view: overview with a summary, what needs you, one card per upcoming test and today's plan">
 
 ## Addresses and home screen apps
 
@@ -360,7 +364,10 @@ Other ways in:
 spread becomes e.g. 182–183). That's how "Läs s. 182–187" in the plan finds the right page, and how planning knows
 how long the pages take. Under **Material** on a homework in the parent view there is **🔢 Read page numbers** for
 photos uploaded before this existed (Claude only sees the saved images), and the pages of each part can be corrected
-or filled in by hand. `POST /api/homework/{id}/material/pages` (`?overwrite=true` reads all again) and
+or filled in by hand. Pages without a page number are flagged in the parent view (overview, homework list and the
+Material tab), since "Läs s. 40–45" can't find them.
+**Several pages in a row:** in the parent view, *📷 Fota sida* opens the camera directly and *📷 Ta en till* (take
+another) after each photo – one tap per page – then *Skicka* sends them all to Claude together. `POST /api/homework/{id}/material/pages` (`?overwrite=true` reads all again) and
 `PUT /api/homework/material/{id}/pages` with `{"bookPage":182,"bookPageTo":183}`.
 
 The calendar usually only gives a title and a date – if the contents are missing the coach asks what's included.
@@ -378,8 +385,8 @@ a margin, at least 15 and at most 30 min). Pages are always written as "s. 40–
 **When studying for a test starts** is worked out in code, not by Claude: the minutes the test needs (reading time
 from the material, about half of that for practice, and the mock test – times the weight) give a number of study
 days at about 25 min per day plus a buffer day, and the plan starts that many study days before – never earlier than
-*tidigast* (earliest) and never later than *senast* (latest). The limits per test size are set under **Eleven →
-Planering** (defaults: small quiz 4–2 days before, normal test 10–4, big test 11–7). Homework that's handed in
+the higher number and never later than the lower one ("start 2–4 days before"). The limits per test size are set
+under **the student's tab → Plan och tider** (defaults: small quiz 2–4 days before, normal test 4–10, big test 7–11). Homework that's handed in
 keeps all days up to its date.
 
 Before a test the time goes mostly to reading/listening, practice sessions and mock tests: exercise-book tasks are
@@ -388,8 +395,14 @@ is the practice), and bigger tests (at least 5 study days, weight 70 % or more) 
 one 1–2 days before. Plans made before this change keep their old wording ("Gör ett snabbquiz …") until they're redone; ▶ Start still
 gives a practice session. Before a test, new material is finished 1–2 days before and the
 last days are repetition and flashcards. Ticked-off tasks give points and are kept when replanning.
-**Max minutes per day and study days** are set per student under **Planning** (the max applies to all studying that
-day, all homework and tests together). Tick *Redo existing plans* to replan everything.
+**Max minutes per day and study days** are set per student under **Plan och tider** (the max applies to all studying
+that day, all homework and tests together). Tick *Gör om planerna* (redo the plans) to replan everything.
+**Every study day is filled up to the max:** what the plans don't use is filled with *Övningspass* (practice session)
+and *Lyssna och repetera* (listen and repeat) for the test or homework that is nearest in time and whose plan covers
+that day. The filling is redone whenever a plan changes and every night, so it gives way when real tasks come in.
+**When time is short before a test** – fewer study days left than the test should have had (put off, or added late),
+or more left to do than fits under the max – the last 3 days before the test go up to *Vid ont om tid inför prov*
+(default 120 min, can be turned off). The log line `Läxa 8: behöver ca … min till provet …` shows the calculation.
 Default for new students: `PLUGGIS_MAX_MINUTES_PER_DAY` (40) and `PLUGGIS_STUDY_DAYS`.
 **Weight** (10–100 %, default 50 %) is set per homework/test in admin. Higher weight gives more time, more
 repetitions and an earlier start in the plan, lower weight keeps it short. The daily max always applies; a changed
@@ -409,7 +422,8 @@ written, and the coach and the exercises use ordinary, short words without abbre
   separate tasks with the exercises in Pluggis, not as writing assignments. The day's most concrete task comes first
   so that it's easy to get started.
 - Never two reading tasks in a row; repetition first with the book open, then without (like in the test).
-- **Buffer:** the plan only fills ~80 % of the daily max and leaves a light reserve day before the test.
+- **The time you set is used:** every study day is filled up to the daily max, and up to 2 hours the last days
+  before a test when the student is behind.
 - **Every night** (03:30) what's behind is replanned, within the daily max – instead of piling up on the next day.
 - **Whole day done** gives a +5 bonus, and the chat shows a countdown and "% done" per test/homework (the coach
   mentions it too).

@@ -369,7 +369,7 @@ I18N.add({
   '⚠️ {0} sida saknar sidnummer – "Läs s. …" i planen hittar dem inte': '⚠️ {0} page has no page number – "Read p. …" in the plan cannot find it',
   '⚠️ {0} sidor saknar sidnummer – "Läs s. …" i planen hittar dem inte': '⚠️ {0} pages have no page number – "Read p. …" in the plan cannot find them',
   'Fotade sidor utan sidnummer – uppläsningen av "Läs s. …" hittar inte rätt sidor': 'Photographed pages without page numbers – reading "Read p. …" cannot find the right pages',
-  'efter': 'behind', 'ligger efter': 'behind', '{0} moment ligger efter i planen': '{0} tasks behind in the plan', 'streak {0} dagar i rad': 'streak {0} days in a row', 'streak {0} dag i rad': 'streak {0} day in a row',
+  'efter': 'behind', 'ligger efter': 'behind', '{0} moment ligger efter i planen': '{0} tasks behind in the plan', '1 moment ligger efter i planen': '1 task behind in the plan', 'streak {0} dagar i rad': 'streak {0} days in a row', 'streak {0} dag i rad': 'streak {0} day in a row',
   'Ändrat – inte sparat': 'Changed – not saved', 'Sparat ✓': 'Saved ✓', 'Mer': 'More',
   'Hur mycket': 'How much', 'Max plugg per dag, alla läxor och prov tillsammans': 'Max study per day, all homework and tests together',
   'Vid ont om tid inför prov, de sista 3 dagarna': 'When time is short before a test, the last 3 days',
