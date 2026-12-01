@@ -158,13 +158,18 @@ public class PlanningService {
         if (h.getKind() != Homework.Kind.TEST || days.isEmpty()) {
             return new Crunch(0, 0, false);
         }
-        int need = PlanStart.neededMinutes(readingMinutes(h), h.weightOrDefault())
+        int estimate = PlanStart.neededMinutes(readingMinutes(h), h.weightOrDefault())
                 - done.stream().mapToInt(PlanItem::getMinutes).sum();
+        // Det som redan var planerat men inte gjort (t.ex. uppskjutet) ska också hinnas med – det försvinner inte
+        // bara för att det är färre dagar kvar
+        int planned = repo.findByHomeworkIdOrderByPlanDateAscIdAsc(h.getId()).stream()
+                .filter(i -> !i.isDone()).mapToInt(PlanItem::getMinutes).sum();
+        int need = Math.max(estimate, planned);
         java.util.Map<LocalDate, Integer> busyNow = busyMinutes(h, days);
         int room = days.stream().mapToInt(d -> Math.max(0, maxMinutesPerDay() - busyNow.getOrDefault(d, 0))).sum();
         boolean active = crunchMinutesPerDay() > maxMinutesPerDay() && need > room * 0.8;
-        log.info("Läxa {}: behöver ca {} min till provet, {} min ryms under max {} min/dag på {} dagar – {}", h.getId(), need,
-                room, maxMinutesPerDay(), days.size(),
+        log.info("Läxa {}: behöver ca {} min till provet (uppskattat {}, ogjort i planen {}), {} min ryms under max {} min/dag på {} dagar – {}",
+                h.getId(), need, estimate, planned, room, maxMinutesPerDay(), days.size(),
                 active ? "ont om tid, upp till " + crunchMinutesPerDay() + " min de sista dagarna" : "tiden räcker");
         return new Crunch(need, room, active);
     }
