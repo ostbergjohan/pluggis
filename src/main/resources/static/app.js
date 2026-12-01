@@ -272,7 +272,7 @@ views.oversikt = async (main) => {
   for (const x of missingContent) {
     needs.push(h('div', { class: 'check' }, kindTag(x.kind),
       h('div', { class: 'grow' }, h('div', { class: 'task' }, x.title),
-        h('div', { class: 'item-meta' }, [x.subject, x.dueDate ? relDays(x.dueDate) : null, 'vad som ingår saknas – ingen plan än'].filter(Boolean).join(' · '))),
+        h('div', { class: 'item-meta' }, [x.subject, x.dueDate ? relDays(x.dueDate) : null, 'vad som ingår saknas – ingen plan än'].filter(Boolean).flatMap((t, i) => i ? [' · ', t] : [t]))),
       h('button', { class: 'small primary', onclick: () => { state.openHomeworkId = x.id; location.hash = '#laxor'; } }, 'Fyll i')));
   }
   if (overdue.length) {
@@ -281,7 +281,66 @@ views.oversikt = async (main) => {
         h('div', { class: 'item-meta' }, 'Flytta till en annan dag, eller planera om.')),
       h('button', { class: 'small', onclick: () => { location.hash = '#plan'; } }, 'Till planen')));
   }
+  // --- Hur går det? En mening överst, och ett kort per kommande prov
+  const last7 = (stats.perDay || []).slice(-7);
+  const days7 = last7.filter(d => d.minutes > 0).length, min7 = last7.reduce((a, d) => a + d.minutes, 0);
+  const tests = open.filter(x => x.kind === 'TEST' && x.dueDate && daysUntil(x.dueDate) >= 0 && daysUntil(x.dueDate) <= 21)
+    .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+  const summary = h('div', { class: 'summary' }, h('div', { class: 'summary-main' },
+    `${currentStudentName()} har pluggat ${days7} av de senaste 7 dagarna`, min7 ? ` (${min7} min).` : '.'));
+  main.append(summary);
   if (needs.length) main.append(h('section', { class: 'panel needs', style: 'margin-bottom:16px' }, h('h2', {}, 'Behöver dig'), needs));
+  const testBox = h('div', { class: 'test-cards' });
+  if (tests.length) main.append(h('h2', { class: 'section-head' }, 'Kommande prov'), testBox);
+  const statsByHw = new Map();
+  let progressByHw = new Map();
+  const drawTests = () => {
+    testBox.replaceChildren(...tests.map(x => {
+      const p = progressByHw.get(x.id), st = statsByHw.get(x.id), d = daysUntil(x.dueDate);
+      const color = subjectColor(x.subject, x.title);
+      return h('section', { class: 'panel test-card', style: `--c:${color}` },
+        h('div', { class: 'test-card-head' },
+          h('span', { class: 'test-ico' }, subjectIcon(x.subject, x.title)),
+          h('div', { class: 'grow' }, h('div', { class: 'task' }, x.title),
+            h('div', { class: 'item-meta' }, [x.subject, fmtLong(x.dueDate)].filter(Boolean).join(' · '))),
+          h('div', { class: 'countdown' + (d <= 2 ? ' soon' : '') }, d === 0 ? 'idag' : d === 1 ? 'imorgon' : `om ${d} dagar`)),
+        p ? h('div', {}, h('div', { class: 'progress' }, h('i', { style: `width:${p.percent}%` })),
+          h('div', { class: 'item-meta' }, `Plan: ${p.doneItems} av ${p.totalItems} moment klara`, p.behind ? ` · ${p.behind} ligger efter` : ''))
+          : h('div', { class: 'item-meta' }, !x.description && !(x.steps || []).length ? 'Vad som ingår saknas – ingen plan än' : 'Ingen plan än'),
+        h('div', { class: 'test-card-stats' },
+          st && st.total.questions ? pctTag(st.total) : h('span', { class: 'item-meta' }, 'Inga frågor besvarade än'),
+          st && (st.hard || []).length ? h('span', { class: 'tag late' }, `${st.hard.length} svåra just nu`) : null),
+        h('div', { class: 'toolbar', style: 'margin:4px 0 0' },
+          h('button', { class: 'small', onclick: async (e) => {
+            const r = await run(() => api(`/api/plan/homework/${x.id}`, { method: 'POST' }), e.target, 'Ny plan gjord');
+            if (r) { if (r.note) toast(r.note); route(); }
+          } }, '🗓 Planera'),
+          h('button', { class: 'small', onclick: () => { state.openHomeworkId = x.id; state.openHomeworkTab = 'material'; location.hash = '#laxor'; } }, '📎 Material')));
+    }));
+    // Meningen överst får med närmaste provet
+    const next = tests[0];
+    summary.querySelector('.summary-next')?.remove();
+    if (next) {
+      const p = progressByHw.get(next.id), st = statsByHw.get(next.id), d = daysUntil(next.dueDate);
+      summary.append(h('div', { class: 'summary-next' }, `Nästa prov: ${next.title} ${d === 0 ? 'idag' : d === 1 ? 'imorgon' : `om ${d} dagar`}`,
+        p ? ` · ${p.percent} % av planen klar` : '', st && st.total.questions ? ` · ${st.total.percent} % rätt` : ''));
+    }
+  };
+  drawTests();
+  api('/api/plan/progress').then(list => { progressByHw = new Map(list.map(p => [p.homeworkId, p])); drawTests(); }).catch(() => {});
+
+  // --- Idag och kommande
+  const upcoming = open
+    .filter(x => x.kind !== 'TEST' && x.dueDate && daysUntil(x.dueDate) >= 0 && daysUntil(x.dueDate) <= 21)
+    .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+  main.append(h('div', { class: 'grid cols-2', style: 'margin-top:16px' },
+    h('section', { class: 'panel' }, h('h2', {}, 'Idag'), planChecklist(today, true)),
+    h('section', { class: 'panel' }, h('h2', {}, tests.length ? 'Kommande läxor' : 'Kommande läxor och prov'),
+      upcoming.length ? h('div', { class: 'list' }, upcoming.map(x => h('div', { class: 'check' },
+        kindTag(x.kind),
+        h('div', { style: 'flex:1' }, h('div', { class: 'task' }, x.title),
+          h('div', { class: 'item-meta' }, [x.subject, `${fmtLong(x.dueDate)} · ${relDays(x.dueDate)}`].filter(Boolean).join(' · '))))))
+        : h('div', { class: 'empty' }, 'Inget inom tre veckor.'))));
 
   // --- Nyckeltal (pengar bara om poäng används)
   const accuracy = stats.totalCardsReviewed ? Math.round(100 * stats.totalCardsCorrect / stats.totalCardsReviewed) : null;
@@ -294,25 +353,16 @@ views.oversikt = async (main) => {
     kpis.push(kpi('Poäng denna vecka', week.weekPoints, `Totalt ${week.allTimePoints}`));
     kpis.push(kpi('Intjänat denna vecka', kr(week.earnedSek), `Obetalt ${kr(week.unpaidSek)}`));
   }
-  main.append(h('div', { class: 'grid cols-4' }, kpis));
+  main.append(h('h2', { class: 'section-head' }, 'Senaste 14 dagarna'), h('div', { class: 'grid cols-4 kpis' }, kpis));
 
   // --- Frågor per läxa: hur många frågor och hur stor andel rätt (övningar och testprov), filtrerbart
-  const perHw = h('section', { class: 'panel', style: 'margin-top:16px' }, h('h2', {}, 'Frågor per läxa'), h('div', { class: 'empty' }, 'Laddar…'));
+  const perHw = h('section', { class: 'panel quiet', style: 'margin-top:16px' }, h('h2', {}, 'Frågor per läxa'), h('div', { class: 'empty' }, 'Laddar…'));
   main.append(perHw);
-  api(`/api/devices/${enc(state.deviceId)}/stats/homework`).then(rows => homeworkStatsPanel(perHw, rows)).catch(() => perHw.remove());
-
-  // --- Idag och kommande
-  const upcoming = open
-    .filter(x => x.dueDate && daysUntil(x.dueDate) >= 0 && daysUntil(x.dueDate) <= 21)
-    .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
-  main.append(h('div', { class: 'grid cols-2', style: 'margin-top:16px' },
-    h('section', { class: 'panel' }, h('h2', {}, 'Idag'), planChecklist(today, true)),
-    h('section', { class: 'panel' }, h('h2', {}, 'Kommande läxor och prov'),
-      upcoming.length ? h('div', { class: 'list' }, upcoming.map(x => h('div', { class: 'check' },
-        kindTag(x.kind),
-        h('div', { style: 'flex:1' }, h('div', { class: 'task' }, x.title),
-          h('div', { class: 'item-meta' }, [x.subject, `${fmtLong(x.dueDate)} · ${relDays(x.dueDate)}`].filter(Boolean).join(' · '))))))
-        : h('div', { class: 'empty' }, 'Inget inom tre veckor.'))));
+  api(`/api/devices/${enc(state.deviceId)}/stats/homework`).then(rows => {
+    rows.forEach(r => { if (r.homeworkId != null) statsByHw.set(r.homeworkId, r); });
+    drawTests();
+    homeworkStatsPanel(perHw, rows);
+  }).catch(() => perHw.remove());
 
   // --- Senaste passen och övningarna (de senaste, eller en vald dag), och kurvor
   const recentPanel = recentByDay(stats.recent || []);
@@ -320,7 +370,7 @@ views.oversikt = async (main) => {
   const labels = stats.perDay.map(d => new Date(d.day + 'T12:00').toLocaleDateString(I18N.locale(), { weekday: 'short', day: 'numeric' }).replace('.', ''));
   main.append(h('div', { class: 'grid cols-2', style: 'margin-top:16px' },
     recentPanel,
-    h('section', { class: 'panel' }, h('h2', {}, 'Pluggminuter per dag'),
+    h('section', { class: 'panel quiet' }, h('h2', {}, 'Pluggminuter per dag'),
       h('div', { class: 'item-meta', style: 'margin:-4px 0 6px' }, stats.activeDays
         ? `${stats.totalMinutes} min på 14 dagar · i snitt ${Math.round(stats.totalMinutes / stats.activeDays)} min per pluggdag`
         : 'Inga pluggminuter de senaste 14 dagarna.'),
@@ -401,7 +451,7 @@ function recentByDay(raw) {
   };
   sel.onchange = draw;
   draw();
-  return h('section', { class: 'panel recent' },
+  return h('section', { class: 'panel recent quiet' },
     h('div', { style: 'display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px' },
       h('h2', { style: 'flex:1;margin:0' }, 'Senaste passen och övningarna'), all.length ? sel : null), body);
 }
@@ -451,7 +501,14 @@ function homeworkStatsPanel(panel, rows) {
         hardList(r.hard));
       return;
     }
-    body.replaceChildren(h('table', { class: 'hw-stats' },
+    // Mobilen: ett kort per läxa i stället för tabellen
+    const cards = h('div', { class: 'hw-cards' }, pick.map(r => h('button', { type: 'button', class: 'hw-card', onclick: () => { sel.value = String(rows.indexOf(r)); draw(); } },
+      h('div', { class: 'hw-card-head' }, r.kind ? kindTag(r.kind) : null, h('span', { class: 'task' }, title(r))),
+      pctTag(r.total),
+      h('div', { class: 'item-meta' }, [`${r.total.questions} frågor`, r.practice.questions ? `${r.practice.questions} övn` : null,
+        r.exam.questions ? `${r.exam.questions} prov` : null, (r.hard || []).length ? `${r.hard.length} svåra` : null].filter(Boolean)
+        .flatMap((t, i) => i ? [' · ', t] : [t])))));
+    body.replaceChildren(cards, h('table', { class: 'hw-stats' },
       h('thead', {}, h('tr', {}, ['Läxa', 'Frågor', 'Rätt', 'Övningar', 'Testprov', 'Svårt just nu'].map(t => h('th', {}, t)))),
       h('tbody', {}, pick.map((r, i) => h('tr', { style: 'cursor:pointer', onclick: () => { sel.value = String(rows.indexOf(r)); draw(); } },
         h('td', {}, r.kind ? kindTag(r.kind) : null, ' ', h('span', { class: 'task' }, title(r)),
@@ -505,7 +562,7 @@ function planChecklist(items, showHomework) {
 
 views.laxor = async (main) => {
   main.append(h('h1', {}, 'Läxor & prov'),
-    h('p', { class: 'sub' }, 'Prenumerera på InfoMentors kalender, lägg till för hand, klistra in text eller ladda upp skärmdumpar, Word-filer och PDF:er.'));
+    info('Lägg till läxor och prov, och material att plugga på.', 'Prenumerera på skolans kalender (t.ex. InfoMentor), lägg till för hand, klistra in text eller fota sidor och ladda upp Word, PDF och PowerPoint.'));
 
   const showDone = h('input', { type: 'checkbox', checked: store.get('lc.showDone', '0') === '1',
     onchange: () => { store.set('lc.showDone', showDone.checked ? '1' : '0'); render(); } });
@@ -682,13 +739,13 @@ function homeworkItem(x, rerender) {
   const body = h('div', { class: 'item-body' });
   const meta = [x.subject, x.dueDate ? `${fmtLong(x.dueDate)} (${relDays(x.dueDate)})` : 'inget datum'].filter(Boolean).join(' · ');
   const missing = x.kind !== 'OTHER' && !x.description && !(x.steps || []).length;
-  const item = h('div', { class: 'item' },
+  const item = h('div', { class: 'item subj', style: `--c:${x.kind === 'OTHER' ? 'var(--line)' : subjectColor(x.subject, x.title)}` },
     h('div', { class: 'item-head', onclick: () => {
       state.openHomeworkId = state.openHomeworkId === x.id ? null : x.id;
       if (state.openHomeworkId === x.id) fill(); else body.remove();
     } },
       kindTag(x.kind),
-      h('div', { class: 'item-title' }, x.title),
+      h('div', { class: 'item-title' }, x.kind === 'OTHER' ? '' : subjectIcon(x.subject, x.title) + ' ', x.title),
       missing ? h('span', { class: 'tag late', title: 'Tryck för att fylla i vad som ingår' }, '✎ fyll i vad som ingår') : null,
       x.weight && x.weight !== 50 && x.kind !== 'OTHER' ? h('span', { class: 'tag' + (x.weight >= 80 ? ' late' : ''), title: 'Vikt' }, `vikt ${x.weight} %`) : null,
       x.status === 'DONE' ? h('span', { class: 'tag done' }, 'klar') : null,
@@ -741,33 +798,51 @@ function homeworkItem(x, rerender) {
         rerender();
       } else showMaterial();
     };
-    body.replaceChildren(f.el,
-      h('div', { class: 'toolbar', style: 'margin-top:12px' },
-        h('button', { class: 'primary', onclick: async (e) => {
-          const v = f.values();
-          const r = await run(() => api(`/api/homework/${x.id}`, { method: 'PUT', body: v }), e.target, 'Sparat');
-          if (r) rerender();
-        } }, 'Spara'),
-        x.kind === 'OTHER' ? null : h('button', { onclick: async (e) => {
-          const v = f.values();
-          await api(`/api/homework/${x.id}`, { method: 'PUT', body: { ...v, replan: false } });
-          const r = await run(() => api(`/api/plan/homework/${x.id}`, { method: 'POST' }), e.target,
-            'Ny plan gjord');
-          if (r) { if (r.note) toast(r.note); showPlan(); }
-        } }, '🗓 Planera'),
-        h('button', { onclick: () => camInput.click() }, '📷 Fota sida'),
-        h('button', { onclick: () => matInput.click() }, '📎 Material'),
-        h('span', { class: 'spacer' }),
-        x.status === 'OPEN'
-          ? h('button', { onclick: async () => { await run(() => api(`/api/homework/${x.id}/done`, { method: 'POST' }), null, 'Markerad som klar'); rerender(); } }, '✓ Klar')
-          : h('button', { onclick: async () => { await run(() => api(`/api/homework/${x.id}`, { method: 'PUT', body: { open: true } }), null, 'Öppnad igen'); rerender(); } }, 'Öppna igen'),
-        h('button', { class: 'danger', onclick: async () => {
-          if (!confirm(`Ta bort "${x.title}" och dess plan?`)) return;
-          await run(() => api(`/api/homework/${x.id}`, { method: 'DELETE' }), null, 'Borttagen');
-          rerender();
-        } }, 'Ta bort')),
-      h('h3', { style: 'margin-top:16px' }, 'Material'), matBox, stageBox, matInput,
-      h('h3', { style: 'margin-top:16px' }, 'Plan'), planBox, camInput);
+    // Tre flikar i läxan: Om läxan, Material och Plan. Klar och Ta bort ligger i ⋯ så de inte trycks av misstag.
+    const more = h('div', { class: 'more-menu', hidden: true },
+      x.status === 'OPEN'
+        ? h('button', { onclick: async () => { await run(() => api(`/api/homework/${x.id}/done`, { method: 'POST' }), null, 'Markerad som klar'); rerender(); } }, '✓ Markera som klar')
+        : h('button', { onclick: async () => { await run(() => api(`/api/homework/${x.id}`, { method: 'PUT', body: { open: true } }), null, 'Öppnad igen'); rerender(); } }, 'Öppna igen'),
+      h('button', { class: 'danger', onclick: async () => {
+        if (!confirm(`Ta bort "${x.title}" och dess plan?`)) return;
+        await run(() => api(`/api/homework/${x.id}`, { method: 'DELETE' }), null, 'Borttagen');
+        rerender();
+      } }, '🗑 Ta bort'));
+    const moreBtn = h('button', { class: 'ghost', title: 'Mer', onclick: (e) => { e.stopPropagation(); more.hidden = !more.hidden; } }, '⋯');
+    const planBtn = x.kind === 'OTHER' ? null : h('button', { class: 'primary', onclick: async (e) => {
+      const v = f.values();
+      await api(`/api/homework/${x.id}`, { method: 'PUT', body: { ...v, replan: false } });
+      const r = await run(() => api(`/api/plan/homework/${x.id}`, { method: 'POST' }), e.target, 'Ny plan gjord');
+      if (r) { if (r.note) toast(r.note); showPlan(); }
+    } }, '🗓 Planera');
+    const panes = {
+      om: h('div', {}, f.el,
+        h('div', { class: 'toolbar', style: 'margin-top:12px' },
+          h('button', { class: 'primary', onclick: async (e) => {
+            const v = f.values();
+            const r = await run(() => api(`/api/homework/${x.id}`, { method: 'PUT', body: v }), e.target, 'Sparat');
+            if (r) rerender();
+          } }, 'Spara'),
+          h('span', { class: 'spacer' }),
+          h('div', { class: 'more-wrap' }, moreBtn, more))),
+      material: h('div', {},
+        h('div', { class: 'toolbar' },
+          h('button', { class: 'primary', onclick: () => camInput.click() }, '📷 Fota sida'),
+          h('button', { onclick: () => matInput.click() }, '📎 Ladda upp fil')),
+        stageBox, matBox, matInput, camInput),
+      plan: h('div', {}, planBtn ? h('div', { class: 'toolbar' }, planBtn) : null, planBox),
+    };
+    const tabs = [['om', 'Om läxan'], ['material', 'Material'], ['plan', 'Plan']].filter(([id]) => id !== 'plan' || x.kind !== 'OTHER');
+    let tab = tabs.some(([id]) => id === state.openHomeworkTab) ? state.openHomeworkTab : 'om';
+    const tabBar = h('div', { class: 'hw-tabs' });
+    const paneBox = h('div');
+    const showTab = (id) => {
+      tab = id; state.openHomeworkTab = id;
+      tabBar.replaceChildren(...tabs.map(([t, label]) => h('button', { type: 'button', class: 'hw-tab' + (t === tab ? ' on' : ''), onclick: () => showTab(t) }, label)));
+      paneBox.replaceChildren(panes[tab]);
+    };
+    showTab(tab);
+    body.replaceChildren(tabBar, paneBox);
     item.append(body);
     showMaterial();
 
@@ -884,7 +959,7 @@ views.plan = async (main) => {
   };
   main.append(h('div', { style: 'display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap' },
       h('h1', {}, 'Plan'), replanBtn),
-    h('p', { class: 'sub' }, 'Tre veckor framåt. Bocka av när det är gjort. Dra ⠿ för att flytta ett moment till en annan dag eller ändra ordning (eller ⋯ i mobilen). "Planera om allt" gör om planerna med max minuter per dag och pluggdagar.'), replanInfo);
+    info('Tre veckor framåt. Bocka av när det är gjort.', 'Dra ⠿ för att flytta ett moment till en annan dag eller ändra ordning (eller ⋯ i mobilen). "Planera om allt" gör om planerna med max minuter per dag och pluggdagar.'), replanInfo);
   api('/api/plan/replan-all').then(st => { if (st.running) watchReplan(); else if (st.finishedAt) showReplan(st); }).catch(() => {});
   const [today, upcoming, , st] = await Promise.all([api('/api/plan/today'), api('/api/plan/upcoming?days=20'), loadHomework(true),
     api('/api/student').catch(() => ({}))]);
@@ -992,9 +1067,22 @@ views.plan = async (main) => {
   }
 
   if (overdue.length) {
-    main.append(h('section', { class: 'panel', style: 'margin-bottom:16px' }, h('h2', {}, 'Ligger efter'),
-      h('div', { class: 'dnd-list' }, overdue.map(t => itemRow(t, null))),
-      h('p', { class: 'item-meta' }, 'Dra till en dag nedan, eller tryck ⋯ och välj dag.')));
+    // En gul list: snabbt flytta till idag eller planera om, momenten fälls ut vid behov
+    const list = h('div', { class: 'dnd-list', hidden: true }, overdue.map(t => itemRow(t, null)),
+      h('p', { class: 'item-meta' }, 'Dra till en dag nedan, eller tryck ⋯ och välj dag.'));
+    const ids = overdue.map(t => (t.item || t).id);
+    const hwIds = [...new Set(overdue.map(t => (t.item || t).homeworkId))];
+    main.append(h('div', { class: 'behind-strip' },
+      h('div', { class: 'behind-row' },
+        h('strong', { class: 'grow' }, `⚠️ ${overdue.length} ${overdue.length === 1 ? 'moment ligger' : 'moment ligger'} efter`),
+        h('button', { class: 'small', onclick: () => arrange(todayIso(), [...openIds(todayIso()).filter(id => !ids.includes(id)), ...ids]) }, 'Flytta till idag'),
+        h('button', { class: 'small', onclick: async (e) => {
+          e.target.disabled = true;
+          for (const id of hwIds) await api(`/api/plan/homework/${id}`, { method: 'POST' }).catch(() => {});
+          toast('Planerat om'); route();
+        } }, '🔄 Planera om'),
+        h('button', { class: 'small ghost', onclick: (e) => { list.hidden = !list.hidden; e.target.textContent = list.hidden ? 'Visa' : 'Dölj'; } }, 'Visa')),
+      list));
   }
   const panel = h('section', { class: 'panel' });
   if (!upcoming.length) panel.append(h('div', { class: 'empty' }, 'Inget planerat. Gå till Läxor & prov, fyll i vad som ingår och tryck Planera.'));
@@ -1520,14 +1608,17 @@ function subnav(base, items, active) {
 views.elev = async (main) => {
   let s = {};
   try { s = await api('/api/student'); } catch { /* visas i panelerna */ }
-  const items = [['rapport', 'Veckorapport'], ['coachen', 'Coachen'], ['planering', 'Planering'], ['rost', 'Röst'], ['kalender', 'Kalender']];
+  // Inställningar för eleven, i grupper. Veckorapporten nås från Översikten (och #elev/rapport).
+  const items = [['planering', 'Plan och tider'], ['coachen', 'Coach och röst'], ['kalender', 'Kalender']];
   if (s.pointsEnabled !== false) items.push(['poang', 'Poäng']);
-  const sub = items.some(([id]) => id === state.sub) ? state.sub : 'rapport';
-  main.append(h('h1', {}, currentStudentName()), subnav('elev', items, sub));
-  if (sub === 'rapport') main.append(weeklyReport());
-  else if (sub === 'coachen') main.append(studentPanel());
+  const sub = state.sub === 'rapport' || state.sub === 'rost' ? state.sub : items.some(([id]) => id === state.sub) ? state.sub : 'planering';
+  if (sub === 'rapport') {
+    main.append(h('div', { class: 'toolbar' }, h('a', { class: 'btn small', href: '#oversikt' }, '‹ Översikt')), weeklyReport());
+    return;
+  }
+  main.append(h('h1', {}, `Inställningar för ${currentStudentName()}`), subnav('elev', items, sub === 'rost' ? 'coachen' : sub));
+  if (sub === 'coachen' || sub === 'rost') main.append(studentPanel(), h('div', { style: 'height:16px' }), voicePanel(), readAloudPanel(s));
   else if (sub === 'planering') main.append(planningPanel());
-  else if (sub === 'rost') main.append(voicePanel(), readAloudPanel(s));
   else if (sub === 'kalender') {
     main.append(schoolCalendarPanel({ onChange: () => loadHomework(false).catch(() => {}) }),
       h('p', { class: 'item-meta', style: 'margin:-4px 0 16px' }, 'Läxor och prov hämtas härifrån till Pluggis. Nedan: Pluggis plan ut till Google Kalender.'),
@@ -1875,6 +1966,35 @@ function googlePanel() {
   return panel;
 }
 
+/** Valknappar (t.ex. 20 · 30 · 45 · 60 min) i stället för ett brett reglage. value() ger valt värde. */
+function choiceRow(options, value, label = v => String(v)) {
+  let cur = value;
+  const opts = options.includes(value) || value == null ? options : [...options, value].sort((a, b) => a - b);
+  const btns = opts.map(v => h('button', { type: 'button', class: 'choice' + (v === cur ? ' on' : ''), onclick: () => {
+    cur = v; btns.forEach((b, i) => b.classList.toggle('on', opts[i] === cur)); el.dispatchEvent(new Event('change'));
+  } }, label(v)));
+  const el = h('div', { class: 'choices' }, btns);
+  return { el, value: () => cur };
+}
+
+/** Kort förklaring med en ⓘ som fäller ut resten. */
+function info(short, more) {
+  const extra = h('span', { class: 'info-more', hidden: true }, ' ', more);
+  return h('p', { class: 'sub' }, short, more ? h('button', { type: 'button', class: 'info-btn', title: 'Mer', onclick: (e) => {
+    extra.hidden = !extra.hidden; e.currentTarget.classList.toggle('on', !extra.hidden);
+  } }, 'ⓘ') : null, extra);
+}
+
+/** Spara-list som ligger kvar längst ned i fönstret och lyser när något ändrats. */
+function saveBar(form, ...buttons) {
+  const bar = h('div', { class: 'savebar' }, h('span', { class: 'savebar-msg item-meta' }, ''), ...buttons);
+  const mark = () => { bar.classList.add('dirty'); bar.querySelector('.savebar-msg').textContent = 'Ändrat – inte sparat'; };
+  form.addEventListener('input', mark);
+  form.addEventListener('change', mark);
+  bar.saved = () => { bar.classList.remove('dirty'); bar.querySelector('.savebar-msg').textContent = 'Sparat ✓'; };
+  return bar;
+}
+
 function planningPanel() {
   const who = () => (state.students.find(x => String(x.id) === String(state.studentId)) || {}).name;
   const panel = h('section', { class: 'panel' }, h('h2', {}, 'Planering'),
@@ -1883,14 +2003,8 @@ function planningPanel() {
   (async () => {
     let s;
     try { s = await api('/api/student'); } catch (e) { panel.replaceChildren(h('h2', {}, 'Planering'), h('div', { class: 'empty' }, e.message)); return; }
-    const minutes = h('input', { type: 'range', min: '10', max: '120', step: '5', value: String(s.maxMinutesPerDay) });
-    const label = h('strong', {}, `${s.maxMinutesPerDay} min`);
-    minutes.addEventListener('input', () => { label.textContent = `${minutes.value} min`; });
-    // Ont om tid inför prov: de sista dagarna får gå upp hit (0 = av)
-    const crunch = h('input', { type: 'range', min: '0', max: '180', step: '15', value: String(s.crunchMinutesPerDay ?? 120) });
-    const crunchLabel = h('strong', {});
-    const paintCrunch = () => { crunchLabel.textContent = Number(crunch.value) ? `${crunch.value} min` : 'av'; };
-    crunch.addEventListener('input', paintCrunch); paintCrunch();
+    const minutes = choiceRow([20, 30, 45, 60, 75, 90, 120], s.maxMinutesPerDay, v => `${v} min`);
+    const crunch = choiceRow([0, 60, 90, 120, 150, 180], s.crunchMinutesPerDay ?? 120, v => v ? `${v} min` : 'av');
     const boxes = DAYS.map(([id, txt]) => {
       const cb = h('input', { type: 'checkbox', checked: s.studyDays.includes(id) });
       cb.dataset.day = id;
@@ -1899,55 +2013,57 @@ function planningPanel() {
     const replan = h('input', { type: 'checkbox', checked: true });
     const time = h('input', { type: 'time', value: s.studyTime || '16:30', step: '300' });
     const cue = h('input', { value: s.studyCue || '', placeholder: 'T.ex. efter mellanmålet', maxlength: '80' });
-    // När pluggandet inför prov börjar: tidigast och senast dagar före, per provstorlek (vikten avgör storleken)
+    // När pluggandet inför prov börjar: mellan senast och tidigast dagar före, per provstorlek (vikten avgör storleken)
     const lead = (s.planLead || s.planLeadDefaults || [2, 4, 4, 10, 7, 11]).slice();
-    const leadInputs = lead.map(v => h('input', { type: 'number', min: '1', max: '42', value: String(v), style: 'width:70px' }));
-    const leadRow = (label, hint, i) => h('tr', {},
-      h('td', {}, h('div', {}, label), h('div', { class: 'item-meta' }, hint)),
-      h('td', {}, leadInputs[i + 1]), h('td', {}, leadInputs[i]));
+    const leadInputs = lead.map(v => h('input', { type: 'number', min: '1', max: '42', value: String(v), class: 'num' }));
+    const leadRow = (label, hint, i) => h('div', { class: 'lead-row' },
+      h('div', { class: 'grow' }, h('div', {}, label), h('div', { class: 'item-meta' }, hint)),
+      h('div', { class: 'lead-range' }, h('span', { class: 'item-meta' }, 'börja'), leadInputs[i], '–', leadInputs[i + 1],
+        h('span', { class: 'item-meta' }, 'dagar före')));
     // Antal frågor som standard (eleven kan välja 10/15/20 just den gången i appen och på Tab5)
-    const countSel = (v) => h('select', {}, [10, 15, 20].map(n => h('option', { value: String(n), selected: n === v }, `${n} frågor`)));
-    const practiceCount = countSel(s.practiceCount || 10), examCount = countSel(s.examCount || 10);
-    const countBox = h('div', { style: 'margin-top:14px' },
-      h('label', {}, 'Antal frågor'),
-      h('div', { class: 'grid cols-2', style: 'gap:10px;margin-top:4px' },
-        h('div', {}, h('div', { class: 'item-meta' }, 'Övningar (snabbquiz, lucktext, glosförhör)'), practiceCount),
-        h('div', {}, h('div', { class: 'item-meta' }, 'Testprov'), examCount)),
-      h('p', { class: 'item-meta', style: 'margin:4px 0 0' }, 'Standard. Eleven kan välja 10, 15 eller 20 just den gången i appen och på Tab5.'));
-    const leadBox = h('div', { style: 'margin-top:14px' },
-      h('label', {}, 'När börjar pluggandet inför prov?'),
-      h('p', { class: 'item-meta', style: 'margin:2px 0 6px' },
-        'Pluggis räknar ut hur många dagar provet behöver (lästid, övning och testprov, gånger vikten) och börjar så, men aldrig tidigare än "tidigast" och aldrig senare än "senast". Dagar före provet.'),
-      h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, ''), h('th', {}, 'Tidigast'), h('th', {}, 'Senast'))),
-        h('tbody', {},
-          leadRow('Litet förhör', 'vikt 30 % eller lägre', 0),
-          leadRow('Vanligt prov', 'vikt 40–70 %', 2),
-          leadRow('Stort prov', 'vikt 80 % eller högre', 4))),
-      h('button', { class: 'ghost', style: 'margin-top:6px', onclick: () => (s.planLeadDefaults || [2, 4, 4, 10, 7, 11]).forEach((v, i) => { leadInputs[i].value = String(v); }) }, 'Återställ standard'));
-    panel.replaceChildren(h('h2', {}, `Planering för ${who() || s.name || 'eleven'}`),
-      h('label', {}, 'Max plugg per dag (alla läxor och prov tillsammans): ', label), minutes,
-      h('p', { class: 'item-meta' }, 'För årskurs 8 brukar 20–45 minuter vara lagom en vanlig dag.'),
-      h('label', {}, 'Vid ont om tid inför prov, de sista 3 dagarna: ', crunchLabel), crunch,
-      h('p', { class: 'item-meta' }, 'Används bara när det inte ryms inom max, t.ex. när pluggandet skjutits upp. Pluggis planerar om varje natt det som ligger efter.'),
-      h('label', {}, 'Pluggdagar'), h('div', { class: 'days' }, boxes),
-      h('div', { class: 'row', style: 'margin-top:8px' },
-        h('div', {}, h('label', {}, 'Pluggtid'), time),
-        h('div', {}, h('label', {}, 'När (om-så-plan)'), cue)),
-      h('p', { class: 'item-meta' }, 'Bestäm gärna tillsammans med eleven: "När jag ätit mellanmål, då tar jag fram boken." Påminnelsen kommer vid pluggtiden och en knuff två timmar senare; passet i Google Kalender läggs då.'),
-      leadBox,
-      countBox,
-      h('label', { style: 'display:flex;gap:6px;align-items:center;margin-top:10px' }, replan, 'Gör om befintliga planer med de nya inställningarna'),
-      h('div', { class: 'toolbar', style: 'margin-top:12px' },
-        h('button', { class: 'primary', onclick: async (e) => {
-          const days = boxes.map(b => b.querySelector('input')).filter(c => c.checked).map(c => c.dataset.day);
-          if (!days.length) return toast('Välj minst en pluggdag', true);
-          const r = await run(() => api('/api/student', { method: 'PUT', body: { maxMinutesPerDay: Number(minutes.value), crunchMinutesPerDay: Number(crunch.value), studyDays: days, studyTime: time.value, studyCue: cue.value, planLead: leadInputs.map(x => Number(x.value) || 1), practiceCount: Number(practiceCount.value), examCount: Number(examCount.value) } }), e.target);
-          if (!r) return;
-          s = r;
-          if (replan.checked) {
-            await run(() => api('/api/plan/replan-all', { method: 'POST' }), null, 'Sparat – planerna görs om (tar en liten stund)');
-          } else toast('Sparat – gäller nya planer');
-        } }, 'Spara')));
+    const practiceCount = choiceRow([10, 15, 20], s.practiceCount || 10, v => `${v}`);
+    const examCount = choiceRow([10, 15, 20], s.examCount || 10, v => `${v}`);
+    const section = (title, ...kids) => h('div', { class: 'set-section' }, h('h3', {}, title), ...kids);
+    const form = h('div', {},
+      section('Hur mycket',
+        h('label', {}, 'Max plugg per dag, alla läxor och prov tillsammans'), minutes.el,
+        h('p', { class: 'item-meta' }, 'För årskurs 8 brukar 20–45 minuter vara lagom en vanlig dag.'),
+        h('label', {}, 'Vid ont om tid inför prov, de sista 3 dagarna'), crunch.el,
+        info('Bara när det inte ryms inom max.', 'T.ex. när pluggandet skjutits upp. Pluggis planerar om varje natt det som ligger efter.')),
+      section('När',
+        h('label', {}, 'Pluggdagar'), h('div', { class: 'days' }, boxes),
+        h('div', { class: 'row', style: 'margin-top:8px' },
+          h('div', {}, h('label', {}, 'Pluggtid'), time),
+          h('div', {}, h('label', {}, 'När (om-så-plan)'), cue)),
+        info('Bestäm gärna tillsammans med eleven: "När jag ätit mellanmål, då tar jag fram boken."',
+          'Påminnelsen kommer vid pluggtiden och en knuff två timmar senare; passet i Google Kalender läggs då.')),
+      section('Inför prov',
+        info('Pluggis räknar ut hur många dagar provet behöver och börjar inom de här gränserna.',
+          'Lästid, övning och testprov, gånger vikten. Aldrig tidigare än det högre talet och aldrig senare än det lägre.'),
+        leadRow('Litet förhör', 'vikt 30 % eller lägre', 0),
+        leadRow('Vanligt prov', 'vikt 40–70 %', 2),
+        leadRow('Stort prov', 'vikt 80 % eller högre', 4),
+        h('button', { class: 'ghost small', type: 'button', onclick: () => { (s.planLeadDefaults || [2, 4, 4, 10, 7, 11]).forEach((v, i) => { leadInputs[i].value = String(v); }); form.dispatchEvent(new Event('change')); } }, 'Återställ standard')),
+      section('Antal frågor',
+        h('div', { class: 'grid cols-2', style: 'gap:10px' },
+          h('div', {}, h('label', {}, 'Övningar (snabbquiz, lucktext, glosförhör)'), practiceCount.el),
+          h('div', {}, h('label', {}, 'Testprov'), examCount.el)),
+        h('p', { class: 'item-meta' }, 'Standard. Eleven kan välja 10, 15 eller 20 just den gången i appen och på Tab5.')));
+    [minutes, crunch, practiceCount, examCount].forEach(c => c.el.addEventListener('change', () => form.dispatchEvent(new Event('change'))));
+    const bar = saveBar(form,
+      h('label', { class: 'inline', style: 'margin:0' }, replan, 'Gör om planerna'),
+      h('button', { class: 'primary', onclick: async (e) => {
+        const days = boxes.map(b => b.querySelector('input')).filter(c => c.checked).map(c => c.dataset.day);
+        if (!days.length) return toast('Välj minst en pluggdag', true);
+        const r = await run(() => api('/api/student', { method: 'PUT', body: { maxMinutesPerDay: minutes.value(), crunchMinutesPerDay: crunch.value(), studyDays: days, studyTime: time.value, studyCue: cue.value, planLead: leadInputs.map(x => Number(x.value) || 1), practiceCount: practiceCount.value(), examCount: examCount.value() } }), e.target);
+        if (!r) return;
+        s = r;
+        bar.saved();
+        if (replan.checked) {
+          await run(() => api('/api/plan/replan-all', { method: 'POST' }), null, 'Sparat – planerna görs om (tar en liten stund)');
+        } else toast('Sparat – gäller nya planer');
+      } }, 'Spara'));
+    panel.replaceChildren(h('h2', {}, 'Planering'), form, bar);
   })();
   return panel;
 }
@@ -1970,7 +2086,7 @@ function studentPanel() {
     const usePoints = h('input', { type: 'checkbox', checked: s.pointsEnabled !== false });
     const language = h('select', {}, h('option', { value: 'sv' }, 'Svenska'), h('option', { value: 'en' }, 'English'));
     language.value = s.language === 'en' ? 'en' : 'sv';
-    panel.replaceChildren(h('h2', {}, `Coachen för ${who || s.name || 'eleven'}`),
+    const form = h('div', {},
       h('div', { class: 'row' },
         h('div', {}, h('label', {}, 'Elevens namn'), name),
         h('div', {}, h('label', {}, 'Coachens ton'), tone)),
@@ -1980,12 +2096,13 @@ function studentPanel() {
       h('div', { class: 'row', style: 'margin-top:12px' }, h('div', {}, h('label', {}, 'Språk för eleven'), language)),
       h('p', { class: 'item-meta' }, `Coachen, planer och övningar, elevchatten${T5(', Tab5')} och rösten. Svenska är standard.`),
       h('label', { style: 'display:flex;gap:8px;align-items:center;margin-top:12px' }, usePoints, 'Använd poäng'),
-      h('p', { class: 'item-meta' }, `Av: poängen syns inte i elevchatten${T5(' eller på Tab5')}, och coachen pratar inte om poäng eller veckopeng. De räknas ändå i bakgrunden, så inget försvinner om du slår på igen.`),
-      h('div', { class: 'toolbar', style: 'margin-top:12px' },
-        h('button', { class: 'primary', onclick: async (e) => {
-          const r = await run(() => api('/api/student', { method: 'PUT', body: { name: name.value, tone: tone.value, extra: extra.value, pointsEnabled: usePoints.checked, language: language.value } }), e.target, 'Sparat – gäller från nästa svar');
-          if (r) s = r;
-        } }, 'Spara')));
+      info('Av: poängen syns inte för eleven och coachen pratar inte om poäng eller veckopeng.',
+        'De räknas ändå i bakgrunden, så inget försvinner om du slår på igen.'));
+    const bar = saveBar(form, h('button', { class: 'primary', onclick: async (e) => {
+      const r = await run(() => api('/api/student', { method: 'PUT', body: { name: name.value, tone: tone.value, extra: extra.value, pointsEnabled: usePoints.checked, language: language.value } }), e.target, 'Sparat – gäller från nästa svar');
+      if (r) { s = r; bar.saved(); }
+    } }, 'Spara'));
+    panel.replaceChildren(h('h2', {}, 'Coachen'), form, bar);
   })();
   return panel;
 }
@@ -2057,7 +2174,7 @@ async function route() {
   state.sub = sub || null;
   const render = views[view] || views.oversikt;
   const elevTab = $('#tabs a[data-view=elev]');
-  if (elevTab && state.students && state.students.length) elevTab.textContent = currentStudentName();
+  if (elevTab && state.students && state.students.length) (elevTab.querySelector('.lbl') || elevTab).textContent = currentStudentName();
   document.querySelectorAll('#tabs a').forEach(a => a.classList.toggle('active', a.dataset.view === view));
   const main = $('#main');
   main.replaceChildren(h('div', { class: 'empty' }, h('span', { class: 'spinner' }), ' Laddar…'));
@@ -2212,7 +2329,7 @@ authStatus().then(st => (st.loggedIn ? startAdmin() : showLogin(st)));
   const get = () => { try { return localStorage.getItem('pluggis.theme') || 'auto'; } catch { return 'auto'; } };
   const paint = (t) => {
     if (t === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
-    btn.textContent = { auto: '◐', light: '☀', dark: '☾' }[t];
+    btn.textContent = { auto: '🌓', light: '☀️', dark: '🌙' }[t];
     btn.title = `Tema: ${names[t]} – tryck för att byta`;
   };
   paint(get());

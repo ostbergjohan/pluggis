@@ -373,3 +373,93 @@ label.inline { display: flex; gap: 8px; align-items: center; color: var(--ink); 
 
 /* Pass och övningar: listan scrollar om en dag har många */
 .panel.recent .list { max-height: 440px; overflow-y: auto; overscroll-behavior: contain; padding-right: 4px; }
+
+/* ---- Admin, finputs ---- */
+.choices { display: flex; flex-wrap: wrap; gap: 6px; }
+.choices .choice { border-radius: 999px; padding: 6px 14px; background: var(--bg); }
+.choices .choice.on { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+.info-btn { border: 0; background: none; padding: 0 4px; color: var(--accent); cursor: pointer; font-size: 15px; }
+.info-btn.on { opacity: .6; }
+.info-more[hidden] { display: none; }
+p.sub { font-size: 14px; }
+.set-section { padding: 14px 0; border-top: 1px solid var(--line); }
+.set-section:first-child { border-top: 0; padding-top: 0; }
+.set-section h3 { margin-bottom: 4px; }
+.set-section .sub { margin: 6px 0 0; }
+.lead-row { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.lead-row .grow { flex: 1; min-width: 140px; }
+.lead-range { display: flex; align-items: center; gap: 6px; }
+input.num { width: 64px; text-align: center; }
+.savebar { position: sticky; bottom: 0; z-index: 5; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  margin: 14px -16px -16px; padding: 10px 16px; background: var(--panel); border-top: 1px solid var(--line);
+  border-radius: 0 0 var(--radius) var(--radius); }
+.savebar-msg { flex: 1; }
+.savebar.dirty { box-shadow: 0 -6px 18px rgba(0,0,0,.12); }
+.savebar.dirty .savebar-msg { color: var(--gold); font-weight: 600; }
+.hw-cards { display: none; }
+.hw-card { display: grid; gap: 6px; width: 100%; text-align: left; padding: 10px 12px; border-radius: 10px; }
+.hw-card-head { display: flex; gap: 6px; align-items: center; }
+.hw-card .pct { width: 100%; }
+@media (max-width: 680px) {
+  table.hw-stats { display: none; }
+  .hw-cards { display: grid; gap: 8px; }
+  /* Nyckeltalen: en rad som går att svepa i sidled */
+  .grid.cols-4.kpis { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 10px; margin: 0 -12px; padding: 0 12px 4px; scrollbar-width: none; }
+  .grid.cols-4.kpis > .kpi { flex: 0 0 44%; scroll-snap-align: start; }
+  .savebar { margin: 14px -12px -14px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px)); }
+}
+
+/* Översikt: meningen överst, provkort, lugnare statistik */
+.summary { margin: 6px 0 16px; padding: 14px 16px; border-radius: var(--radius); background: var(--accent-soft); }
+.summary-main { font-size: 17px; font-weight: 600; }
+.summary-next { margin-top: 4px; color: var(--ink); }
+.section-head { margin: 22px 0 10px; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.test-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+.test-card { border-left: 5px solid var(--c); display: grid; gap: 10px; }
+.test-card-head { display: flex; gap: 10px; align-items: center; }
+.test-card-head .grow { flex: 1; min-width: 0; }
+.test-card-head .task { font-weight: 700; font-size: 16px; }
+.test-ico { font-size: 24px; }
+.countdown { font-weight: 700; white-space: nowrap; color: var(--accent); }
+.countdown.soon { color: var(--red); }
+.progress { height: 8px; border-radius: 4px; background: rgba(127,127,127,.18); overflow: hidden; margin-bottom: 4px; }
+.progress i { display: block; height: 100%; background: var(--c, var(--accent)); border-radius: 4px; }
+.test-card-stats { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.panel.quiet { box-shadow: none; }
+.panel.quiet h2 { font-size: 15px; color: var(--muted); }
+.kpis .kpi { box-shadow: none; }
+.item.subj { border-left: 4px solid var(--c); }
+
+/* Läxan: flikar och ⋯-meny */
+.hw-tabs { display: flex; gap: 4px; margin-bottom: 12px; border-bottom: 1px solid var(--line); }
+.hw-tab { border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; color: var(--muted); padding: 8px 12px; }
+.hw-tab.on { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+.more-wrap { position: relative; }
+.more-menu { position: absolute; right: 0; bottom: calc(100% + 6px); z-index: 6; display: grid; gap: 4px; min-width: 190px;
+  padding: 6px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); }
+.more-menu[hidden] { display: none; }
+.more-menu button { text-align: left; border: 0; }
+
+/* Plan: det som ligger efter som en gul list */
+.behind-strip { margin: 0 0 16px; padding: 10px 14px; border-radius: var(--radius); border: 1px solid var(--gold); background: rgba(183,134,42,.10); }
+.behind-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.behind-row .grow { flex: 1; min-width: 160px; color: var(--gold); }
+.behind-strip .dnd-list[hidden] { display: none; }
+.behind-strip .dnd-list { margin-top: 8px; }
+
+.tabs .ico { display: none; }
+/* Mobilen: menyn längst ned med ikoner, som en app */
+@media (max-width: 680px) {
+  .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; margin: 0; order: 0; flex-basis: auto;
+    justify-content: space-around; gap: 0; padding: 4px 4px calc(4px + env(safe-area-inset-bottom, 0px));
+    background: var(--panel); border-top: 1px solid var(--line); }
+  .tabs a { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 4px 6px; font-size: 11px; flex: 1; min-width: 0; }
+  .tabs a .lbl { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .tabs .ico { display: block; font-size: 20px; line-height: 1.2; }
+  .tabs a.active { background: none; }
+  .main { padding-bottom: calc(90px + env(safe-area-inset-bottom, 0px)); }
+  .toasts { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+  .savebar { bottom: calc(60px + env(safe-area-inset-bottom, 0px)); }
+}
+.tabs .lbl-short { display: none; }
+@media (max-width: 680px) { .tabs a:has(.lbl-short) .lbl { display: none; } .tabs .lbl-short { display: block; } }
