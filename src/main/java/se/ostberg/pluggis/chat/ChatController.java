@@ -23,6 +23,10 @@ public class ChatController {
     private final se.ostberg.pluggis.speech.SpeechClient speech;
     private final se.ostberg.pluggis.student.StudentService students;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    @org.springframework.context.annotation.Lazy
+    private se.ostberg.pluggis.planning.PlanningService planning;
+
     public ChatController(ChatAccess access, se.ostberg.pluggis.settings.StudentProfile student,
                           se.ostberg.pluggis.speech.SpeechClient speech, se.ostberg.pluggis.student.StudentService students) {
         this.students = students;
@@ -65,6 +69,11 @@ public class ChatController {
         m.put("practiceCount", me.getPracticeCount());   // antal frågor som standard (föräldern väljer)
         m.put("examCount", me.getExamCount());
         m.put("readChoices", me.isReadChoices());   // läs upp svarsalternativen (föräldern väljer)
+        // Pluggtid och pluggdagar: Tab5 vaknar strax före påminnelsen när den sover på batteri
+        m.put("studyTime", me.studyTimeOrDefault().toString());
+        if (planning != null) {
+            m.put("studyDays", planning.studyDays().stream().map(d -> d.getValue()).sorted().toList());
+        }
         return m;
     }
 

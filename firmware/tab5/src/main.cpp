@@ -125,7 +125,11 @@ static int cardBox = 0;
 
 static int weekPoints = -1;
 static String studentName;      // elevens namn från /api/chat/me (visas i statusrutan)
-static bool readChoices = true;  // läs upp svarsalternativen i testprovet (admin) – hämtas från /api/chat/me
+static bool readChoices = true;
+// Pluggtid (minuter efter midnatt, -1 = okänd) och pluggdagar (bit 0 = måndag) – från /api/chat/me, sparas i Tab5.
+// På batteri sover Tab5 och vaknar strax före påminnelsen; nära pluggtiden släcks bara skärmen.
+static int studyMin = -1;
+static int studyDaysMask = 0x7F;  // läs upp svarsalternativen i testprovet (admin) – hämtas från /api/chat/me
 static bool pointsOn = false;    // poäng av/på för eleven (admin) – hämtas från /api/chat/me
 static bool meLoaded = false;
 
@@ -2931,6 +2935,8 @@ static void loadCfg() {
   cfg.idleMin = prefs.getInt("idleMin", PLUGGIS_IDLE_MINUTES);
   cfg.bright = prefs.getInt("bright", 200);
   cfg.clockMode = prefs.getInt("clockMode", 1);
+  studyMin = prefs.getInt("studyMin", -1);
+  studyDaysMask = prefs.getInt("studyDays", 0x7F);
   ui::setEnglish(prefs.getString("lang", "sv") == "en");
 }
 
@@ -3643,6 +3649,58 @@ static void markActive() {
   if (idleWarned) { idleWarned = false; M5.Display.setBrightness(cfg.bright); ui::idleWarning(false); }
 }
 
+/**
+ * Minuter till nästa påminnelse (pluggtiden, eller knuffen två timmar senare) på en pluggdag, och när. -1 = okänt.
+ * Räknar från "nu"; en påminnelse som redan varit idag räknas inte.
+ */
+static int minutesToReminder(struct tm& at) {
+  struct tm now;
+  if (studyMin < 0 || !getLocalTime(&now, 0)) return -1;
+  for (int day = 0; day < 8; day++) {
+    struct tm d = now;
+    d.tm_mday += day;
+    d.tm_hour = 0; d.tm_min = 0; d.tm_sec = 0;
+    mktime(&d);
+    int dow = (d.tm_wday + 6) % 7;   // 0 = måndag
+    if (!(studyDaysMask & (1 << dow))) continue;
+    for (int m : {studyMin, studyMin + 120}) {
+      struct tm t = d;
+      t.tm_min = m;
+      time_t when = mktime(&t);
+      double diff = difftime(when, mktime(&now)) / 60.0;
+      if (diff >= 0) { at = t; return (int)diff; }
+    }
+  }
+  return -1;
+}
+
+/** Sov på riktigt och vakna tre minuter före påminnelsen (RTC-larm). Kommer tillbaka bara om det inte gick. */
+static void sleepUntilReminder(struct tm at) {
+  struct tm now;
+  if (!getLocalTime(&now, 0) || !M5.Rtc.isEnabled()) return;
+  // RTC:n får rätt tid (lokal tid) innan larmet sätts
+  M5.Rtc.setDateTime(m5::rtc_datetime_t(
+      m5::rtc_date_t(now.tm_year + 1900, now.tm_mon + 1, now.tm_mday, now.tm_wday),
+      m5::rtc_time_t(now.tm_hour, now.tm_min, now.tm_sec)));
+  at.tm_min -= 3;
+  mktime(&at);
+  Serial.printf("[pluggis] sover – vaknar %04d-%02d-%02d %02d:%02d till påminnelsen\n", at.tm_year + 1900, at.tm_mon + 1,
+                at.tm_mday, at.tm_hour, at.tm_min);
+  M5.Display.setBrightness(0);
+  delay(200);
+  M5.Power.timerSleep(m5::rtc_date_t(at.tm_year + 1900, at.tm_mon + 1, at.tm_mday, at.tm_wday),
+                      m5::rtc_time_t(at.tm_hour, at.tm_min, 0));
+}
+
+/** Bara skärmen av: Tab5 är ansluten och påminnelsen tänder skärmen igen. */
+static void screenOff() {
+  Serial.println("[pluggis] inaktiv – släcker skärmen (påminnelsen kommer snart)");
+  M5.Display.setBrightness(0);
+  asleep = true;
+  idleWarned = false;
+  ui::idleWarning(false);
+}
+
 static void goToSleep() {
   // Spara det som pågår innan strömmen går
   if (screen == Screen::HwDetail) listenStop(true);
@@ -3652,6 +3710,13 @@ static void goToSleep() {
   if (fz.on) { focusPracticeEnd(); fz = FocusState(); }
   // På laddaren under pluggtid: klockan i stället
   if (clockHours() && onUsb()) { clockEnter(); return; }
+  if (!onUsb()) {
+    // På batteri: nära pluggtiden släcks bara skärmen (påminnelsen ska komma fram), annars sover den till dess
+    struct tm at;
+    int m = minutesToReminder(at);
+    if (m >= 0 && m <= 90) { screenOff(); return; }
+    if (m > 90) sleepUntilReminder(at);
+  }
   Serial.println("[pluggis] inaktiv – stänger av");
   M5.Display.setBrightness(0);
   delay(200);
@@ -3694,7 +3759,15 @@ static void powerOffNow() {
 static void checkIdle(bool touched) {
   if (cfg.idleMin <= 0) return;
   if (asleep) {
-    if (touched) { asleep = false; M5.Display.setBrightness(cfg.bright); markActive(); dirtyAll = true; }
+    if (touched) { asleep = false; M5.Display.setBrightness(cfg.bright); markActive(); dirtyAll = true; return; }
+    // Skärmen släckt på batteri i väntan på påminnelsen: när den (och knuffen) passerat, sov till nästa
+    static uint32_t lastCheck = 0;
+    if (!onUsb() && millis() - lastCheck > 60000) {
+      lastCheck = millis();
+      struct tm at;
+      int m = minutesToReminder(at);
+      if (m > 90) sleepUntilReminder(at);
+    }
     return;
   }
   if (clockOn) return;
@@ -3833,6 +3906,15 @@ void loop() {
     if (api("GET", "/api/chat/me", "", &me) == 200) {
       pointsOn = me["pointsEnabled"] | false;
       readChoices = me["readChoices"] | true;
+      String st = me["studyTime"] | "";
+      if (st.length() >= 4) {
+        studyMin = st.substring(0, st.indexOf(':')).toInt() * 60 + st.substring(st.indexOf(':') + 1).toInt();
+        int mask = 0;
+        for (JsonVariant d : me["studyDays"].as<JsonArray>()) { int v = d.as<int>(); if (v >= 1 && v <= 7) mask |= 1 << (v - 1); }
+        if (mask) studyDaysMask = mask;
+        prefs.putInt("studyMin", studyMin);
+        prefs.putInt("studyDays", studyDaysMask);
+      }
       // elevens språk (föräldravyn → Eleven → Coachen): sparas så att startskärmen också blir rätt
       bool en = String((const char*)(me["language"] | "sv")) == "en";
       if (en != ui::isEnglish()) { ui::setEnglish(en); prefs.putString("lang", en ? "en" : "sv"); dirtyAll = true; }
