@@ -16,7 +16,7 @@ public class StudentController {
     public record Update(String name, String tone, String extra, Integer maxMinutesPerDay, java.util.List<String> studyDays,
                          String studyTime, String studyCue, Boolean pointsEnabled, String language,
                          java.util.List<Integer> planLead, Integer practiceCount, Integer examCount,
-                         Boolean readChoices) {
+                         Boolean readChoices, Integer crunchMinutesPerDay) {
     }
 
     private final StudentProfile profile;
@@ -42,6 +42,7 @@ public class StudentController {
         m.put("extra", profile.extra());
         m.put("tones", StudentProfile.TONES.values());
         m.put("maxMinutesPerDay", planning.maxMinutesPerDay());
+        m.put("crunchMinutesPerDay", planning.crunchMinutesPerDay());
         m.put("studyDays", planning.studyDays().stream().sorted().map(Enum::name).toList());
         m.put("planLead", planning.planLead().toList());
         m.put("practiceCount", students.current().getPracticeCount());
@@ -101,6 +102,11 @@ public class StudentController {
         if (body.planLead() != null) {
             var s = students.current();
             s.setPlanLead(se.ostberg.pluggis.planning.PlanStart.Lead.of(body.planLead()).format());
+            students.save(s);
+        }
+        if (body.crunchMinutesPerDay() != null) {
+            var s = students.current();
+            s.setCrunchMinutesPerDay(Math.max(0, Math.min(240, body.crunchMinutesPerDay())));
             students.save(s);
         }
         if (body.maxMinutesPerDay() != null || body.studyDays() != null) {

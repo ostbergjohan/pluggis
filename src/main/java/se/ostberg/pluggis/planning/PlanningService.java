@@ -149,6 +149,25 @@ public class PlanningService {
         return window.isEmpty() ? days : window;
     }
 
+    /** Så många dagar före provet som får gå upp till {@link #crunchMinutesPerDay()} när tiden inte räcker. */
+    static final int CRUNCH_DAYS = 3;
+
+    /** Ont om tid inför prov: högst så här mycket de sista dagarna (0 = av). Standard 120 min. */
+    public int crunchMinutesPerDay() {
+        Integer m = students.current().getCrunchMinutesPerDay();
+        return m == null ? 120 : Math.max(0, m);
+    }
+
+    /** Taket per dag: de sista dagarna före ett prov får gå upp när det inte ryms (annars vanliga max). */
+    java.util.function.Function<LocalDate, Integer> crunchCap(Homework h, List<LocalDate> days) {
+        int max = maxMinutesPerDay(), crunch = crunchMinutesPerDay();
+        if (h.getKind() != Homework.Kind.TEST || crunch <= max || days.isEmpty()) {
+            return d -> max;
+        }
+        java.util.Set<LocalDate> last = new java.util.HashSet<>(days.subList(Math.max(0, days.size() - CRUNCH_DAYS), days.size()));
+        return d -> last.contains(d) ? crunch : max;
+    }
+
     public int maxMinutesPerDay() {
         Integer m = students.current().getMaxMinutesPerDay();
         return m != null && m > 0 ? m : props.maxMinutesPerDay();
@@ -282,6 +301,18 @@ public class PlanningService {
 
         // Hård spärr: Claude får förslag, men koden ser till att max per dag håller
         PlanDays.Fitted fitted = PlanDays.fitToBudget(drafts, days, busyMinutes(h, days), maxMinutesPerDay());
+        if (fitted.overflowMinutes() > 0 && h.getKind() == Homework.Kind.TEST && crunchMinutesPerDay() > maxMinutesPerDay()) {
+            // Ont om tid inför provet (t.ex. uppskjutet): de sista dagarna får gå upp till taket för tidsbrist
+            PlanDays.Fitted crunch = PlanDays.fitToBudget(drafts, days, busyMinutes(h, days), crunchCap(h, days));
+            if (crunch.overflowMinutes() < fitted.overflowMinutes()) {
+                fitted = crunch;
+                String info = "Ont om tid inför provet – de sista dagarna har mer plugg än vanligt (högst "
+                        + crunchMinutesPerDay() + " min/dag).";
+                note = note == null || note.isBlank() ? info : note + " " + info;
+                log.info("Läxa {}: ont om tid – de sista {} dagarna får gå upp till {} min", homeworkId, CRUNCH_DAYS,
+                        crunchMinutesPerDay());
+            }
+        }
         drafts = fitted.drafts();
         if (fitted.overflowMinutes() > 0) {
             String warn = "Det får inte plats inom max " + maxMinutesPerDay() + " min/dag – ca "
@@ -609,6 +640,10 @@ public class PlanningService {
         ask.append("Vikt: ").append(h.weightOrDefault()).append(" % (hur viktigt föräldern tycker att det här är; 50 % = normalt)\n");
         ask.append("Kortlek finns: ").append(h.getDeckId() != null ? "ja" : "nej").append('\n');
         ask.append("Max minuter per dag (allt plugg den dagen, även andra läxor): ").append(maxMinutesPerDay()).append('\n');
+        if (h.getKind() == Homework.Kind.TEST && crunchMinutesPerDay() > maxMinutesPerDay()) {
+            ask.append("Vid ont om tid: de sista ").append(CRUNCH_DAYS).append(" pluggdagarna före provet får gå upp till ")
+               .append(crunchMinutesPerDay()).append(" min – bara om det viktigaste annars inte hinns med.\n");
+        }
         var st = students.current();
         ask.append("Elevens pluggtid: ").append(st.getStudyCue().isBlank() ? "" : st.getStudyCue() + ", ")
                 .append("ca ").append(st.studyTimeOrDefault()).append('\n');

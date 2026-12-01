@@ -44,4 +44,18 @@ class PlanBudgetTest {
         var f = PlanDays.fitToBudget(drafts, DAYS, Map.of(), 45);
         assertThat(f.drafts()).isEqualTo(drafts);
     }
+
+    @Test
+    void lastDaysMayGoHigherWhenTimeIsShort() {
+        // 4 x 25 min sista dagen, max 30: med högre tak de två sista dagarna ryms allt utan överskott
+        LocalDate last = MON.plusDays(2);
+        var drafts = List.of(d(last, 25), d(last, 25), d(last, 25), d(last, 25));
+        var normal = PlanDays.fitToBudget(drafts, DAYS, Map.of(), 30);
+        assertThat(normal.overflowMinutes()).isPositive();
+        java.util.Set<LocalDate> crunch = java.util.Set.of(MON.plusDays(1), last);
+        var f = PlanDays.fitToBudget(drafts, DAYS, Map.of(), day -> crunch.contains(day) ? 120 : 30);
+        assertThat(f.overflowMinutes()).isZero();
+        assertThat(sum(f.drafts(), last, Map.of())).isLessThanOrEqualTo(120);
+        assertThat(sum(f.drafts(), MON, Map.of())).isLessThanOrEqualTo(30);
+    }
 }

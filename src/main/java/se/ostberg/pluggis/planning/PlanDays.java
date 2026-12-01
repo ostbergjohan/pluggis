@@ -48,6 +48,12 @@ public final class PlanDays {
      * dagen med minst plugg och räknas som överskott.
      */
     public static Fitted fitToBudget(List<Draft> drafts, List<LocalDate> days, java.util.Map<LocalDate, Integer> busy, int max) {
+        return fitToBudget(drafts, days, busy, d -> max);
+    }
+
+    /** Som ovan, men med ett eget tak per dag (t.ex. högre de sista dagarna före ett prov när tiden är knapp). */
+    public static Fitted fitToBudget(List<Draft> drafts, List<LocalDate> days, java.util.Map<LocalDate, Integer> busy,
+                                     java.util.function.Function<LocalDate, Integer> cap) {
         java.util.Map<LocalDate, Integer> load = new java.util.HashMap<>();
         days.forEach(d -> load.put(d, busy.getOrDefault(d, 0)));
         List<Draft> sorted = new ArrayList<>(drafts);
@@ -56,18 +62,18 @@ public final class PlanDays {
         int overflow = 0;
         for (Draft d : sorted) {
             LocalDate target = d.date();
-            if (load.getOrDefault(target, 0) + d.minutes() > max) {
+            if (load.getOrDefault(target, 0) + d.minutes() > cap.apply(target)) {
                 target = null;
                 int idx = days.indexOf(d.date());
                 for (int i = idx - 1; i >= 0 && target == null; i--) {
-                    if (load.get(days.get(i)) + d.minutes() <= max) target = days.get(i);
+                    if (load.get(days.get(i)) + d.minutes() <= cap.apply(days.get(i))) target = days.get(i);
                 }
                 for (int i = idx + 1; i < days.size() && target == null; i++) {
-                    if (load.get(days.get(i)) + d.minutes() <= max) target = days.get(i);
+                    if (load.get(days.get(i)) + d.minutes() <= cap.apply(days.get(i))) target = days.get(i);
                 }
                 if (target == null) {
                     target = days.stream().min(java.util.Comparator.comparing(load::get)).orElse(d.date());
-                    overflow += Math.max(0, load.getOrDefault(target, 0) + d.minutes() - max);
+                    overflow += Math.max(0, load.getOrDefault(target, 0) + d.minutes() - cap.apply(target));
                 }
             }
             load.merge(target, d.minutes(), Integer::sum);

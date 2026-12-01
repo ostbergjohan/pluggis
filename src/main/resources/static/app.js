@@ -1880,6 +1880,11 @@ function planningPanel() {
     const minutes = h('input', { type: 'range', min: '10', max: '120', step: '5', value: String(s.maxMinutesPerDay) });
     const label = h('strong', {}, `${s.maxMinutesPerDay} min`);
     minutes.addEventListener('input', () => { label.textContent = `${minutes.value} min`; });
+    // Ont om tid inför prov: de sista dagarna får gå upp hit (0 = av)
+    const crunch = h('input', { type: 'range', min: '0', max: '180', step: '15', value: String(s.crunchMinutesPerDay ?? 120) });
+    const crunchLabel = h('strong', {});
+    const paintCrunch = () => { crunchLabel.textContent = Number(crunch.value) ? `${crunch.value} min` : 'av'; };
+    crunch.addEventListener('input', paintCrunch); paintCrunch();
     const boxes = DAYS.map(([id, txt]) => {
       const cb = h('input', { type: 'checkbox', checked: s.studyDays.includes(id) });
       cb.dataset.day = id;
@@ -1915,7 +1920,9 @@ function planningPanel() {
       h('button', { class: 'ghost', style: 'margin-top:6px', onclick: () => (s.planLeadDefaults || [2, 4, 4, 10, 7, 11]).forEach((v, i) => { leadInputs[i].value = String(v); }) }, 'Återställ standard'));
     panel.replaceChildren(h('h2', {}, `Planering för ${who() || s.name || 'eleven'}`),
       h('label', {}, 'Max plugg per dag (alla läxor och prov tillsammans): ', label), minutes,
-      h('p', { class: 'item-meta' }, 'För årskurs 8 brukar 20–45 minuter vara lagom en vanlig dag. Inför prov kan planen lägga mer på de sista dagarna, men aldrig över max.'),
+      h('p', { class: 'item-meta' }, 'För årskurs 8 brukar 20–45 minuter vara lagom en vanlig dag.'),
+      h('label', {}, 'Vid ont om tid inför prov, de sista 3 dagarna: ', crunchLabel), crunch,
+      h('p', { class: 'item-meta' }, 'Används bara när det inte ryms inom max, t.ex. när pluggandet skjutits upp. Pluggis planerar om varje natt det som ligger efter.'),
       h('label', {}, 'Pluggdagar'), h('div', { class: 'days' }, boxes),
       h('div', { class: 'row', style: 'margin-top:8px' },
         h('div', {}, h('label', {}, 'Pluggtid'), time),
@@ -1928,7 +1935,7 @@ function planningPanel() {
         h('button', { class: 'primary', onclick: async (e) => {
           const days = boxes.map(b => b.querySelector('input')).filter(c => c.checked).map(c => c.dataset.day);
           if (!days.length) return toast('Välj minst en pluggdag', true);
-          const r = await run(() => api('/api/student', { method: 'PUT', body: { maxMinutesPerDay: Number(minutes.value), studyDays: days, studyTime: time.value, studyCue: cue.value, planLead: leadInputs.map(x => Number(x.value) || 1), practiceCount: Number(practiceCount.value), examCount: Number(examCount.value) } }), e.target);
+          const r = await run(() => api('/api/student', { method: 'PUT', body: { maxMinutesPerDay: Number(minutes.value), crunchMinutesPerDay: Number(crunch.value), studyDays: days, studyTime: time.value, studyCue: cue.value, planLead: leadInputs.map(x => Number(x.value) || 1), practiceCount: Number(practiceCount.value), examCount: Number(examCount.value) } }), e.target);
           if (!r) return;
           s = r;
           if (replan.checked) {

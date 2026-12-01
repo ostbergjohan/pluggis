@@ -43,6 +43,9 @@ public class Student {
     /** Planering: högst så många minuter plugg per dag (null = standard från konfigurationen). */
     private Integer maxMinutesPerDay;
 
+    /** Ont om tid inför prov: högst så många minuter de sista dagarna (null = 120, 0 = av). */
+    private Integer crunchMinutesPerDay;
+
     /** Pluggtid ("då"): t.ex. "16:15". Påminnelsen kommer då, och kalenderpasset läggs då. */
     @Column(length = 5)
     private String studyTime;
@@ -128,6 +131,8 @@ public class Student {
     public void setGoogleCalendarId(String id) { this.googleCalendarId = id; }
     public Integer getMaxMinutesPerDay() { return maxMinutesPerDay; }
     public void setMaxMinutesPerDay(Integer m) { this.maxMinutesPerDay = m; }
+    public Integer getCrunchMinutesPerDay() { return crunchMinutesPerDay; }
+    public void setCrunchMinutesPerDay(Integer m) { this.crunchMinutesPerDay = m; }
     public String getStudyDays() { return studyDays; }
     public String getPlanLead() { return planLead; }
     public void setPlanLead(String planLead) { this.planLead = planLead; }

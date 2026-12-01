@@ -210,8 +210,11 @@ I18N.add({
   'T.ex. efter mellanmålet': 'E.g. after the snack', 'Planering för {0}': 'Planning for {0}',
   'Max plugg per dag (alla läxor och prov tillsammans):': 'Max study per day (all homework and tests together):',
   'Pluggdagar': 'Study days', 'Pluggtid': 'Study time',
-  'För årskurs 8 brukar 20–45 minuter vara lagom en vanlig dag. Inför prov kan planen lägga mer på de sista dagarna, men aldrig över max.':
-    'For year 8, 20–45 minutes is usually about right on an ordinary day. Before a test the plan can put more on the last days, but never over the max.',
+  'För årskurs 8 brukar 20–45 minuter vara lagom en vanlig dag.': 'For year 8, 20–45 minutes is usually about right on an ordinary day.',
+  'Vid ont om tid inför prov, de sista 3 dagarna:': 'When time is short before a test, the last 3 days:',
+  'av': 'off',
+  'Används bara när det inte ryms inom max, t.ex. när pluggandet skjutits upp. Pluggis planerar om varje natt det som ligger efter.':
+    'Only used when the work does not fit within the max, e.g. when studying has been put off. Pluggis replans anything behind every night.',
   'När (om-så-plan)': 'When (if-then plan)',
   'Bestäm gärna tillsammans med eleven: "När jag ätit mellanmål, då tar jag fram boken." Påminnelsen kommer vid pluggtiden och en knuff två timmar senare; passet i Google Kalender läggs då.':
     'Preferably decide together with the student: "When I\'ve had my snack, I get the book out." The reminder comes at the study time and a nudge two hours later; the session in Google Calendar is put then.',
