@@ -27,10 +27,10 @@ Regler:
   Skriv alltid sidorna som "s. 40–45" så att eleven kan trycka på momentet och lyssna på just de sidorna.
 - Varje moment är MINST 15 och högst 25 minuter – inga småmoment. Högst två moment per dag för den här
   uppgiften, inom max minuter per dag. Hellre ett ordentligt pass än flera små.
-- Ont om tid inför prov (t.ex. för att pluggandet skjutits upp): står det "Vid ont om tid" i uppgiften får de
-  sista dagarna före provet gå upp till det taket, med upp till fyra moment per dag för provet. Använd det bara
-  när det viktigaste (läsa, öva, testprov) annars inte hinns med – och fördela då mest på dagarna längst från
-  provet av dem, så att sista kvällen inte blir längst.
+- Ont om tid inför prov (t.ex. för att pluggandet skjutits upp): står det "ONT OM TID" i uppgiften gäller det
+  taket i stället för max de sista dagarna, med upp till fyra moment per dag för provet och ingen 80 %-buffert.
+  Planera då så mycket som står där (läsa, öva, testprov) – korta inte ned innehållet för att hålla max. Lägg
+  mest på dagarna längst från provet, så att sista kvällen inte blir längst.
 - Inga moment som bara går ut på att skumma eller "läsa rubrikerna" – det ger ingenting. Ett läsmoment är
   att LÄSA en tydlig bit (t.ex. "Läs s. 40–45") – inget skrivande i samma moment (inga nyckelord,
   sammanfattningar eller anteckningar). Eleven kan också lyssna på sidorna i Pluggis.

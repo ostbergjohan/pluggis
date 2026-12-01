@@ -640,9 +640,21 @@ public class PlanningService {
         ask.append("Vikt: ").append(h.weightOrDefault()).append(" % (hur viktigt föräldern tycker att det här är; 50 % = normalt)\n");
         ask.append("Kortlek finns: ").append(h.getDeckId() != null ? "ja" : "nej").append('\n');
         ask.append("Max minuter per dag (allt plugg den dagen, även andra läxor): ").append(maxMinutesPerDay()).append('\n');
-        if (h.getKind() == Homework.Kind.TEST && crunchMinutesPerDay() > maxMinutesPerDay()) {
-            ask.append("Vid ont om tid: de sista ").append(CRUNCH_DAYS).append(" pluggdagarna före provet får gå upp till ")
-               .append(crunchMinutesPerDay()).append(" min – bara om det viktigaste annars inte hinns med.\n");
+        if (h.getKind() == Homework.Kind.TEST && crunchMinutesPerDay() > maxMinutesPerDay() && !days.isEmpty()) {
+            // Räknas i koden: behöver provet mer tid än som ryms under max de dagar som är kvar?
+            int need = PlanStart.neededMinutes(readingMinutes(h), h.weightOrDefault())
+                    - done.stream().mapToInt(PlanItem::getMinutes).sum();
+            java.util.Map<LocalDate, Integer> busyNow = busyMinutes(h, days);
+            int room = days.stream().mapToInt(d -> Math.max(0, maxMinutesPerDay() - busyNow.getOrDefault(d, 0))).sum();
+            if (need > room * 0.8) {
+                ask.append("ONT OM TID: provet behöver ca ").append(need).append(" min men bara ca ").append(room)
+                   .append(" min ryms under max. Planera ändå ca ").append(need).append(" min: de sista ")
+                   .append(CRUNCH_DAYS).append(" pluggdagarna får gå upp till ").append(crunchMinutesPerDay())
+                   .append(" min (allt plugg den dagen), med upp till fyra moment per dag för provet. ")
+                   .append("Ingen buffert de dagarna.\n");
+                log.info("Läxa {}: ont om tid – behöver ca {} min, {} min ryms under max {} – tak {} min de sista dagarna",
+                        h.getId(), need, room, maxMinutesPerDay(), crunchMinutesPerDay());
+            }
         }
         var st = students.current();
         ask.append("Elevens pluggtid: ").append(st.getStudyCue().isBlank() ? "" : st.getStudyCue() + ", ")
