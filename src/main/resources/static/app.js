@@ -2344,3 +2344,24 @@ authStatus().then(st => (st.loggedIn ? startAdmin() : showLogin(st)));
     if (!I18N.setLang(next)) location.reload();   // datum och allt ritas om på det nya språket
   });
 })();
+
+/**
+ * Ny version av föräldravyn på servern? Hemskärmsappen på iPhone laddas inte om när man växlar tillbaka till den,
+ * så vi frågar när den kommer fram (och var tionde minut) och laddar om – inte mitt i en osparad ändring.
+ */
+let adminVersion = null;
+async function checkAdminVersion() {
+  let v;
+  try { v = (await api('/api/chat/me')).adminVersion; } catch { return; }
+  if (!v) return;
+  if (!adminVersion) { adminVersion = v; return; }
+  if (v === adminVersion) return;
+  const reload = () => {
+    if (document.querySelector('.savebar.dirty') || document.activeElement?.matches('input, textarea, select')) { setTimeout(reload, 15000); return; }
+    location.reload();
+  };
+  reload();
+}
+checkAdminVersion();
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkAdminVersion(); });
+setInterval(() => { if (document.visibilityState === 'visible') checkAdminVersion(); }, 10 * 60 * 1000);

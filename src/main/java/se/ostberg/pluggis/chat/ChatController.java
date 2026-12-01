@@ -36,12 +36,14 @@ public class ChatController {
     }
 
     /** Fingeravtryck av chattens filer – ändras när en ny version byggs, så telefonen vet att den ska ladda om. */
-    static final String UI_VERSION = uiVersion();
+    static final String UI_VERSION = uiVersion("chat.html", "chat.js", "chat.css", "subjects.js");
+    /** Föräldravyns version: hemskärmsappen laddar om sig själv när den ändrats. */
+    static final String ADMIN_VERSION = uiVersion("admin.html", "app.js", "app.css", "i18n.js", "i18n-admin.js", "i18n-chat.js", "subjects.js");
 
-    private static String uiVersion() {
+    private static String uiVersion(String... files) {
         try {
             var md = java.security.MessageDigest.getInstance("SHA-256");
-            for (String f : java.util.List.of("chat.html", "chat.js", "chat.css", "subjects.js")) {
+            for (String f : files) {
                 try (var in = ChatController.class.getResourceAsStream("/static/" + f)) {
                     if (in != null) {
                         md.update(in.readAllBytes());
@@ -65,6 +67,7 @@ public class ChatController {
         m.put("serverVoice", speech.ttsEnabled());
         m.put("pointsEnabled", me.isPointsEnabled());
         m.put("version", UI_VERSION);
+        m.put("adminVersion", ADMIN_VERSION);
         m.put("language", me.getLanguage());
         m.put("practiceCount", me.getPracticeCount());   // antal frågor som standard (föräldern väljer)
         m.put("examCount", me.getExamCount());
