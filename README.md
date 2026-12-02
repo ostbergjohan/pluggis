@@ -161,6 +161,20 @@ Then open the parent view at **http://localhost:8080/admin** and log in with the
 
 Data is stored in an H2 file under `./data`. Run with Postgres via `SPRING_PROFILES_ACTIVE=postgres`.
 
+### Updating a server (Debian)
+
+`scripts/update.sh` installs git if needed, fetches the latest `main` into `/srv/samba/share/pluggis` and runs
+`docker compose down` + `docker compose up --build -d`. `.env`, `secrets/` and `data/` are never touched. The first
+time (also works on a folder that already has a copy without git):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/ostbergjohan/pluggis/main/scripts/update.sh -o /tmp/update.sh
+bash /tmp/update.sh
+```
+
+After that: `/srv/samba/share/pluggis/scripts/update.sh` (`--no-build` only fetches the code; another folder:
+`PLUGGIS_DIR=/path`).
+
 ## Architecture
 
 ```
