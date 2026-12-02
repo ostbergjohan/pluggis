@@ -135,6 +135,8 @@ void toast(const std::string& text);
 void celebrate(const std::string& title, const std::string& task, const std::string& left, bool big);
 /** En ruta med text över allt annat (t.ex. anslutningsstatus); stängs med ett tryck (eller info("", "")). */
 void info(const std::string& title, const std::string& text, const std::string& button = "", Act act = Act::None);
+/** Fråga med två knappar: ja (t.ex. Avsluta) och nej (stänger bara). */
+void confirm(const std::string& title, const std::string& text, const std::string& yes, Act yesAct, const std::string& no);
 /** "Stänger av om 30 s" över allt annat. */
 void idleWarning(bool show);
 /** Håll-in-knappen på skärmen just nu: byt text och färg utan att bygga om skärmen (trycket pågår). */

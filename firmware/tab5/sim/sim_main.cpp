@@ -432,6 +432,9 @@ int main() {
   run(300);
   save("25-fira");
   run(4000);
+  ui::confirm("Avsluta passet?", "Läs s. 46–52 om cellandning\n12 min kvar", "Avsluta", ui::Act::FocusEnd, "Fortsätt");
+  save("26-avsluta");
+  ui::info("", "");
   // ---- samma skärmar på engelska (elev med språket English)
   ui::setEnglish(true);
   run(3000);   // notisen från förra bilden hinner försvinna

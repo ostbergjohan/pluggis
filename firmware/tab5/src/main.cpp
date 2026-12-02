@@ -3244,7 +3244,13 @@ static void onAction(const ui::Action& a) {
       dirtyOva = true;
       break;
     case ui::Act::FocusTop:
-      if (fz.on) { if (screen != Screen::Focus) showScreen(Screen::Focus); }
+      if (fz.on && !fz.done) {
+        // Något är igång: fråga direkt om det ska avslutas
+        int left = std::max(0, (focusLeft() + 59) / 60);
+        String what = fz.onBreak ? String("Pausen") : fz.title.length() ? fz.title : String("Pluggpasset");
+        ui::confirm(fz.onBreak ? "Avsluta pausen?" : "Avsluta passet?",
+                    S(what) + "\n" + std::to_string(left) + " min kvar", "Avsluta", ui::Act::FocusEnd, "Fortsätt");
+      } else if (fz.on) { if (screen != Screen::Focus) showScreen(Screen::Focus); }
       else {
         if (screen != Screen::Focus) focusReturn = screen;
         fz = FocusState();

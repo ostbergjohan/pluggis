@@ -76,6 +76,7 @@ static const EnText EN_EXACT[] = {
   {"Det finns inget inläst material att lyssna på. Fota sidorna i Pluggis-appen.", "There's no material to listen to. Take photos of the pages in the Pluggis app."},
   {"Pluggis gör bokens frågor till ett prov ...", "Pluggis is turning the book questions into a test ..."},
   {"Bra jobbat!", "Well done!"}, {"Dagens plan klar!", "Today's plan is done!"}, {"Allt för idag är klart!", "Everything for today is done!"},
+  {"Avsluta passet?", "End the session?"}, {"Avsluta pausen?", "End the break?"}, {"Fortsätt", "Continue"}, {"Pausen", "The break"}, {"Pluggpasset", "The study session"},
   {"Med frågor", "With questions"}, {"Lyssna med frågor", "Listen with questions"}, {"Utan frågor", "Without questions"}, {"Hoppa över frågorna", "Skip the questions"},
   {"Pluggis gör frågor om det du ska lyssna på ...", "Pluggis is making questions about what you will hear ..."},
   {"Förra sida", "Previous page"}, {"Nästa sida", "Next page"}, {"Spela", "Play"}, {"Paus", "Pause"}, {"Fortsätt", "Continue"},

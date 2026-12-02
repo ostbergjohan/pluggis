@@ -842,6 +842,30 @@ void info(const std::string& title, const std::string& text, const std::string& 
   lv_obj_align(h, LV_ALIGN_BOTTOM_LEFT, 36, -36);
 }
 
+void confirm(const std::string& title, const std::string& text, const std::string& yes, Act yesAct, const std::string& no) {
+  if (infoBox) lv_obj_delete(infoBox);
+  infoBox = box(lv_layer_top());
+  lv_obj_add_flag(infoBox, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_size(infoBox, W, H);
+  lv_obj_set_style_bg_color(infoBox, lv_color_black(), 0);
+  lv_obj_set_style_bg_opa(infoBox, LV_OPA_60, 0);
+  lv_obj_add_event_cb(infoBox, closeInfo, LV_EVENT_CLICKED, nullptr);
+  const int CW = 760, CHh = 360;
+  lv_obj_t* c = panel(infoBox, SURFACE, 30);
+  lv_obj_add_flag(c, LV_OBJ_FLAG_CLICKABLE);   // tryck i rutan stänger inte
+  lv_obj_set_size(c, CW, CHh);
+  lv_obj_center(c);
+  shadow(c, 40, 10);
+  lv_obj_t* t = label(c, title, F_L, YELLOW);
+  lv_obj_set_pos(t, 36, 28);
+  textIn(c, text, 36, 90, CW - 72, 120, INK, {F_M, F_S});
+  const int bw = (CW - 72 - GAP) / 2;
+  lv_obj_t* nb = button(c, 36, CHh - 36 - 96, bw, 96, no, Kind::Secondary, Act::None, 0, LV_SYMBOL_PLAY);
+  lv_obj_add_event_cb(nb, closeInfo, LV_EVENT_CLICKED, nullptr);
+  lv_obj_t* yb = button(c, 36 + bw + GAP, CHh - 36 - 96, bw, 96, yes, Kind::Warn, yesAct, 0, LV_SYMBOL_STOP);
+  lv_obj_add_event_cb(yb, closeInfo, LV_EVENT_CLICKED, nullptr);
+}
+
 static lv_obj_t* idle = nullptr;
 void idleWarning(bool show) {
   if (!show) {
