@@ -690,7 +690,7 @@ function exerciseFor(task) {
 function planAction(item) {
   if (item.done || !item.homeworkId) return null;
   const stop = (e) => { e.stopPropagation(); e.preventDefault(); };
-  if (item.type === 'READ') {
+  if (item.type === 'READ' || /^lyssna/i.test(item.task || '')) {
     // Två sätt: bara lyssna, eller med två korta frågor efter varje avsnitt
     const open = (withQuestions) => (e) => {
       stop(e);

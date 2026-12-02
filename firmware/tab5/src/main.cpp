@@ -1431,6 +1431,14 @@ struct PlanRow {
   int pageFrom, pageTo;   // "Läs s. 40–45" → 40, 45 (0 = inga sidor i texten)
 };
 
+/** Läsmoment: typen READ, eller en rad som börjar med "Lyssna" (äldre planer kan ha fel typ). */
+static bool isReadRow(const PlanRow& r) {
+  if (r.type == "READ") return true;
+  String t = r.task;
+  t.toLowerCase();
+  return t.startsWith("lyssna");
+}
+
 /** Sidorna i ett läsmoment: "s. 40–45", "sid 40-45", "sidan 12", "sidorna 3 och 4", "Läs 182–187". */
 static void parsePages(const String& task, int& from, int& to) {
   from = to = 0;
@@ -2733,7 +2741,7 @@ static void drawPlan() {
     planShown.push_back(i);
     m.totalMinutes += r.minutes;
     if (r.done) m.doneMinutes += r.minutes;
-    int action = !r.hwId ? 0 : r.type == "READ" ? 1 : exerciseFor(r.task).length() ? 2 : 0;
+    int action = !r.hwId ? 0 : isReadRow(r) ? 1 : exerciseFor(r.task).length() ? 2 : 0;
     m.items.push_back({S(r.subject), S(r.task), subjectColor(r.subject, r.task), r.minutes, r.done, action});
   }
   int left = m.totalMinutes - m.doneMinutes;
@@ -3616,8 +3624,8 @@ static void onAction(const ui::Action& a) {
       if (a.a >= (int)planShown.size()) break;
       auto& r = planRows[planShown[a.a]];
       // Tryck på ett läsmoment: läs upp sidorna. Bocken bockar alltid av.
-      if (a.act == ui::Act::PlanRow && r.type == "READ" && r.hwId) { openReading(r); break; }
-      if (a.act == ui::Act::PlanListenQ && r.type == "READ" && r.hwId) { openReading(r, true); break; }
+      if (a.act == ui::Act::PlanRow && isReadRow(r) && r.hwId) { openReading(r); break; }
+      if (a.act == ui::Act::PlanListenQ && isReadRow(r) && r.hwId) { openReading(r, true); break; }
       if (a.act == ui::Act::PlanListenQ) break;
       // Tryck på en övning ("Gör ett snabbquiz"): starta den för läxan
       if (a.act == ui::Act::PlanRow && r.hwId && !r.done && exerciseFor(r.task).length()) {

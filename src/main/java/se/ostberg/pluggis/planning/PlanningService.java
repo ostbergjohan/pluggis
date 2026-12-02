@@ -1025,7 +1025,9 @@ public class PlanningService {
             if (isMockExam(g.task())) {
                 minutes = EXAM_MINUTES;   // testprovet tar ungefär fem minuter, vad Claude än skrev
             }
-            out.add(new PlanDays.Draft(date, g.task().trim(), minutes, type(g.type())));
+            // "Lyssna med frågor: …" är alltid ett läsmoment (ger lyssna-knapparna), vilken typ Claude än satte
+            PlanItem.Type type = g.task().trim().toLowerCase(Locale.ROOT).startsWith("lyssna") ? PlanItem.Type.READ : type(g.type());
+            out.add(new PlanDays.Draft(date, g.task().trim(), minutes, type));
         }
         return out;
     }
