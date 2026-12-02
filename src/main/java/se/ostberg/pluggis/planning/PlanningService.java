@@ -270,7 +270,7 @@ public class PlanningService {
             PlanItem.Type type;
             if (!hasExam) {
                 task = "Testprov i Pluggis";
-                minutes = 20;
+                minutes = EXAM_MINUTES;
                 type = PlanItem.Type.REVIEW;
                 hasExam = true;
             } else if (added % 2 == 1) {
@@ -1022,9 +1022,19 @@ public class PlanningService {
                 continue; // "läs bara rubrikerna" ger ingenting
             }
             int minutes = g.minutes() == null ? MIN_ITEM_MINUTES : Math.max(MIN_ITEM_MINUTES, Math.min(30, g.minutes()));
+            if (isMockExam(g.task())) {
+                minutes = EXAM_MINUTES;   // testprovet tar ungefär fem minuter, vad Claude än skrev
+            }
             out.add(new PlanDays.Draft(date, g.task().trim(), minutes, type(g.type())));
         }
         return out;
+    }
+
+    /** Ett testprov i Pluggis tar ungefär så här länge. */
+    static final int EXAM_MINUTES = 5;
+
+    static boolean isMockExam(String task) {
+        return task != null && task.toLowerCase(Locale.ROOT).contains("testprov");
     }
 
     /** Kortaste moment i en plan – kortare pass blir för små för att komma någonstans. */

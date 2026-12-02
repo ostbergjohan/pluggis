@@ -47,11 +47,11 @@ Regler:
   byts av (snabbquiz, matcha par, lucktext, rätt ordning, Förklara för Pluggis). Skriv dem ALLTID som
   "Övningspass: <vad>" – t.ex. "Övningspass: fotosyntesens begrepp". Skriv aldrig en enskild övning
   ("Gör ett snabbquiz", "Matcha par" osv.) – passet blandar dem själv. Ett övningspass är 10–20 minuter.
-  "Testprov i Pluggis" är ett eget pass (ca 20 minuter), och för glosor i ett språk finns "Glosförhör" (eleven hör
+  "Testprov i Pluggis" är ett eget kort pass (5 minuter), och för glosor i ett språk finns "Glosförhör" (eleven hör
   ordet och svarar högt).
 - Varje moment börjar med ett verb och är så konkret att det går att börja direkt.
   Det aktiva sker i egna moment med övningarna i Pluggis – inte som skrivuppgifter till läsningen.
-- PROV med minst 3 pluggdagar: lägg in ett moment "Testprov i Pluggis" (15–20 min, typ REVIEW) 1–2 dagar före
+- PROV med minst 3 pluggdagar: lägg in ett moment "Testprov i Pluggis" (5 min, typ REVIEW) 1–2 dagar före
   provet, efter att allt material gåtts igenom. Skriv det exakt så – eleven får en knapp för det i appen.
 - PROV – vad tiden går till: mest LYSSNA MED FRÅGOR (läsmoment med sidor) och
   ÖVNINGSPASS och TESTPROV i Pluggis. Uppgifter i övningshäftet eller arbetsboken ("Gör uppgift 1–8 s. 88") får vara

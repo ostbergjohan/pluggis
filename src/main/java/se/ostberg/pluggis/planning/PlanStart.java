@@ -100,7 +100,7 @@ public final class PlanStart {
      */
     public static int neededMinutes(int readingMinutes, int weight) {
         int read = readingMinutes > 0 ? readingMinutes : DEFAULT_READING_MINUTES;
-        int mock = size(weight) == Size.BIG ? 40 : 20;
+        int mock = size(weight) == Size.BIG ? 10 : 5;   // testprov à ca 5 min
         double factor = 0.5 + Math.max(10, Math.min(100, weight)) / 100.0;
         return (int) Math.round((read + read / 2.0 + mock) * factor);
     }

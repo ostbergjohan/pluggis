@@ -104,7 +104,7 @@ public final class PlanDays {
             }
             // Inför prov: testa sig i Pluggis (ger en knapp i appen och på Tab5) – testprov om det finns tid, annars ett övningspass
             out.add(days.size() >= 3
-                    ? new Draft(last, "Testprov i Pluggis", 20, PlanItem.Type.REVIEW)
+                    ? new Draft(last, "Testprov i Pluggis", PlanningService.EXAM_MINUTES, PlanItem.Type.REVIEW)
                     : new Draft(last, "Övningspass: " + h.getTitle(), 15, PlanItem.Type.REVIEW));
         }
         return out;

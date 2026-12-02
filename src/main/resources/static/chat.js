@@ -709,7 +709,7 @@ function planAction(item) {
   // Testprovet är ett eget pass; övriga övningar blir ett övningspass med timer (se Run)
   return h('button', { class: 'small-btn', style: 'margin-left:8px', onclick: (e) => {
     stop(e);
-    if (kind === 'exam') openPractice(kind, item.homeworkId); else runStart(item, kind);
+    if (kind === 'exam') { S.examPlanItem = item; openPractice(kind, item.homeworkId); } else runStart(item, kind);
   } }, '▶ Starta');
 }
 
@@ -1147,6 +1147,7 @@ document.addEventListener('visibilitychange', () => {
 
 /** "Bocka av 'Öva glosor 1–15'?" – ett tryck efter en övning. */
 function offerTick(item) {
+  if (S.noTickAsk) { S.noTickAsk = false; return; }   // testprovet från planen är redan avbockat
   if (Run.on && Run.item && Run.item.id === item.id) return;   // bockas av när passets tid är slut
   const sheet = $('#sheet');
   const close = () => { sheet.hidden = true; sheet.replaceChildren(); };
@@ -1361,6 +1362,9 @@ async function startExam(homeworkId, btn, mode) {
     return;
   }
   if (ex.note) toast(ex.note);
+  // Startat från planen: just det momentet bockas av när provet är inlämnat
+  const planItem = S.examPlanItem && S.examPlanItem.homeworkId === homeworkId ? S.examPlanItem : null;
+  S.examPlanItem = null;
   Practice.begin(/^(Testprov|Bokens frågor)/.test(ex.title) ? ex.title : `Testprov: ${ex.title}`, homeworkId);
   const answers = {};
   let i = -1;
@@ -1425,6 +1429,14 @@ async function startExam(homeworkId, btn, mode) {
       toast(e.message || 'Det gick inte att lämna in', true);
       go(ex.questions.length - 1);
       return;
+    }
+    if (planItem && !planItem.done) {
+      try {
+        // Servern skickar fyrverkeri och applåder (och vad som är kvar idag) när momentet är klart
+        await api(`/api/plan/items/${planItem.id}/done?deviceId=${enc(S.deviceId)}`, { method: 'POST' });
+        planItem.done = true;
+        S.noTickAsk = true;   // fråga inte om något annat moment när man lämnar resultatet
+      } catch { /* bockas inte av, men provet är inlämnat */ }
     }
     refreshPoints();
     result(r);
@@ -2411,7 +2423,9 @@ function celebrate(m) {
       layer.remove();
       celebrating = false;
       // Sedan planen, så att eleven ser vad som är nästa (om eleven inte är mitt i något annat)
-      const busy = (document.querySelector('textarea') || {}).value || (typeof readingBtn !== 'undefined' && readingBtn);
+      // Provresultatet får stå kvar – eleven ska kunna läsa vad som blev fel
+      const busy = (document.querySelector('textarea') || {}).value || (typeof readingBtn !== 'undefined' && readingBtn)
+        || document.querySelector('.exam-score');
       if (!busy) show('plan');
     }
   };
