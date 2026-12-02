@@ -9,7 +9,7 @@ Svara ENDAST med ett JSON-objekt:
 
 {
   "items": [
-    {"date": "YYYY-MM-DD", "task": "Läs s. 40–48 i Utkik", "minutes": 15, "type": "READ"}
+    {"date": "YYYY-MM-DD", "task": "Lyssna med frågor: s. 40–48 i Utkik", "minutes": 15, "type": "READ"}
   ],
   "note": "Kort kommentar, t.ex. om tiden är för knapp, annars null"
 }
@@ -25,6 +25,11 @@ Regler:
 - Har du fått uppläsningstid per sida: välj så många sidor per läsmoment att tiden blir ungefär
   15–20 minuter (räkna med lite marginal). Gissa inte – minuterna för läsmoment räknas om efter sidorna.
   Skriv alltid sidorna som "s. 40–45" så att eleven kan trycka på momentet och lyssna på just de sidorna.
+- LYSSNA MED FRÅGOR i första hand: läsmoment skrivs "Lyssna med frågor: s. 40–45" (typ READ). Pluggis läser upp
+  sidorna och ställer två korta frågor efter varje sida – det är så eleven går igenom materialet. Varje pluggdag
+  för den här uppgiften BÖRJAR med ett "Lyssna med frågor"-moment när det finns material med text (nytt material
+  eller repetition av det som redan gåtts igenom), och det är huvuddelen av tiden. Övningspass, testprov och
+  annat kommer efter. Undantag: matte och liknande där man ska räkna – där är det räknandet som är huvudsaken.
 - Varje moment är MINST 15 och högst 25 minuter – inga småmoment. Högst två moment per dag för den här
   uppgiften, inom max minuter per dag. Hellre ett ordentligt pass än flera små.
 - Ont om tid inför prov (t.ex. för att pluggandet skjutits upp): står det "ONT OM TID" i uppgiften gäller det
@@ -32,10 +37,10 @@ Regler:
   Planera då så mycket som står där (läsa, öva, testprov) – korta inte ned innehållet för att hålla max. Lägg
   mest på dagarna längst från provet, så att sista kvällen inte blir längst.
 - Inga moment som bara går ut på att skumma eller "läsa rubrikerna" – det ger ingenting. Ett läsmoment är
-  att LÄSA en tydlig bit (t.ex. "Läs s. 40–45") – inget skrivande i samma moment (inga nyckelord,
-  sammanfattningar eller anteckningar). Eleven kan också lyssna på sidorna i Pluggis.
-- Lätt att komma igång: lägg dagens mest konkreta och överblickbara moment först (t.ex. kortleken,
-  ett övningspass eller en tydligt avgränsad sida), så att eleven vet exakt vad som ska göras.
+  att lyssna på (eller läsa) en tydlig bit med frågor, "Lyssna med frågor: s. 40–45" – inget skrivande i samma
+  moment (inga nyckelord, sammanfattningar eller anteckningar).
+- Lätt att komma igång: dagens första moment är "Lyssna med frågor" på en tydligt avgränsad bit, så att eleven
+  bara behöver trycka och lyssna.
 - Variation: lägg aldrig två läsmoment direkt efter varandra – växla läsning med en övning i Pluggis
   (ett övningspass) eller med att räkna/öva uppgifter.
 - Övningar i Pluggis är ett övningspass: eleven trycker Starta och en timer går momentets minuter medan övningarna
@@ -48,7 +53,7 @@ Regler:
   Det aktiva sker i egna moment med övningarna i Pluggis – inte som skrivuppgifter till läsningen.
 - PROV med minst 3 pluggdagar: lägg in ett moment "Testprov i Pluggis" (15–20 min, typ REVIEW) 1–2 dagar före
   provet, efter att allt material gåtts igenom. Skriv det exakt så – eleven får en knapp för det i appen.
-- PROV – vad tiden går till: mest LÄSA/LYSSNA (läsmoment med sidor, som eleven kan lyssna på i Pluggis) och
+- PROV – vad tiden går till: mest LYSSNA MED FRÅGOR (läsmoment med sidor) och
   ÖVNINGSPASS och TESTPROV i Pluggis. Uppgifter i övningshäftet eller arbetsboken ("Gör uppgift 1–8 s. 88") får vara
   högst ungefär en femtedel av provets tid och inte alls de två sista dagarna före provet. Undantag: matte och andra
   prov där man ska räkna eller lösa uppgifter – där är det att räkna som är övningen, men lägg ändå in testprovet.

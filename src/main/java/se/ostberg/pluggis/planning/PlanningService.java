@@ -162,8 +162,12 @@ public class PlanningService {
         int removed = repo.deleteOpenFillersFrom(today);
         java.util.Map<LocalDate, Integer> load = new java.util.HashMap<>();
         java.util.Set<Long> planned = new HashSet<>();
+        java.util.Set<LocalDate> listenDays = new HashSet<>();   // dagar som redan har ett läsmoment
         for (PlanItem i : repo.findByPlanDateBetweenOrderByPlanDateAscIdAsc(today, end)) {
             load.merge(i.getPlanDate(), i.getMinutes(), Integer::sum);
+            if (i.getType() == PlanItem.Type.READ) {
+                listenDays.add(i.getPlanDate());
+            }
         }
         // läxor och prov med en plan, och dagarna planen får använda
         java.util.Map<Homework, Set<LocalDate>> windows = new java.util.LinkedHashMap<>();
@@ -190,11 +194,14 @@ public class PlanningService {
             }
             int room = max - load.getOrDefault(day, 0);
             while (room >= MIN_ITEM_MINUTES) {
+                // Lyssna med frågor i första hand: varannan utfyllnad, och alltid först en dag utan läsmoment
                 int n = turn.merge(pick.getId(), 1, Integer::sum);
                 int minutes = Math.min(25, room);
-                boolean listen = n % 2 == 0;
+                boolean dayHasListen = fill.stream().anyMatch(f -> f.getPlanDate().equals(day) && f.getType() == PlanItem.Type.READ)
+                        || listenDays.contains(day);
+                boolean listen = !dayHasListen || n % 2 == 1;
                 fill.add(PlanItem.filler(pick.getId(), day,
-                        (listen ? "Lyssna och repetera: " : "Övningspass: ") + pick.getTitle(), minutes,
+                        (listen ? "Lyssna med frågor: " : "Övningspass: ") + pick.getTitle(), minutes,
                         listen ? PlanItem.Type.READ : PlanItem.Type.PRACTICE));
                 room -= minutes;
                 added += minutes;
@@ -266,14 +273,14 @@ public class PlanningService {
                 minutes = 20;
                 type = PlanItem.Type.REVIEW;
                 hasExam = true;
-            } else if (added % 2 == 0) {
+            } else if (added % 2 == 1) {
+                task = "Lyssna med frågor: " + title;
+                minutes = 25;
+                type = PlanItem.Type.READ;
+            } else {
                 task = "Övningspass: " + title;
                 minutes = 25;
                 type = PlanItem.Type.PRACTICE;
-            } else {
-                task = "Lyssna och repetera: " + title;
-                minutes = 25;
-                type = PlanItem.Type.READ;
             }
             final int m = minutes;
             LocalDate day = crunchDays.stream()

@@ -687,9 +687,10 @@ function planAction(item) {
       S.openHomework = item.homeworkId;
       show('laxor');
     };
+    // Lyssna med frågor i första hand; bara lyssna finns kvar som andra val
     return h('span', { class: 'plan-actions' },
-      h('button', { class: 'small-btn', style: 'margin-left:8px', onclick: open(false) }, '🎧 Lyssna'),
-      h('button', { class: 'small-btn', style: 'margin-left:6px', onclick: open(true) }, '❓ Med frågor'));
+      h('button', { class: 'small-btn', style: 'margin-left:8px', onclick: open(true) }, '🎧 Lyssna med frågor'),
+      h('button', { class: 'small-btn ghost-btn', style: 'margin-left:6px', onclick: open(false) }, 'Utan frågor'));
   }
   const kind = exerciseFor(item.task);
   if (!kind) return null;

@@ -410,3 +410,5 @@ main { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; display: fl
 .listen-quiz[hidden] { display: none; }
 .listen-qtext { font-size: 1.1rem; font-weight: 600; margin: 6px 0 10px; }
 .listen-q[hidden] { display: none; }
+
+.small-btn.ghost-btn { background: transparent; border: 1px solid var(--line, #8884); color: var(--muted, inherit); }
