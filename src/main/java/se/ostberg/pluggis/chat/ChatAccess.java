@@ -36,6 +36,7 @@ public class ChatAccess {
             Pattern.compile("GET /api/homework/material/\\d+/image"),
             Pattern.compile("POST /api/homework/upload"),
             Pattern.compile("GET /api/devices/[^/]+/rewards"),
+            Pattern.compile("POST /api/devices/[^/]+/sessions/active/finish"),   // eleven avslutar sitt pass
             Pattern.compile("GET /api/devices/[^/]+/rewards/events"),
             Pattern.compile("POST /api/speech/preview"),
             Pattern.compile("POST /api/speech/transcribe"),   // Tab5 med elevkod: håll in och prata

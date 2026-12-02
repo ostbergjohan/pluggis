@@ -110,6 +110,8 @@ I18N.add({
   'Allt uppläst ✓': 'All read ✓',
   '{0} · {1} av {2}': '{0} · {1} of {2}',
   'Lyssnar …': 'Listening …',
+  '■ Avsluta': '■ End', 'Avsluta passet': 'End the session', 'Avsluta passet "{0}"?': 'End the session "{0}"?', 'Passet är avslutat': 'The session has ended',
+  'Kunde inte avsluta passet': 'Could not end the session', '⏱ {0} · {1} min kvar': '⏱ {0} · {1} min left',
   'Allt för idag är klart!': 'Everything for today is done!', 'Kvar idag: 1 moment, {0} min': 'Left today: 1 task, {0} min',
   'Kvar idag: {0} moment, {1} min': 'Left today: {0} tasks, {1} min', '🎉 Dagens plan klar!': "🎉 Today's plan is done!", '🎉 Bra jobbat!': '🎉 Well done!',
   '🎧 Lyssna med frågor': '🎧 Listen with questions', 'Utan frågor': 'Without questions',

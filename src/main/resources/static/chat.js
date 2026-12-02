@@ -562,7 +562,18 @@ function paintStatus() {
   box.hidden = false;
   const min = Math.max(0, Math.ceil(S.session.left / 60));
   const pct = S.session.total ? Math.max(0, Math.round(100 * S.session.left / S.session.total)) : 0;
-  box.replaceChildren(`⏱ ${S.session.task || 'Pluggpass'} · ${min} min kvar`,
+  // Avsluta passet själv (annars bara genom att be coachen)
+  const stopBtn = h('button', { class: 'small-btn session-stop', title: 'Avsluta passet', onclick: async () => {
+    if (!confirm(`Avsluta passet "${S.session.task || 'Pluggpass'}"?`)) return;
+    try {
+      await api(`/api/devices/${enc(S.deviceId)}/sessions/active/finish`, { method: 'POST', body: { summary: 'Avslutat i appen' } });
+      S.session = null;
+      paintStatus();
+      toast('Passet är avslutat');
+    } catch (e) { toast(e.message || 'Kunde inte avsluta passet', true); }
+  } }, '■ Avsluta');
+  box.replaceChildren(h('div', { style: 'display:flex;align-items:center;gap:8px' },
+    h('span', { style: 'flex:1' }, `⏱ ${S.session.task || 'Pluggpass'} · ${min} min kvar`), stopBtn),
     h('div', { class: 'bar-track' }, h('div', { class: 'bar-fill', style: `width:${pct}%` })));
 }
 
