@@ -15,6 +15,7 @@
 #include <WebSocketsClient.h>
 #include <ArduinoJson.h>
 #include <HTTPClient.h>
+#include <WiFiClientSecure.h>
 #include <Update.h>
 #include <esp_ota_ops.h>
 #include <Preferences.h>
@@ -30,6 +31,9 @@
 #warning "include/config.h saknas – bygger med config.example.h (kopiera och fyll i innan du flashar)"
 #include "config.example.h"
 #endif
+#ifndef PLUGGIS_TLS
+#define PLUGGIS_TLS false   // true: servern nås via https (t.ex. Tailscale Funnel), sätt då PLUGGIS_PORT 443
+#endif
 
 // Inloggning: elevens kod (PLUGGIS_CODE) – servern vet vilken elev den hör till. Det finns ingen föräldertoken.
 // Allt går också att ändra på skärmen (Inställningar) och sparas då i Tab5 – det går före config.h.
@@ -42,6 +46,7 @@
 struct Cfg {
   String host;
   int port = 8080;
+  bool tls = false;   // https (t.ex. Tailscale Funnel: https://datorn.tailnet.ts.net)
   String auth;        // elevkoden (eller förälderns token i en äldre config.h)
   String device;      // enhets-id i anropen; med elevkod byter servern till elevens eget
   bool code = false;  // auth är en elevkod
@@ -50,6 +55,26 @@ struct Cfg {
   int clockMode = 1;  // klocka på laddaren när ingen rör den: 0 av, 1 kl 15–21, 2 kl 7–22
 };
 static Cfg cfg;
+
+#include "root_ca.h"
+
+/** Anslutningen för ett anrop: vanlig http hemma, eller https (kollar certifikatet mot Let's Encrypts rötter). */
+struct NetClient {
+  WiFiClient plain;
+  WiFiClientSecure sec;
+  WiFiClient& get(bool tls) {
+    if (!tls) return plain;
+    sec.setCACert(PLUGGIS_ROOT_CA);
+    return sec;
+  }
+};
+
+/** "http://192.168.1.20:8080" eller "https://datorn.tailnet.ts.net" (standardporten skrivs inte ut). */
+static String baseUrl(const String& host, int port, bool tls) {
+  bool std = tls ? port == 443 : port == 80;
+  return String(tls ? "https://" : "http://") + host + (std ? String() : ":" + String(port));
+}
+static String baseUrl() { return baseUrl(cfg.host, cfg.port, cfg.tls); }
 
 // ---- Firmware-version: sätts av CI (t.ex. 2026.11.27.1430-ab12cd3); byggt lokalt: "egen" + datum
 #ifndef PLUGGIS_FW_VERSION
@@ -633,17 +658,17 @@ struct LvPump {
 static int api(const char* method, const String& path, const String& body, JsonDocument* out, uint32_t timeoutMs = 10000) {
   if (WiFi.status() != WL_CONNECTED) return -1;
   LvPump pump(timeoutMs >= 30000);
-  WiFiClient client;
+  NetClient net;
   HTTPClient http;
-  String url = String("http://") + cfg.host.c_str() + ":" + cfg.port + path +
+  String url = baseUrl() + path +
                (path.indexOf('?') < 0 ? "?" : "&") + "deviceId=" + cfg.device.c_str();
-  if (!http.begin(client, url)) return -1;
+  if (!http.begin(net.get(cfg.tls), url)) return -1;
   http.setTimeout(timeoutMs);
   http.addHeader("X-Pluggis-Token", cfg.auth.c_str());
   http.addHeader("Content-Type", "application/json");
   int code = strcmp(method, "GET") == 0 ? http.GET() : http.sendRequest(method, body);
   if (code <= 0 || code >= 400) {
-    String what = code <= 0 ? String("ingen kontakt med ") + cfg.host.c_str() + ":" + String(cfg.port) + " (" + http.errorToString(code) + ")"
+    String what = code <= 0 ? String("ingen kontakt med ") + baseUrl() + " (" + http.errorToString(code) + ")"
                 : code == 401 || code == 403 ? String("nekad (") + String(code) + ") – kolla elevkoden under Inställningar"
                 : String("svarade ") + String(code);
     Serial.printf("[pluggis] %s %s: %s\n", method, path.c_str(), what.c_str());
@@ -1001,10 +1026,10 @@ static String transcribeRecording() {
   writeWavHeader((uint8_t*)recBuf, bytes);
   String said;
   if (WiFi.status() == WL_CONNECTED) {
-    WiFiClient client;
+    NetClient net;
     HTTPClient http;
-    String url = String("http://") + cfg.host.c_str() + ":" + cfg.port + "/api/speech/transcribe?deviceId=" + cfg.device.c_str();
-    if (http.begin(client, url)) {
+    String url = baseUrl() + "/api/speech/transcribe?deviceId=" + cfg.device.c_str();
+    if (http.begin(net.get(cfg.tls), url)) {
       http.setTimeout(20000);
       http.addHeader("X-Pluggis-Token", cfg.auth.c_str());
       http.addHeader("Content-Type", "audio/wav");
@@ -1454,11 +1479,11 @@ static int apiBinary(const String& path, const String& body, uint8_t** out, size
   *out = nullptr;
   *outLen = 0;
   if (WiFi.status() != WL_CONNECTED) return -1;
-  WiFiClient client;
+  NetClient net;
   HTTPClient http;
-  String url = String("http://") + cfg.host.c_str() + ":" + cfg.port + path +
+  String url = baseUrl() + path +
                (path.indexOf('?') < 0 ? "?" : "&") + "deviceId=" + cfg.device.c_str();
-  if (!http.begin(client, url)) return -1;
+  if (!http.begin(net.get(cfg.tls), url)) return -1;
   http.setTimeout(15000);
   http.addHeader("X-Pluggis-Token", cfg.auth.c_str());
   http.addHeader("Content-Type", "application/json");
@@ -2139,7 +2164,7 @@ static void drawBoot() {
   if (millis() - bootStart > 30000) {
     warn = !wifi ? String("Hittar inget WiFi. Tryck Välj WiFi och välj nätverk (bara 2,4 GHz). (WiFi-status ") +
                        String((int)WiFi.status()) + ", " + String((unsigned)(heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024)) + " kB ledigt)"
-                 : String("Får inget svar från Pluggis på ") + cfg.host.c_str() + ":" + String(cfg.port) + ". Är servern igång?" +
+                 : String("Får inget svar från Pluggis på ") + baseUrl() + ". Är servern igång?" +
                        (lastError.length() ? "\n" + lastError : String());
   }
   ui::showBoot(S(line), S(warn), !wifi && millis() - bootStart > 15000);
@@ -2834,7 +2859,7 @@ static void drawSettings() {
   bool wifi = WiFi.status() == WL_CONNECTED;
   m.wifi = wifi ? S(WiFi.SSID()) : "";
   m.rssi = wifi ? WiFi.RSSI() : -100;
-  m.server = S(cfg.host + ":" + String(cfg.port));
+  m.server = cfg.tls ? S(baseUrl()) : S(cfg.host + ":" + String(cfg.port));
   m.serverOk = wsUp;
   m.serverNote = wsUp ? "Ansluten" : S(lastError.length() ? lastError : String("Ansluter ..."));
   m.code = cfg.code ? S(cfg.auth) : "";
@@ -2862,20 +2887,20 @@ static void drawEntry() {
              "Koden bestämmer vilken elev skärmen visar.";
   } else {
     m.title = "Serverns adress";
-    m.value = S(cfg.host + (cfg.port != 8080 ? ":" + String(cfg.port) : String()));
+    m.value = cfg.tls ? S(baseUrl()) : S(cfg.host + (cfg.port != 8080 ? ":" + String(cfg.port) : String()));
     m.placeholder = "192.168.1.20";
     m.hint = "IP-adressen till datorn där Pluggis körs (hostname -I på servern), t.ex. 192.168.1.20. "
-             "Annan port än 8080: 192.168.1.20:9090.";
+             "Annan port än 8080: 192.168.1.20:9090. Via internet (Tailscale Funnel): https://datorn.tailnet.ts.net";
   }
   ui::buildEntry(m);
 }
 
 /** Provar en kod eller adress mot servern innan den sparas (GET /api/chat/me). */
-static bool tryServer(const String& host, int port, const String& auth, String& name) {
-  WiFiClient client;
+static bool tryServer(const String& host, int port, bool tls, const String& auth, String& name) {
+  NetClient net;
   HTTPClient http;
-  String url = "http://" + host + ":" + String(port) + "/api/chat/me";
-  if (!http.begin(client, url)) return false;
+  String url = baseUrl(host, port, tls) + "/api/chat/me";
+  if (!http.begin(net.get(tls), url)) return false;
   http.setTimeout(6000);
   http.addHeader("X-Pluggis-Token", auth.c_str());
   int code = http.GET();
@@ -2906,7 +2931,7 @@ static void entryOk() {
     ui::entryStatus("Provar koden ...", ui::Tone::Muted, true);
     lv_refr_now(lvDisp);
     String name;
-    if (!tryServer(cfg.host, cfg.port, v, name)) {
+    if (!tryServer(cfg.host, cfg.port, cfg.tls, v, name)) {
       ui::entryStatus(lastError.startsWith("servern svarade 401") || lastError.startsWith("servern svarade 403")
                           ? "Koden finns inte – kolla den i föräldravyn" : S("Kunde inte prova koden: " + lastError),
                       ui::Tone::Bad, false);
@@ -2920,23 +2945,30 @@ static void entryOk() {
     ui::toast("Nu är det " + std::string(name.length() ? name.c_str() : "eleven") + "s Pluggis");
   } else {
     String host = v;
-    int port = 8080;
+    host.trim();
+    // https://… (t.ex. Tailscale Funnel) → krypterat, port 443. En *.ts.net-adress utan http:// blir också https.
+    bool tls = host.startsWith("https://") || (!host.startsWith("http://") && host.endsWith(".ts.net"));
+    host.replace("https://", "");
     host.replace("http://", "");
-    if (host.endsWith("/")) host = host.substring(0, host.length() - 1);
+    int slash = host.indexOf('/');
+    if (slash >= 0) host = host.substring(0, slash);
+    int port = tls ? 443 : 8080;
     int colon = host.indexOf(':');
     if (colon > 0) { port = host.substring(colon + 1).toInt(); host = host.substring(0, colon); }
     if (!host.length() || port <= 0 || port > 65535) { ui::entryStatus("Skriv t.ex. 192.168.1.20", ui::Tone::Warn, false); return; }
     ui::entryStatus("Provar " + std::string(host.c_str()) + " ...", ui::Tone::Muted, true);
     lv_refr_now(lvDisp);
     String name;
-    if (!tryServer(host, port, cfg.auth, name)) {
+    if (!tryServer(host, port, tls, cfg.auth, name)) {
       ui::entryStatus(S("Får ingen kontakt: " + lastError), ui::Tone::Bad, false);
       return;
     }
     prefs.putString("host", host);
     prefs.putInt("port", port);
+    prefs.putBool("tls", tls);
     cfg.host = host;
     cfg.port = port;
+    cfg.tls = tls;
     applyServer();
     ui::toast("Servern sparad");
   }
@@ -2988,6 +3020,7 @@ static void keepConfigH() {
   if (!prefs.getString("host", "").length() && String(PLUGGIS_HOST) != "192.168.1.20") {
     prefs.putString("host", PLUGGIS_HOST);
     prefs.putInt("port", PLUGGIS_PORT);
+    prefs.putBool("tls", PLUGGIS_TLS);
   }
 #if defined(PLUGGIS_CODE)
   if (!prefs.getString("code", "").length() && String(PLUGGIS_CODE) != "ABCDE") prefs.putString("code", PLUGGIS_CODE);
@@ -3002,6 +3035,7 @@ static void loadCfg() {
   keepConfigH();
   cfg.host = prefs.getString("host", PLUGGIS_HOST);
   cfg.port = prefs.getInt("port", PLUGGIS_PORT);
+  cfg.tls = prefs.getBool("tls", PLUGGIS_TLS);
   String code = prefs.getString("code", "");
 #if defined(PLUGGIS_CODE)
   if (!code.length()) code = PLUGGIS_CODE;
@@ -3030,7 +3064,8 @@ static void connectServer() {
   ws.disconnect();
   wsUp = false;
   String url = String("/ws/device?deviceId=") + cfg.device + "&token=" + cfg.auth;
-  ws.begin(cfg.host.c_str(), cfg.port, url.c_str());
+  if (cfg.tls) ws.beginSslWithCA(cfg.host.c_str(), cfg.port, url.c_str(), PLUGGIS_ROOT_CA);
+  else ws.begin(cfg.host.c_str(), cfg.port, url.c_str());
 }
 
 static void setVolume(int v) {
@@ -3148,10 +3183,10 @@ static void firmwareUpdate() {
     fwTone = ui::Tone::Bad;
     dirtyOva = true;
   };
-  WiFiClient client;
+  NetClient net;
   HTTPClient http;
-  String url = String("http://") + cfg.host.c_str() + ":" + cfg.port + "/api/firmware/download?deviceId=" + cfg.device.c_str();
-  if (!http.begin(client, url)) { fail("ingen kontakt med servern"); return; }
+  String url = baseUrl() + "/api/firmware/download?deviceId=" + cfg.device.c_str();
+  if (!http.begin(net.get(cfg.tls), url)) { fail("ingen kontakt med servern"); return; }
   http.setTimeout(30000);
   http.addHeader("X-Pluggis-Token", cfg.auth.c_str());
   const char* keep[] = {"X-Firmware-Version", "X-Firmware-MD5"};
@@ -3363,7 +3398,7 @@ static void onAction(const ui::Action& a) {
       String t = wifi ? "WiFi: ansluten till \"" + WiFi.SSID() + "\" (" + WiFi.localIP().toString() + ", signal " +
                             String(WiFi.RSSI()) + " dBm)"
                       : "WiFi: inte ansluten (status " + String((int)WiFi.status()) + ") till \"" + wifiSsidSaved() + "\"";
-      t += "\nServer: " + cfg.host + ":" + String(cfg.port) +
+      t += "\nServer: " + baseUrl() +
            (cfg.code ? " med elevkod " + cfg.auth : " som \"" + cfg.device + "\"") +
            (studentName.length() ? " (" + studentName + ")" : String());
       t += "\nChatten (WebSocket): " + String(wsUp ? "uppe" : "nere") + " – " + wsLast +

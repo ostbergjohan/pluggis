@@ -700,7 +700,9 @@ This handles a minor's voice, images and schoolwork.
 - **Best: reach Pluggis via Tailscale** (or another VPN) instead of opening a port to the internet – then only your
   own devices can reach it at all.
 - **If it does have to be on the internet:** only behind https (e.g. Caddy or Tailscale Funnel), never port 8080
-  directly, otherwise the password and the student code travel in clear text. Set `PLUGGIS_FORWARD_HEADERS=native`
+  directly, otherwise the password and the student code travel in clear text. The Tab5 speaks https too (type
+  `https://…` as the server address), see [Tailscale Funnel](docs/configuration.md#7-reach-pluggis-outside-home--tailscale-funnel-optional).
+  On the local network the Tab5 uses plain http. Set `PLUGGIS_FORWARD_HEADERS=native`
   and make sure 8080 can't be reached past the proxy (e.g. `127.0.0.1:8080:8080` in docker-compose).
 - The student's content isn't logged at INFO level. Keep it that way.
 - Material on a homework is saved: the text (from Word/text, or as Claude read the image/PDF) and a scaled-down page

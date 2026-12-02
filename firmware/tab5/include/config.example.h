@@ -8,6 +8,9 @@
 // Tab5 kan oftast inte slå upp namn som "debian" på hemnätet.
 #define PLUGGIS_HOST        "192.168.1.20"
 #define PLUGGIS_PORT        8080
+// Via internet med https (t.ex. Tailscale Funnel): HOST "datorn.tailnet.ts.net", PORT 443 och TLS true.
+// Det går också att skriva https://datorn.tailnet.ts.net direkt på skärmen (Inställningar → Server).
+#define PLUGGIS_TLS         false
 
 // Elevens kod (5 tecken, samma som i elevchatten – admin → Inställningar → Elever). Den räcker: servern vet
 // vilken elev koden hör till, och skärmen når bara den elevens läxor, plan och poäng.

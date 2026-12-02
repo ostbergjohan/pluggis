@@ -24,6 +24,7 @@ Changed something in `.env` or `secrets/`? Run `docker compose up -d` and it's r
 | [Azure voices](#4-azure-voices-optional) `AZURE_SPEECH_KEY`, `AZURE_SPEECH_REGION` | No | `.env` | Free (F0) |
 | [Google Calendar](#5-google-calendar-optional): the service account's JSON key + calendar ID | No | `secrets/` + admin | Free |
 | [School calendar](#6-the-schools-calendar-optional) (InfoMentor or any iCal/webcal link) | No | Admin → the student's tab → Calendar | – |
+| [Tailscale Funnel](#7-reach-pluggis-outside-home--tailscale-funnel-optional): https address outside home | No | `tailscale funnel` on the server, `https://…` on the Tab5 | Free |
 
 **Smallest possible `.env`:**
 
@@ -163,6 +164,36 @@ iCal/webcal link (Google Classroom, Microsoft Teams/Outlook, Schoolsoft, Unikum,
   or git.
 
 ---
+
+## 7. Reach Pluggis outside home – Tailscale Funnel (optional)
+
+At home everything runs over plain http on the local network (`http://192.168.1.20:8080`). To reach Pluggis from
+anywhere – the phone on 4G, or the Tab5 at a friend's place – give it an https address with
+[Tailscale Funnel](https://tailscale.com/kb/1223/funnel). Only the server runs Tailscale; the phone and the Tab5 just
+use https.
+
+1. Install Tailscale on the server and log in:
+   ```bash
+   curl -fsSL https://tailscale.com/install.sh | sh
+   sudo tailscale up
+   ```
+2. Turn on Funnel for Pluggis (the first time a link asks you to approve Funnel, which also turns on MagicDNS and
+   HTTPS certificates):
+   ```bash
+   sudo tailscale funnel --bg 8080
+   tailscale funnel status        # shows the address, e.g. https://debian.tail1234.ts.net
+   ```
+   Turn it off with `sudo tailscale funnel reset`.
+3. **Phone:** open the https address. With https the app can also be installed as a real app.
+4. **Tab5:** Settings → Server → type `https://debian.tail1234.ts.net` (or just `debian.tail1234.ts.net` – a
+   `.ts.net` address is always https). The Tab5 then talks encrypted on port 443 and checks the certificate
+   (Let's Encrypt). The settings show the address with `https://` in front.
+
+Only https works through Funnel. Plain http on the local network keeps working as before.
+
+The address can be reached from the whole internet. It's protected by the student code and the parent password (both
+lock after too many wrong attempts), so use a strong parent password. Prefer plain Tailscale (without Funnel) for
+devices that can run it – then the server isn't visible on the internet at all.
 
 ## Other settings (optional, have defaults)
 
