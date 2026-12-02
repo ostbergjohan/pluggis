@@ -26,6 +26,7 @@ public class ChatAccess {
             Pattern.compile("GET /api/chat/me"),
             Pattern.compile("GET /api/plan/(today|upcoming|progress)"),
             Pattern.compile("POST /api/plan/items/\\d+/done"),
+            Pattern.compile("POST /api/plan/items/\\d+/undo"),
             Pattern.compile("GET /api/homework"),
             Pattern.compile("GET /api/homework/\\d+/material"),
             Pattern.compile("PUT /api/homework/\\d+/listen"),

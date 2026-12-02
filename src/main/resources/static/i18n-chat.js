@@ -86,6 +86,7 @@ I18N.add({
   'Ska du bocka av det här i dagens plan?': "Do you want to tick this off in today's plan?",
   'Inte än': 'Not yet', '✓ Bocka av': '✓ Tick off',
   'Klarmarkera?': 'Mark as done?', 'Har du gjort det här?': 'Have you done this?', '✓ Klar': '✓ Done',
+  'Ta bort klarmarkering?': 'Remove the done mark?', 'Då räknas det som inte gjort, och poängen för det tas bort.': "Then it counts as not done, and its points are removed.", 'Behåll': 'Keep', '↺ Inte gjort': '↺ Not done', 'Ångrat – inte gjort ännu': 'Undone – not done yet',
   '⏱ {0} min övning räknad': '⏱ {0} min of practice counted',
 
   // läxor

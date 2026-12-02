@@ -3597,10 +3597,27 @@ static void onAction(const ui::Action& a) {
         }
         break;
       }
-      if (r.done) break;
+      if (r.done) {   // bocken på en avbockad rad: fråga om klarmarkeringen ska bort
+        if (a.act == ui::Act::PlanCheck) {
+          pendingDoneId = r.id;
+          ui::confirm("Ta bort klarmarkering?", S(r.task) + "\n" + ui::tr("Räknas som inte gjort, poängen tas bort."), "Inte gjort", ui::Act::PlanUndoYes, "Behåll");
+        }
+        break;
+      }
       // Fråga först, så att man inte bockar av av misstag
       pendingDoneId = r.id;
       ui::confirm("Klarmarkera?", S(r.task) + "\n" + std::to_string(r.minutes) + " min", "Klar", ui::Act::PlanDoneYes, "Inte än", true);
+      break;
+    }
+    case ui::Act::PlanUndoYes: {
+      long id = pendingDoneId;
+      pendingDoneId = 0;
+      for (auto& r : planRows) {
+        if (r.id != id || !r.done) continue;
+        if (api("POST", "/api/plan/items/" + String(r.id) + "/undo", "", nullptr) == 200) r.done = false;
+        break;
+      }
+      dirtyOva = true;
       break;
     }
     case ui::Act::PlanDoneYes: {

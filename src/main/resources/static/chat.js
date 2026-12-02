@@ -796,15 +796,16 @@ function todayAside() {
           h('span', { class: 'block-min' }, `${g.items.reduce((n, t) => n + t.item.minutes, 0)} min`)));
         for (const t of b.items) {
           const it = t.item;
-          const tick = h('button', { class: 'tick', 'aria-label': 'Klar', disabled: it.done || null }, it.done ? '✓' : '');
+          const tick = h('button', { class: 'tick', 'aria-label': 'Klar' }, it.done ? '✓' : '');
           const row = h('div', { class: 'row in-block' + (it.done ? ' done' : ''), style: `--c:${b.color}` }, tick,
             h('div', { class: 'grow' }, h('div', { class: 'task' }, it.task, planAction(it)), h('div', { class: 'meta' }, `${it.minutes} min`,
               t.overdue ? ' · ligger efter' : '')));
           tick.addEventListener('click', async () => {
-            if (it.done || !(await askDone(it))) return;
+            if (it.done) return undoTick(it, row, tick);
+            if (!(await askDone(it))) return;
             try {
               await api(`/api/plan/items/${it.id}/done?deviceId=${enc(S.deviceId)}`, { method: 'POST' });
-              it.done = true; row.classList.add('done'); tick.textContent = '✓'; tick.disabled = true;
+              it.done = true; row.classList.add('done'); tick.textContent = '✓';
               refreshPoints(); toast('Bra jobbat!' + pts(' +3 poäng'));
             } catch (e) { toast(e.message, true); }
           });
@@ -824,17 +825,27 @@ function todayAside() {
 }
 
 /** Fråga innan ett moment i planen bockas av för hand (så man inte råkar trycka). */
-function askDone(item) {
+/** Tryck på en avbockad rad: fråga och ta bort klarmarkeringen. */
+async function undoTick(item, row, tick) {
+  if (!(await askDone(item, true))) return;
+  try {
+    await api(`/api/plan/items/${item.id}/undo?deviceId=${enc(S.deviceId)}`, { method: 'POST' });
+    item.done = false; row.classList.remove('done'); tick.textContent = '';
+    refreshPoints(); toast('Ångrat – inte gjort ännu');
+  } catch (e) { toast(e.message, true); }
+}
+
+function askDone(item, undo) {
   return new Promise(resolve => {
     const sheet = $('#sheet');
     const close = (v) => { sheet.hidden = true; sheet.replaceChildren(); resolve(v); };
     sheet.replaceChildren(h('div', { class: 'panel' },
-      h('h2', {}, 'Klarmarkera?'),
-      h('p', {}, 'Har du gjort det här?'),
+      h('h2', {}, undo ? 'Ta bort klarmarkering?' : 'Klarmarkera?'),
+      h('p', {}, undo ? 'Då räknas det som inte gjort, och poängen för det tas bort.' : 'Har du gjort det här?'),
       h('div', { class: 'box', style: 'padding:12px 14px;font-weight:600' }, item.task, h('div', { class: 'meta' }, `${item.minutes} min`)),
       h('div', { class: 'actions' },
-        h('button', { onclick: () => close(false) }, 'Inte än'),
-        h('button', { class: 'go', onclick: () => close(true) }, '✓ Klar'))));
+        h('button', { onclick: () => close(false) }, undo ? 'Behåll' : 'Inte än'),
+        h('button', { class: 'go', onclick: () => close(true) }, undo ? '↺ Inte gjort' : '✓ Klar'))));
     sheet.hidden = false;
   });
 }
@@ -908,17 +919,18 @@ views.plan = async () => {
   }
 
   function planRow(item, homeworkTitle, overdue) {
-    const tick = h('button', { class: 'tick', 'aria-label': 'Klar', disabled: item.done || null }, item.done ? '✓' : '');
+    const tick = h('button', { class: 'tick', 'aria-label': 'Klar' }, item.done ? '✓' : '');
     const action = planAction(item);   // 🎧 Lyssna på läsmoment, ▶ Starta på övningar (även testprov)
     const row = h('div', { class: 'row' + (item.done ? ' done' : '') }, tick,
       h('div', { class: 'grow' }, h('div', { class: 'task' }, item.task, action),
         h('div', { class: 'meta' }, `${item.minutes} min`, homeworkTitle ? ` · ${homeworkTitle}` : '',
           overdue ? ' · ' : '', overdue ? h('span', { class: 'tag late' }, 'ligger efter') : '')));
     tick.addEventListener('click', async () => {
-      if (item.done || !(await askDone(item))) return;
+      if (item.done) return undoTick(item, row, tick);
+      if (!(await askDone(item))) return;
       try {
         await api(`/api/plan/items/${item.id}/done?deviceId=${enc(S.deviceId)}`, { method: 'POST' });
-        item.done = true; row.classList.add('done'); tick.textContent = '✓'; tick.disabled = true;
+        item.done = true; row.classList.add('done'); tick.textContent = '✓';
         refreshPoints();
         const box = document.getElementById('todayBox');
         const rest = box ? [...box.querySelectorAll('.row')].filter(r => !r.classList.contains('done')).length : 1;
