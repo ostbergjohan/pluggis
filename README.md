@@ -334,8 +334,9 @@ homework – gives points), and see the points.
   student answer them in their own words, graded by Pluggis.
 - **Listen with questions:** the second button, *❓ Listen with questions* (*With questions* on the Tab5), pauses after
   each page – and roughly every 300 words on long pages – for two short multiple-choice questions about what was just
-  heard. Claude makes the questions for up to 12 sections in one go when listening starts. A wrong answer shows the
-  right one; *Skip the questions* always continues. Wrong answers are saved with the homework and come back in
+  heard (1–3 per pause, chosen in the parent view, default 2). Claude makes the questions for up to 12 sections in one
+  go when listening starts. A wrong answer shows the right one; *Skip the questions* continues (the parent can turn
+  skipping off). Wrong answers are saved with the homework and come back in
   "Hard right now", so they are practised until they stick.
 
 ### The student and the coach's tone

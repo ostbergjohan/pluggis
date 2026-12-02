@@ -71,7 +71,8 @@ public class ChatController {
         m.put("language", me.getLanguage());
         m.put("practiceCount", me.getPracticeCount());   // antal frågor som standard (föräldern väljer)
         m.put("examCount", me.getExamCount());
-        m.put("readChoices", me.isReadChoices());   // läs upp svarsalternativen (föräldern väljer)
+        m.put("readChoices", me.isReadChoices());
+        m.put("listenSkip", me.isListenSkip());   // Lyssna med frågor: får eleven hoppa över frågorna   // läs upp svarsalternativen (föräldern väljer)
         // Pluggtid och pluggdagar: Tab5 vaknar strax före påminnelsen när den sover på batteri
         m.put("studyTime", me.studyTimeOrDefault().toString());
         if (planning != null) {

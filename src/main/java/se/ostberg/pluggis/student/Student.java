@@ -79,6 +79,10 @@ public class Student {
     /** Läs upp svarsalternativen (A, B, C, D) i snabbquiz och testprov – av = bara frågan. */
     private Boolean readChoices;
 
+    /** Lyssna med frågor: frågor per paus (1–3, null = 2) och om eleven får hoppa över dem (null = ja). */
+    private Integer listenQuestions;
+    private Boolean listenSkip;
+
     private Instant createdAt = Instant.now();
 
     protected Student() {
@@ -142,6 +146,10 @@ public class Student {
 
     public boolean isReadChoices() { return readChoices == null || readChoices; }
     public void setReadChoices(boolean on) { this.readChoices = on; }
+    public int listenQuestionsOrDefault() { return listenQuestions == null ? 2 : Math.max(1, Math.min(3, listenQuestions)); }
+    public void setListenQuestions(Integer n) { this.listenQuestions = n; }
+    public boolean isListenSkip() { return listenSkip == null || listenSkip; }
+    public void setListenSkip(boolean on) { this.listenSkip = on; }
 
     public int getPracticeCount() { return practiceCount == null ? 10 : practiceCount; }
     public int getExamCount() { return examCount == null ? 10 : examCount; }

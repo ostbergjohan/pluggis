@@ -364,6 +364,8 @@ I18N.add({
   'Senaste': 'Latest', '{0} · {1} st · {2} min': '{0} · {1} · {2} min', '{0} pass och övningar · {1} min': '{0} sessions and exercises · {1} min',
   '{0} · {1} delar': '{0} · {1} parts',
   'Övningar: {0}': 'Exercises: {0}',
+  'Lyssna med frågor': 'Listen with questions', 'Frågor per paus': 'Questions per pause', 'Eleven får hoppa över frågorna': 'The student may skip the questions',
+  'Av: knappen "Hoppa över frågorna" syns inte – frågorna måste besvaras innan uppläsningen fortsätter.': 'Off: the "Skip the questions" button is hidden – the questions must be answered before reading continues.',
   '{0} st ›': '{0} ›', 'Nu': 'Now', 'Statistik': 'Statistics', 'Stäng': 'Close',
   '{0} svåra just nu ›': '{0} hard right now ›', 'Visa frågorna': 'Show the questions',
   'sidnr': 'page no.', '{0} sida saknar sidnummer': '{0} page has no page number', '{0} sidor saknar sidnummer': '{0} pages have no page number',

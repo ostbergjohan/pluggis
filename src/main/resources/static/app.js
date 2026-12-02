@@ -2125,10 +2125,17 @@ function studentPanel() {
 /** Uppläsning för eleven: läs upp svarsalternativen eller bara frågan. Gäller appen och Tab5. */
 function readAloudPanel(s) {
   const box = h('input', { type: 'checkbox', checked: s.readChoices !== false });
+  // Lyssna med frågor: hur många frågor per paus, och om eleven får hoppa över dem
+  const perPause = choiceRow([1, 2, 3], s.listenQuestions || 2, v => `${v}`);
+  const skip = h('input', { type: 'checkbox', checked: s.listenSkip !== false });
   return h('section', { class: 'panel', style: 'margin-top:16px' }, h('h2', {}, 'Uppläsning'),
     h('label', { style: 'display:flex;gap:8px;align-items:center' }, box, 'Läs upp svarsalternativen (A, B, C, D)'),
     h('p', { class: 'item-meta' }, 'I snabbquiz och testprov. Av: bara frågan läses upp – alternativen står på skärmen. Gäller appen och Tab5.'),
-    h('button', { class: 'primary', onclick: (e) => run(() => api('/api/student', { method: 'PUT', body: { readChoices: box.checked } }), e.target, 'Sparat') }, 'Spara'));
+    h('h3', { style: 'margin-top:14px' }, 'Lyssna med frågor'),
+    h('label', {}, 'Frågor per paus'), perPause.el,
+    h('label', { style: 'display:flex;gap:8px;align-items:center;margin-top:8px' }, skip, 'Eleven får hoppa över frågorna'),
+    h('p', { class: 'item-meta' }, 'Av: knappen "Hoppa över frågorna" syns inte – frågorna måste besvaras innan uppläsningen fortsätter.'),
+    h('button', { class: 'primary', onclick: (e) => run(() => api('/api/student', { method: 'PUT', body: { readChoices: box.checked, listenQuestions: perPause.value(), listenSkip: skip.checked } }), e.target, 'Sparat') }, 'Spara'));
 }
 
 function voicePanel() {

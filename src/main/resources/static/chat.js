@@ -2005,6 +2005,7 @@ function listenPlayer(x, material) {
       const answered = await new Promise(resolve => {
         qResolve = resolve;
         const skip = h('button', { class: 'small-btn', onclick: () => resolve(null) }, 'Hoppa över frågorna');
+        if (S.listenSkip === false) skip.hidden = true;
         qBox.replaceChildren(h('div', { class: 'meta' }, `Fråga ${n + 1} av ${list.length} om det du hörde`),
           h('div', { class: 'listen-qtext' }, q.question),
           h('div', { class: 'choices' }, q.choices.map(ch => h('button', { class: 'choice', onclick: (e) => {
@@ -2279,6 +2280,7 @@ async function start() {
     S.version = me.version || null;
     S.practiceCount = me.practiceCount || 10;   // antal frågor som standard (föräldern väljer i admin)
     S.examCount = me.examCount || 10;
+    S.listenSkip = me.listenSkip !== false;     // Lyssna med frågor: får hoppa över (föräldern väljer)
     S.readChoices = me.readChoices !== false;   // läs upp svarsalternativen (A, B, C, D) – föräldern väljer
     I18N.setLang(me.language);   // elevens språk (sv/en), sätts i föräldravyn
     paintPoints();

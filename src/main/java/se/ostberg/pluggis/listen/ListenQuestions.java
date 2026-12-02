@@ -61,6 +61,12 @@ public class ListenQuestions {
 
     /** Frågorna per avsnitt (nyckel → frågor). Avsnitt utan text eller frågor saknas i svaret. */
     public Map<String, List<Question>> generate(String title, List<Chunk> chunks) {
+        return generate(title, chunks, 2);
+    }
+
+    /** Med {@code perChunk} frågor per avsnitt (1–3, föräldern väljer). */
+    public Map<String, List<Question>> generate(String title, List<Chunk> chunks, int perChunk) {
+        int per = Math.max(1, Math.min(3, perChunk));
         List<Chunk> use = chunks.stream()
                 .filter(c -> c.key() != null && c.text() != null && !c.text().isBlank())
                 .limit(MAX_CHUNKS)
@@ -69,7 +75,7 @@ public class ListenQuestions {
             return Map.of();
         }
         StringBuilder ask = new StringBuilder("Läxa: ").append(title == null ? "" : title)
-                .append("\nGör två frågor per avsnitt.\n");
+                .append("\nGör ").append(per).append(per == 1 ? " fråga" : " frågor").append(" per avsnitt.\n");
         for (Chunk c : use) {
             String t = c.text().strip();
             ask.append("\n--- avsnitt ").append(c.key()).append(" ---\n")
@@ -80,13 +86,17 @@ public class ListenQuestions {
         msg.put("role", "user");
         msg.put("content", ask.toString());
         Generated g = JsonExtract.parse(claude.create(req, "listen-questions").text(), mapper, Generated.class);
-        Map<String, List<Question>> out = toQuestions(g, use.stream().map(Chunk::key).toList());
+        Map<String, List<Question>> out = toQuestions(g, use.stream().map(Chunk::key).toList(), per);
         log.info("Lyssna med frågor: {} avsnitt → {} frågor", use.size(), out.values().stream().mapToInt(List::size).sum());
         return out;
     }
 
     /** Rensar Claudes svar: bara kända avsnitt, högst två frågor per avsnitt, rätt svar bland alternativen. */
     static Map<String, List<Question>> toQuestions(Generated g, List<String> keys) {
+        return toQuestions(g, keys, 2);
+    }
+
+    static Map<String, List<Question>> toQuestions(Generated g, List<String> keys, int per) {
         Map<String, List<Question>> out = new LinkedHashMap<>();
         if (g == null || g.questions() == null) {
             return out;
@@ -96,7 +106,7 @@ public class ListenQuestions {
                 continue;
             }
             List<Question> list = out.computeIfAbsent(it.key(), k -> new ArrayList<>());
-            if (list.size() >= 2) {
+            if (list.size() >= per) {
                 continue;
             }
             List<String> choices = new ArrayList<>();

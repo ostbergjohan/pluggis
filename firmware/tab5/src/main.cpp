@@ -126,6 +126,7 @@ static int cardBox = 0;
 static int weekPoints = -1;
 static String studentName;      // elevens namn från /api/chat/me (visas i statusrutan)
 static bool readChoices = true;
+static bool listenSkip = true;   // Lyssna med frågor: får eleven hoppa över frågorna (föräldern väljer)
 // Pluggtid (minuter efter midnatt, -1 = okänd) och pluggdagar (bit 0 = måndag) – från /api/chat/me, sparas i Tab5.
 // På batteri sover Tab5 och vaknar strax före påminnelsen; nära pluggtiden släcks bara skärmen.
 static int studyMin = -1;
@@ -2596,6 +2597,7 @@ static void drawHwDetail() {
                : String("Tryck Spela för att lyssna på allt material."));
   }
   if (qBusy) m.line = "Pluggis gör frågor om det du ska lyssna på ...";
+  m.canSkip = listenSkip;
   if (qMode && qI < (int)qList.size()) {
     auto& q = qList[qI];
     m.qHead = S("Fråga " + String(qI + 1) + " av " + String(qList.size()) + " om det du hörde");
@@ -3445,7 +3447,7 @@ static void onAction(const ui::Action& a) {
       break;
     }
     case ui::Act::HwQSkip:
-      if (qMode) endListenQs();
+      if (qMode && listenSkip) endListenQs();
       break;
     case ui::Act::HwPrev: {
       if (sents.empty()) break;
@@ -3893,6 +3895,7 @@ void loop() {
     if (api("GET", "/api/chat/me", "", &me) == 200) {
       pointsOn = me["pointsEnabled"] | false;
       readChoices = me["readChoices"] | true;
+      listenSkip = me["listenSkip"] | true;
       String st = me["studyTime"] | "";
       if (st.length() >= 4) {
         studyMin = st.substring(0, st.indexOf(':')).toInt() * 60 + st.substring(st.indexOf(':') + 1).toInt();

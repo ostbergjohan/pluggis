@@ -292,6 +292,7 @@ struct HwDetail {
   std::string qHead, question;
   std::vector<std::string> choices;
   std::vector<int> choiceState;   // 0 vanlig, 1 rätt, 2 fel (valt), 4 grå
+  bool canSkip = true;            // föräldern kan stänga av "Hoppa över frågorna"
 };
 void buildHwDetail(const HwDetail& m);
 

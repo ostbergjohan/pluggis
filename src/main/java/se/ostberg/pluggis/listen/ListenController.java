@@ -26,11 +26,14 @@ public class ListenController {
     private final ListenQuestions questions;
     private final HomeworkService homework;
     private final StatsService stats;
+    private final se.ostberg.pluggis.student.StudentService students;
 
-    public ListenController(ListenQuestions questions, HomeworkService homework, StatsService stats) {
+    public ListenController(ListenQuestions questions, HomeworkService homework, StatsService stats,
+                            se.ostberg.pluggis.student.StudentService students) {
         this.questions = questions;
         this.homework = homework;
         this.stats = stats;
+        this.students = students;
     }
 
     public record QuestionsRequest(List<ListenQuestions.Chunk> chunks) {
@@ -49,7 +52,7 @@ public class ListenController {
             return ResponseEntity.ok(Map.of("questions", Map.of()));
         }
         try {
-            return ResponseEntity.ok(Map.of("questions", questions.generate(h.get().getTitle(), body.chunks())));
+            return ResponseEntity.ok(Map.of("questions", questions.generate(h.get().getTitle(), body.chunks(), students.current().listenQuestionsOrDefault())));
         } catch (RuntimeException e) {
             log.warn("Lyssna med frågor: kunde inte göra frågor: {}", e.toString());
             String limit = SubscriptionLimit.userMessage(e);

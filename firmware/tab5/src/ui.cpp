@@ -1709,8 +1709,9 @@ void buildHwDetail(const HwDetail& m) {
     int oh = 2 * 96 + GAP, oy = by - GAP - oh;
     options(c, oy, oh, m.choices, m.choiceState, Act::HwQChoice);
     button(c, PAD, by, 230, BH, "Tillbaka", Kind::Ghost, Act::HwBack, 0, LV_SYMBOL_LEFT);
-    button(c, PAD + 230 + GAP, by, W - 2 * PAD - 230 - GAP, BH, "Hoppa över frågorna", Kind::Secondary, Act::HwQSkip, 0,
-           LV_SYMBOL_NEXT);
+    if (m.canSkip)
+      button(c, PAD + 230 + GAP, by, W - 2 * PAD - 230 - GAP, BH, "Hoppa över frågorna", Kind::Secondary, Act::HwQSkip, 0,
+             LV_SYMBOL_NEXT);
     return;
   }
   int y = 108;

@@ -35,4 +35,14 @@ class ListenQuestionsTest {
         assertThat(ListenQuestions.toQuestions(null, List.of("a1"))).isEmpty();
         assertThat(ListenQuestions.toQuestions(new ListenQuestions.Generated(null), List.of("a1"))).isEmpty();
     }
+
+    @Test
+    void perPauseCanBeOneOrThree() {
+        var items = List.of(new ListenQuestions.Item("a1", "F1", "s1", List.of("x1")),
+                new ListenQuestions.Item("a1", "F2", "s2", List.of("x2")),
+                new ListenQuestions.Item("a1", "F3", "s3", List.of("x3")));
+        var g = new ListenQuestions.Generated(items);
+        assertThat(ListenQuestions.toQuestions(g, List.of("a1"), 1).get("a1")).hasSize(1);
+        assertThat(ListenQuestions.toQuestions(g, List.of("a1"), 3).get("a1")).hasSize(3);
+    }
 }
