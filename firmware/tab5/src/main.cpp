@@ -1399,6 +1399,15 @@ static String exerciseFor(const String& task) {
   if (t.indexOf("rätt ordning") >= 0 || t.indexOf("right order") >= 0) return "order";
   return "";
 }
+/** Uppgifter i boken/häftet (görs på papper) – inte en övning i Pluggis. */
+static bool isBookwork(const String& task) {
+  String t = task;
+  t.toLowerCase();
+  for (const char* w : {"uppgift", "övningsbok", "arbetsbok", "häfte", "skriv ", "räkna ", "exercises in", "workbook"})
+    if (t.indexOf(w) >= 0) return true;
+  return false;
+}
+
 static int listenPos = 0, fetchPos = 0, nowPlaying = -1, sinceSave = 0;
 // Nästa mening hämtas i en egen tråd, så att skärmen svarar på tryck medan den laddas
 static SemaphoreHandle_t fetchLock = nullptr;
@@ -1434,6 +1443,14 @@ struct PlanRow {
   bool done;
   int pageFrom, pageTo;   // "Läs s. 40–45" → 40, 45 (0 = inga sidor i texten)
 };
+
+/** Övningen för en rad i planen: namnet i texten, annars blandade övningar för övnings- och repetitionsmoment. */
+static String planExercise(const PlanRow& r) {
+  String k = exerciseFor(r.task);
+  if (k.length() || !r.hwId) return k;
+  if ((r.type == "PRACTICE" || r.type == "REVIEW") && !isBookwork(r.task)) return "mix";
+  return "";
+}
 
 /** Läsmoment: typen READ, eller en rad som börjar med "Lyssna" (äldre planer kan ha fel typ). */
 static bool isReadRow(const PlanRow& r) {
@@ -2745,7 +2762,7 @@ static void drawPlan() {
     planShown.push_back(i);
     m.totalMinutes += r.minutes;
     if (r.done) m.doneMinutes += r.minutes;
-    int action = !r.hwId ? 0 : isReadRow(r) ? 1 : exerciseFor(r.task).length() ? 2 : 0;
+    int action = !r.hwId ? 0 : isReadRow(r) ? 1 : planExercise(r).length() ? 2 : 0;
     m.items.push_back({S(r.subject), S(r.task), subjectColor(r.subject, r.task), r.minutes, r.done, action});
   }
   int left = m.totalMinutes - m.doneMinutes;
@@ -3676,8 +3693,8 @@ static void onAction(const ui::Action& a) {
       if (a.act == ui::Act::PlanListenQ && isReadRow(r) && r.hwId) { openReading(r, true); break; }
       if (a.act == ui::Act::PlanListenQ) break;
       // Tryck på en övning ("Gör ett snabbquiz"): starta den för läxan
-      if (a.act == ui::Act::PlanRow && r.hwId && !r.done && exerciseFor(r.task).length()) {
-        String kind = exerciseFor(r.task);
+      if (a.act == ui::Act::PlanRow && r.hwId && !r.done && planExercise(r).length()) {
+        String kind = planExercise(r);
         if (kind == "exam") {   // testprovet är ett eget pass
           pendingKind = kind;
           pendingHw = r.hwId;

@@ -704,7 +704,9 @@ function planAction(item) {
       h('button', { class: 'small-btn', style: 'margin-left:8px', onclick: open(true) }, '🎧 Lyssna med frågor'),
       h('button', { class: 'small-btn ghost-btn', style: 'margin-left:6px', onclick: open(false) }, 'Utan frågor'));
   }
-  const kind = exerciseFor(item.task);
+  // Övnings- och repetitionsmoment utan namngiven övning blir blandade övningar (inte uppgifter i boken)
+  const bookwork = /uppgift|övningsbok|arbetsbok|häfte|skriv |räkna |exercises in|workbook/i.test(item.task || '');
+  const kind = exerciseFor(item.task) || ((item.type === 'PRACTICE' || item.type === 'REVIEW') && !bookwork ? 'mix' : null);
   if (!kind) return null;
   // Testprovet är ett eget pass; övriga övningar blir ett övningspass med timer (se Run)
   return h('button', { class: 'small-btn', style: 'margin-left:8px', onclick: (e) => {
