@@ -236,8 +236,6 @@ static void playApplause() {
   M5.Speaker.playWav(applauseWav, applauseLen, 1, 6, false);   // egen kanal: avbryter inte talet
 }
 
-// Efter firandet: till planen (om eleven inte är mitt i något)
-static uint32_t celebrateGoPlanAt = 0;
 #define SFX_OK() playMelody(MEL_OK, 4)
 #define SFX_BAD() playMelody(MEL_BAD, 4)
 #define SFX_DONE() playMelody(MEL_DONE, 6)
@@ -482,8 +480,7 @@ static void onText(const char* json, size_t len) {
     if (asleep) { asleep = false; M5.Display.setBrightness(cfg.bright); }
     markActive();
     ui::celebrate(big ? "Dagens plan klar!" : "Bra jobbat!", std::string(task.c_str()), left, big);
-    playApplause();
-    celebrateGoPlanAt = millis() + (big ? 4500 : 3300);
+    playApplause();   // rutan står kvar tills eleven trycker
   } else if (type == "points") {
     int delta = doc["delta"] | 0;
     if (doc["weekTotal"].is<int>()) weekPoints = doc["weekTotal"].as<int>();
@@ -3652,6 +3649,10 @@ static void onAction(const ui::Action& a) {
       ui::confirm("Klarmarkera?", S(r.task) + "\n" + std::to_string(r.minutes) + " min", "Klar", ui::Act::PlanDoneYes, "Inte än", true);
       break;
     }
+    case ui::Act::CelebrateDone:
+      if (screen == Screen::Game) gameExit();   // provresultatet o.d. är läst – till planen
+      showScreen(Screen::Plan, true);
+      break;
     case ui::Act::PlanUndoYes: {
       long id = pendingDoneId;
       pendingDoneId = 0;
@@ -3937,11 +3938,6 @@ static void checkIdle(bool touched) {
 }
 
 void loop() {
-  // Efter firandet: visa planen, om eleven inte är mitt i ett spel, en uppläsning eller ett samtal
-  if (celebrateGoPlanAt && (int32_t)(millis() - celebrateGoPlanAt) >= 0) {
-    celebrateGoPlanAt = 0;
-    if (screen != Screen::Game && !listening && !recording && !playing.data) showScreen(Screen::Plan, true);
-  }
   M5.update();
   ws.loop();
 

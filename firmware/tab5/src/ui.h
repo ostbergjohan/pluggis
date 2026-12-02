@@ -76,6 +76,7 @@ enum class Act : uint16_t {
   PlanPrev, PlanNext, PlanRow, PlanCheck,
   PlanDoneYes,    // ja i rutan "Klarmarkera?"
   PlanUndoYes,    // ja i rutan "Ta bort klarmarkering?"
+  CelebrateDone,  // "Till planen" i firandet
   PlanTimer,      // a = rad: starta fokustimern för momentet
   // Fokustimern
   FocusTop,       // timern i toppraden: visa den som går, annars välj längd

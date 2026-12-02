@@ -797,18 +797,21 @@ static void burst(lv_obj_t* layer, int cx, int cy, uint32_t color, uint32_t dela
     lv_anim_start(&an);
   }
 }
-static void cheerEnd(lv_timer_t* t) {
-  if (cheerLayer) lv_obj_delete(cheerLayer);
+static void cheerClose(lv_event_t*) {
+  if (cheerLayer) lv_obj_delete_async(cheerLayer);
   cheerLayer = nullptr;
-  lv_timer_delete(t);
 }
 void celebrate(const std::string& title, const std::string& task, const std::string& left, bool big) {
   if (cheerLayer) lv_obj_delete(cheerLayer);
   cheerLayer = lv_obj_create(lv_layer_top());
   lv_obj_remove_style_all(cheerLayer);
   lv_obj_set_size(cheerLayer, W, H);
-  lv_obj_remove_flag(cheerLayer, LV_OBJ_FLAG_CLICKABLE);
+  // Står kvar tills eleven trycker: tryck var som helst stänger, "Till planen" visar vad som är nästa
+  lv_obj_add_flag(cheerLayer, LV_OBJ_FLAG_CLICKABLE);
   lv_obj_remove_flag(cheerLayer, LV_OBJ_FLAG_SCROLLABLE);
+  lv_obj_set_style_bg_color(cheerLayer, lv_color_black(), 0);
+  lv_obj_set_style_bg_opa(cheerLayer, LV_OPA_40, 0);
+  lv_obj_add_event_cb(cheerLayer, cheerClose, LV_EVENT_CLICKED, nullptr);
   const uint32_t colors[] = {0xFEC434, 0xFF6B6B, 0x4DD4AC, 0x6F8FE0, 0xFF9FF3};
   int n = big ? 8 : 4;
   for (int i = 0; i < n; i++)
@@ -828,8 +831,13 @@ void celebrate(const std::string& title, const std::string& task, const std::str
     lv_obj_set_style_text_align(t, LV_TEXT_ALIGN_CENTER, 0);
   }
   label(card, left, F_L, YELLOW);
+  lv_obj_t* go = button(card, 0, 0, 420, 92, "Till planen", Kind::Good, Act::CelebrateDone, 0, LV_SYMBOL_RIGHT);
+  lv_obj_add_event_cb(go, cheerClose, LV_EVENT_CLICKED, nullptr);
+  lv_obj_t* hint = label(card, "Tryck var som helst för att stänga", F_S, INK);
+  lv_obj_set_style_text_opa(hint, LV_OPA_70, 0);
+  lv_obj_add_flag(card, LV_OBJ_FLAG_CLICKABLE);   // tryck på kortet stänger också
+  lv_obj_add_event_cb(card, cheerClose, LV_EVENT_CLICKED, nullptr);
   lv_obj_align(card, LV_ALIGN_CENTER, 0, 60);
-  lv_timer_create(cheerEnd, big ? 4200 : 3000, nullptr);
 }
 
 static lv_obj_t* waitBox = nullptr;

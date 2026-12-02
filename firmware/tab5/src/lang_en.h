@@ -79,7 +79,7 @@ static const EnText EN_EXACT[] = {
   {"Avsluta passet?", "End the session?"}, {"Avsluta pausen?", "End the break?"}, {"Fortsätt", "Continue"}, {"Pausen", "The break"}, {"Pluggpasset", "The study session"},
   {"IP-adressen till datorn där Pluggis körs (hostname -I på servern), t.ex. 192.168.1.20. Annan port än 8080: 192.168.1.20:9090. Via internet (Tailscale Funnel): https://datorn.tailnet.ts.net",
    "The IP address of the computer running Pluggis (hostname -I on the server), e.g. 192.168.1.20. Another port than 8080: 192.168.1.20:9090. Over the internet (Tailscale Funnel): https://computer.tailnet.ts.net"},
-  {"Klarmarkera?", "Mark as done?"}, {"Inte än", "Not yet"}, {"Ta bort klarmarkering?", "Remove the done mark?"}, {"Inte gjort", "Not done"}, {"Behåll", "Keep"},
+  {"Klarmarkera?", "Mark as done?"}, {"Till planen", "To the plan"}, {"Tryck var som helst för att stänga", "Tap anywhere to close"}, {"Inte än", "Not yet"}, {"Ta bort klarmarkering?", "Remove the done mark?"}, {"Inte gjort", "Not done"}, {"Behåll", "Keep"},
   {"Räknas som inte gjort, poängen tas bort.", "Counts as not done, its points are removed."},
   {"Pluggis gör frågor", "Pluggis is making questions"}, {"om det du ska lyssna på", "about what you will hear"},
   {"Med frågor", "With questions"}, {"Lyssna med frågor", "Listen with questions"}, {"Utan frågor", "Without questions"}, {"Hoppa över frågorna", "Skip the questions"},
