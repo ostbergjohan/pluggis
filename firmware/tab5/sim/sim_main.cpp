@@ -422,6 +422,13 @@ int main() {
   en.hint = "Samma kod som eleven loggar in med i Pluggis-appen (föräldravyn: Inställningar > Elever). Koden bestämmer vilken elev skärmen visar.";
   ui::buildEntry(en);
   save("24-elevkod");
+  ui::Entry sv;
+  sv.title = "Serverns adress";
+  sv.value = "192.168.1.20";
+  sv.placeholder = "192.168.1.20";
+  sv.saved = {"http://192.168.1.20:8080", "https://debian.tail1234.ts.net"};
+  ui::buildEntry(sv);
+  save("28-servrar");
   top.tab = 1;
   ui::setTop(top);
   ui::toast("+5 p");

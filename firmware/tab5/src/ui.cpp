@@ -1283,6 +1283,22 @@ void buildEntry(const Entry& m) {
   lv_keyboard_set_textarea(kb, wifiPass);
   lv_obj_add_state(wifiPass, LV_STATE_FOCUSED);
   button(c, W - PAD - 200, 104, 200, 76, "Spara", Kind::Primary, Act::EntryOk, 0, LV_SYMBOL_OK, 18);
+  if (!m.saved.empty()) {
+    // Sparade servrar: den som används (✓) och den andra – tryck för att byta
+    lv_obj_t* sl = label(c, "Sparade:", F_S, MUTED);
+    lv_obj_set_pos(sl, PAD + 4, 214);
+    int bx = PAD + 140, bw = (W - PAD - bx - GAP * ((int)m.saved.size() - 1)) / (int)m.saved.size();
+    for (size_t i = 0; i < m.saved.size(); i++) {
+      lv_obj_t* b = button(c, bx + (int)i * (bw + GAP), 196, bw, 66, m.saved[i], i == 0 ? Kind::Good : Kind::Secondary,
+                           Act::EntrySaved, (int)i, i == 0 ? LV_SYMBOL_OK : LV_SYMBOL_REFRESH, 18);
+      lv_obj_t* bl = lv_obj_get_child(b, -1);
+      if (bl && lv_obj_check_type(bl, &lv_label_class)) {   // långa adresser: kapa med …
+        lv_label_set_long_mode(bl, LV_LABEL_LONG_DOT);
+        lv_obj_set_width(bl, bw - 80);
+      }
+    }
+    return;   // ingen plats för hjälptexten under knapparna – de förklarar sig själva
+  }
   lv_obj_t* h = label(c, m.hint, F_S, MUTED);
   lv_label_set_long_mode(h, LV_LABEL_LONG_WRAP);
   lv_obj_set_width(h, W - 2 * PAD);

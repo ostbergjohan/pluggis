@@ -2859,6 +2859,17 @@ static void markActive();
 enum class EntryField { Code, Server };
 static EntryField entryField = EntryField::Code;
 
+/** Den andra sparade servern (t.ex. hemma-IP och Funnel-adressen), så att det går att byta med ett tryck. */
+struct OtherServer { String host; int port = 0; bool tls = false; };
+static OtherServer otherServer() {
+  OtherServer o;
+  o.host = prefs.getString("host2", "");
+  o.port = prefs.getInt("port2", 0);
+  o.tls = prefs.getBool("tls2", false);
+  if (!o.port) o.host = "";
+  return o;
+}
+
 static void drawSettings() {
   ui::Settings m;
   bool wifi = WiFi.status() == WL_CONNECTED;
@@ -2892,6 +2903,11 @@ static void drawEntry() {
              "Koden bestämmer vilken elev skärmen visar.";
   } else {
     m.title = "Serverns adress";
+    OtherServer other = otherServer();
+    if (other.host.length()) {   // två sparade: visa båda, tryck för att byta
+      m.saved.push_back(S(baseUrl()));
+      m.saved.push_back(S(baseUrl(other.host, other.port, other.tls)));
+    }
     m.value = cfg.tls ? S(baseUrl()) : S(cfg.host + (cfg.port != 8080 ? ":" + String(cfg.port) : String()));
     m.placeholder = "192.168.1.20";
     m.hint = "IP-adressen till datorn där Pluggis körs (hostname -I på servern), t.ex. 192.168.1.20. "
@@ -2925,6 +2941,39 @@ static void applyServer() {
   studentName = "";
   connectServer();
   dirtyTop = true;
+}
+
+/** Byter till en server (redan provad): den förra sparas som den andra. */
+static void useServer(const String& host, int port, bool tls) {
+  if (host != cfg.host || port != cfg.port || tls != cfg.tls) {
+    prefs.putString("host2", cfg.host);
+    prefs.putInt("port2", cfg.port);
+    prefs.putBool("tls2", cfg.tls);
+  }
+  prefs.putString("host", host);
+  prefs.putInt("port", port);
+  prefs.putBool("tls", tls);
+  cfg.host = host;
+  cfg.port = port;
+  cfg.tls = tls;
+  applyServer();
+}
+
+/** Tryck på en sparad server i listan: 0 = den som används, 1 = den andra. */
+static void entrySaved(int i) {
+  if (i == 0) { showScreen(Screen::Settings); return; }
+  OtherServer o = otherServer();
+  if (!o.host.length()) return;
+  ui::entryStatus("Provar " + std::string(o.host.c_str()) + " ...", ui::Tone::Muted, true);
+  lv_refr_now(lvDisp);
+  String name;
+  if (!tryServer(o.host, o.port, o.tls, cfg.auth, name)) {
+    ui::entryStatus(S("Får ingen kontakt: " + lastError), ui::Tone::Bad, false);
+    return;
+  }
+  useServer(o.host, o.port, o.tls);
+  ui::toast("Bytte till " + std::string(baseUrl().c_str()));
+  showScreen(Screen::OvaList, true);
 }
 
 static void entryOk() {
@@ -2968,13 +3017,7 @@ static void entryOk() {
       ui::entryStatus(S("Får ingen kontakt: " + lastError), ui::Tone::Bad, false);
       return;
     }
-    prefs.putString("host", host);
-    prefs.putInt("port", port);
-    prefs.putBool("tls", tls);
-    cfg.host = host;
-    cfg.port = port;
-    cfg.tls = tls;
-    applyServer();
+    useServer(host, port, tls);
     ui::toast("Servern sparad");
   }
   showScreen(Screen::OvaList, true);   // hämta läxorna med den nya inställningen
@@ -3304,6 +3347,7 @@ static void onAction(const ui::Action& a) {
     case ui::Act::SetServer: entryField = EntryField::Server; showScreen(Screen::Entry); break;
     case ui::Act::SetCode: entryField = EntryField::Code; showScreen(Screen::Entry); break;
     case ui::Act::EntryOk: entryOk(); break;
+    case ui::Act::EntrySaved: entrySaved(a.a); break;
     case ui::Act::EntryBack: showScreen(Screen::Settings); break;
     case ui::Act::SetFwCheck: firmwareCheck(); break;
     case ui::Act::SetFwUpdate: firmwareUpdate(); break;

@@ -55,6 +55,7 @@ enum class Act : uint16_t {
   SetPowerOff,
   SetBack,
   EntryOk, EntryBack,   // textrutan (elevkod, serveradress)
+  EntrySaved,     // a = sparad server att byta till (0 = den som används)
   TalkPress,      // håll in och prata/svara (släppet läses direkt från pekskärmen)
   // Öva
   OvaSelect,      // a = rad i läxlistan
@@ -201,6 +202,7 @@ void firmwareProgress(int percent, const std::string& text);
 struct Entry {
   std::string title, hint, value, placeholder;
   bool code = false;         // elevkod: 5 tecken, stora bokstäver och siffror
+  std::vector<std::string> saved;   // sparade servrar (första = den som används), tryck för att byta
 };
 void buildEntry(const Entry& m);
 std::string entryText();
