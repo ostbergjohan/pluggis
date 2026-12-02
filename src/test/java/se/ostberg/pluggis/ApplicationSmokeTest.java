@@ -924,10 +924,10 @@ class ApplicationSmokeTest {
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         assertThat(json(reset).path("week").path("weekPoints").asLong()).isZero();
 
-        // Elevkoden når inte ångra/nollställ
+        // Elevkoden får ångra sina egna moment (inte en annan elevs) men inte nollställa
         String kid = json(mvc.perform(post("/api/students").cookie(parent()).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"name\":\"Testis\"}")).andReturn().getResponse().getContentAsString()).path("code").asText();
-        mvc.perform(post("/api/plan/items/" + item.getId() + "/undo").header(TOKEN, kid)).andExpect(status().isForbidden());
+        mvc.perform(post("/api/plan/items/" + item.getId() + "/undo").header(TOKEN, kid)).andExpect(status().isNotFound());
         mvc.perform(post("/api/devices/" + dev + "/rewards/reset").header(TOKEN, kid)).andExpect(status().isForbidden());
     }
 
