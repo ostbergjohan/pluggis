@@ -426,7 +426,7 @@ int main() {
   sv.title = "Serverns adress";
   sv.value = "192.168.1.20";
   sv.placeholder = "192.168.1.20";
-  sv.saved = {"http://192.168.1.20:8080", "https://debian.tail1234.ts.net"};
+  sv.saved = {"http://192.168.100.200:8080", "https://pluggis-server.tail9a8b7c.ts.net"};
   ui::buildEntry(sv);
   save("28-servrar");
   top.tab = 1;

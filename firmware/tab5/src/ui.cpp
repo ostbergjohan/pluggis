@@ -1292,9 +1292,11 @@ void buildEntry(const Entry& m) {
       lv_obj_t* b = button(c, bx + (int)i * (bw + GAP), 196, bw, 66, m.saved[i], i == 0 ? Kind::Good : Kind::Secondary,
                            Act::EntrySaved, (int)i, i == 0 ? LV_SYMBOL_OK : LV_SYMBOL_REFRESH, 18);
       lv_obj_t* bl = lv_obj_get_child(b, -1);
-      if (bl && lv_obj_check_type(bl, &lv_label_class)) {   // långa adresser: kapa med …
+      if (bl && lv_obj_check_type(bl, &lv_label_class)) {   // långa adresser: en rad, kapa med …
+        lv_obj_set_style_text_font(bl, F_M, 0);
         lv_label_set_long_mode(bl, LV_LABEL_LONG_DOT);
-        lv_obj_set_width(bl, bw - 80);
+        lv_obj_set_size(bl, bw - 36, lv_font_get_line_height(F_M));
+        lv_obj_center(bl);
       }
     }
     return;   // ingen plats för hjälptexten under knapparna – de förklarar sig själva
