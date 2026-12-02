@@ -26,11 +26,11 @@ class PlanStartTest {
 
     @Test
     void neededMinutesAndDays() {
-        // vanligt prov, 60 min läsning: 60 + 30 + 20 = 110 min → 5 dagar + buffert
-        assertThat(PlanStart.neededMinutes(60, 50)).isEqualTo(110);
+        // vanligt prov, 60 min läsning: 60 + 30 + 5 (testprov) = 95 min
+        assertThat(PlanStart.neededMinutes(60, 50)).isEqualTo(95);
         assertThat(PlanStart.neededDays(110)).isEqualTo(6);
-        // stort prov, 130 min läsning, vikt 90: (130 + 65 + 40) × 1,4 = 329
-        assertThat(PlanStart.neededMinutes(130, 90)).isEqualTo(329);
+        // stort prov, 130 min läsning, vikt 90: (130 + 65 + 10) × 1,4 = 287
+        assertThat(PlanStart.neededMinutes(130, 90)).isEqualTo(287);
         // inget material än: standardlästid
         assertThat(PlanStart.neededMinutes(0, 50)).isEqualTo(PlanStart.neededMinutes(60, 50));
     }
