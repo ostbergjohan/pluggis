@@ -46,11 +46,27 @@ public class PlanningService {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    record GeneratedPlan(List<GeneratedItem> items, String note) {
+    record GeneratedPlan(List<GeneratedItem> items, String note, List<String> cheers, List<String> dayCheers) {
+        GeneratedPlan(List<GeneratedItem> items, String note) {
+            this(items, note, null, null);
+        }
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    record GeneratedItem(String date, String task, Integer minutes, String type) {
+    record GeneratedItem(String date, String task, Integer minutes, String type, String cheer) {
+        GeneratedItem(String date, String task, Integer minutes, String type) {
+            this(date, task, minutes, type, null);
+        }
+    }
+
+    /** Peppens ton till Claude (elevens inställning). */
+    static String cheerToneText(String tone) {
+        return switch (tone) {
+            case "CALM" -> "LUGN – varm och konkret, inga utrop eller svordomar";
+            case "PEPPY" -> "PEPPIG – energisk, utrop och emoji går bra, inga svordomar";
+            default -> "RÅ – som en kompis i samma ålder: kaxig, rolig och får svära lite (t.ex. \"fan vad grym du är\", "
+                    + "\"jävligt snyggt\"), men aldrig nedsättande eller grovt";
+        };
     }
 
     private final PlanItemRepository repo;
@@ -446,8 +462,9 @@ public class PlanningService {
         List<PlanDays.Draft> drafts;
         String note = null;
         String source = "Claude";
+        GeneratedPlan generated = null;
         try {
-            GeneratedPlan generated = askClaude(h, days, done);
+            generated = askClaude(h, days, done);
             drafts = validate(generated, days);
             note = generated.note();
             if (drafts.isEmpty()) {
@@ -503,8 +520,21 @@ public class PlanningService {
         if (h.isManualPlan()) {
             homework.setManualPlan(homeworkId, false); // ny plan = Pluggis tar över igen
         }
+        // Pepp: varje moments egen rad (hittas på texten), och läxans förråd för allt annat
+        java.util.Map<String, String> cheerByTask = new HashMap<>();
+        if (generated != null && generated.items() != null) {
+            generated.items().stream().filter(g -> g.task() != null && g.cheer() != null && !g.cheer().isBlank())
+                    .forEach(g -> cheerByTask.putIfAbsent(g.task().trim(), g.cheer().trim()));
+            if (generated.cheers() != null || generated.dayCheers() != null) {
+                homework.setCheers(homeworkId, generated.cheers(), generated.dayCheers());
+            }
+        }
         List<PlanItem> saved = repo.saveAll(drafts.stream()
-                .map(d -> new PlanItem(homeworkId, d.date(), d.task(), d.minutes(), d.type()))
+                .map(d -> {
+                    PlanItem p = new PlanItem(homeworkId, d.date(), d.task(), d.minutes(), d.type());
+                    p.setCheer(cheerByTask.get(d.task().trim()));
+                    return p;
+                })
                 .toList());
         fillDays();
         changed();
@@ -571,7 +601,34 @@ public class PlanningService {
     }
 
     /** Ett moment i planen är avbockat (dayDone: allt till och med idag är klart). */
-    public record PlanItemCompleted(String deviceId, String task, boolean dayDone, int leftItems, int leftMinutes) {
+    public record PlanItemCompleted(String deviceId, String task, boolean dayDone, int leftItems, int leftMinutes,
+                                    String cheer) {
+    }
+
+    /** Senaste peppen per läxa, så att samma rad inte kommer två gånger i rad. */
+    private final java.util.Map<Long, String> lastCheer = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * Peppen när ett moment är klart: hela dagen klar → läxans dagspepp; annars momentets egen rad från planen,
+     * eller en rad ur läxans förråd (utfyllnad och egna moment). Null = appen och Tab5 skriver "Bra jobbat!".
+     */
+    String cheerFor(PlanItem item, boolean dayDone) {
+        Homework h = item.getHomeworkId() == null ? null : homework.get(item.getHomeworkId()).orElse(null);
+        if (dayDone && h != null && !h.getDayCheers().isEmpty()) {
+            return pick(h.getId(), h.getDayCheers());
+        }
+        if (!dayDone && item.getCheer() != null) {
+            return item.getCheer();
+        }
+        return h == null || h.getCheers().isEmpty() ? null : pick(h.getId(), h.getCheers());
+    }
+
+    private String pick(long homeworkId, List<String> lines) {
+        String last = lastCheer.get(homeworkId);
+        List<String> options = lines.size() > 1 ? lines.stream().filter(l -> !l.equals(last)).toList() : lines;
+        String chosen = options.get(java.util.concurrent.ThreadLocalRandom.current().nextInt(options.size()));
+        lastCheer.put(homeworkId, chosen);
+        return chosen;
     }
 
     /** Ångra ett avbockat moment (föräldern). Poängen för momentet tas bort. */
@@ -603,7 +660,7 @@ public class PlanningService {
                     }
                     // Fyrverkeri och applåder i appen och på Tab5
                     events.publishEvent(new PlanItemCompleted(deviceId, item.getTask(), dayDone, left.size(),
-                            left.stream().mapToInt(PlanItem::getMinutes).sum()));
+                            left.stream().mapToInt(PlanItem::getMinutes).sum(), cheerFor(item, dayDone)));
                 }
                 changed();
             }
@@ -866,6 +923,7 @@ public class PlanningService {
             ask.append('\n');
         }
 
+        ask.append("Pepp-ton: ").append(cheerToneText(st.cheerToneOrDefault())).append('\n');
         ObjectNode req = claude.newRequest(props.anthropic().planning(), prompts.studyPlan());
         ObjectNode msg = req.putArray("messages").addObject();
         msg.put("role", "user");

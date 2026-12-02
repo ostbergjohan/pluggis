@@ -435,7 +435,8 @@ int main() {
   run(500);
   save("17-notis");
   run(3000);
-  ui::celebrate("Bra jobbat!", "Lyssna med frågor: s. 46–52 om cellandning", "Kvar idag: 2 moment, 35 min", false);
+  ui::celebrate("Bra jobbat!", "Lyssna med frågor: s. 46–52 om cellandning", "Kvar idag: 2 moment, 35 min", false,
+                "Fan vad grym du är – cellandningen sitter nu!");
   run(300);
   save("25-fira");
   run(4000);

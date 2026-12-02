@@ -46,6 +46,14 @@ public class HomeworkService {
     }
 
     @Transactional
+    public void setCheers(long id, java.util.Collection<String> all, java.util.Collection<String> day) {
+        repo.findById(id).ifPresent(h -> {
+            h.setCheers(all, day);
+            repo.save(h);
+        });
+    }
+
+    @Transactional
     public int archivePast() {
         int n = 0;
         for (Homework h : repo.findByStatusOrderByDueDateAscCreatedAtAsc(Homework.Status.OPEN)) {

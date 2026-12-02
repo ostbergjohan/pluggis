@@ -801,7 +801,7 @@ static void cheerClose(lv_event_t*) {
   if (cheerLayer) lv_obj_delete_async(cheerLayer);
   cheerLayer = nullptr;
 }
-void celebrate(const std::string& title, const std::string& task, const std::string& left, bool big) {
+void celebrate(const std::string& title, const std::string& task, const std::string& left, bool big, const std::string& cheer) {
   if (cheerLayer) lv_obj_delete(cheerLayer);
   cheerLayer = lv_obj_create(lv_layer_top());
   lv_obj_remove_style_all(cheerLayer);
@@ -824,6 +824,15 @@ void celebrate(const std::string& title, const std::string& task, const std::str
   lv_obj_set_style_pad_row(card, 10, 0);
   shadow(card, 40, 12);
   label(card, title, F_XL, INK);
+  if (!cheer.empty()) {   // peppen: som den står (redan på elevens språk), upp till två rader
+    lv_obj_t* cl = lv_label_create(card);
+    lv_label_set_text(cl, cheer.c_str());
+    lv_obj_set_style_text_font(cl, F_L, 0);
+    lv_obj_set_style_text_color(cl, C(INK), 0);
+    lv_obj_set_style_text_align(cl, LV_TEXT_ALIGN_CENTER, 0);
+    lv_label_set_long_mode(cl, LV_LABEL_LONG_WRAP);
+    lv_obj_set_width(cl, 700);
+  }
   if (!task.empty()) {
     lv_obj_t* t = label(card, std::string(LV_SYMBOL_OK) + "  " + task, F_M, INK);
     lv_label_set_long_mode(t, LV_LABEL_LONG_DOT);

@@ -43,6 +43,12 @@ public class Homework {
     @jakarta.persistence.Column(length = 2000)
     private String topics;
 
+    /** Pepprader för läxan (en per rad) och för när hela dagen är klar – skrivs av Claude med planen. */
+    @jakarta.persistence.Column(length = 3000)
+    private String cheers;
+    @jakarta.persistence.Column(length = 1500)
+    private String dayCheers;
+
     private Long listenMaterialId;
     private Integer listenSentence;
     /** Material som lyssnats klart, kommaseparerade id:n. */
@@ -240,6 +246,31 @@ public class Homework {
 
     public List<String> getTopics() {
         return topics == null ? List.of() : Arrays.stream(topics.split("\n")).map(String::trim).filter(s -> !s.isBlank()).toList();
+    }
+
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    public java.util.List<String> getCheers() { return lines(cheers); }
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    public java.util.List<String> getDayCheers() { return lines(dayCheers); }
+    public void setCheers(java.util.Collection<String> all, java.util.Collection<String> day) {
+        this.cheers = join(all, 3000);
+        this.dayCheers = join(day, 1500);
+    }
+    private static java.util.List<String> lines(String s) {
+        return s == null || s.isBlank() ? java.util.List.of() : java.util.Arrays.stream(s.split("\n")).map(String::trim).filter(x -> !x.isEmpty()).toList();
+    }
+    private static String join(java.util.Collection<String> list, int max) {
+        if (list == null) return null;
+        StringBuilder b = new StringBuilder();
+        for (String x : list) {
+            if (x == null || x.isBlank()) continue;
+            String t = x.replace('\n', ' ').trim();
+            if (t.length() > 200) t = t.substring(0, 200);
+            if (b.length() + t.length() + 1 > max) break;
+            if (b.length() > 0) b.append('\n');
+            b.append(t);
+        }
+        return b.length() == 0 ? null : b.toString();
     }
 
     public void setTopics(java.util.Collection<String> list) {

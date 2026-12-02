@@ -84,7 +84,7 @@ public class DeviceEventRelay {
 
     @EventListener
     public void onPlanItemCompleted(se.ostberg.pluggis.planning.PlanningService.PlanItemCompleted e) {
-        registry.send(e.deviceId(), new DeviceMessages.Celebrate(e.task(), e.dayDone(), e.leftItems(), e.leftMinutes()));
+        registry.send(e.deviceId(), new DeviceMessages.Celebrate(e.task(), e.dayDone(), e.leftItems(), e.leftMinutes(), e.cheer()));
     }
 
     @EventListener

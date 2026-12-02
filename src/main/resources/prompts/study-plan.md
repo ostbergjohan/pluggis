@@ -9,12 +9,23 @@ Svara ENDAST med ett JSON-objekt:
 
 {
   "items": [
-    {"date": "YYYY-MM-DD", "task": "Lyssna med frågor: s. 40–48 i Utkik", "minutes": 15, "type": "READ"}
+    {"date": "YYYY-MM-DD", "task": "Lyssna med frågor: s. 40–48 i Utkik", "minutes": 15, "type": "READ",
+     "cheer": "Fan vad grym du är – fotosyntesen sitter nu!"}
   ],
+  "cheers": ["10–15 pepprader för den här uppgiften"],
+  "dayCheers": ["3–5 pepprader för när ALLT för dagen är klart"],
   "note": "Kort kommentar, t.ex. om tiden är för knapp, annars null"
 }
 
 type är en av: READ, PRACTICE, WRITE, FLASHCARDS, REVIEW, OTHER.
+
+PEPP (visas med fyrverkeri och läses upp när eleven bockar av):
+- "cheer" på varje moment: en rad till eleven när just det momentet är klart, kopplad till vad det handlade om
+  (sidorna, begreppen, provet). "cheers": 10–15 rader för uppgiften i stort (används för andra moment).
+  "dayCheers": 3–5 rader för när hela dagens plugg är klart.
+- Följ Pepp-tonen du får. Högst ca 70 tecken per rad. Blanda konkret ("Nu har du hela kapitel 3") med
+  rent beröm, ungefär hälften av varje. Ingen rad får upprepa en annan. Små moment får inte överdrivas.
+- Skriv på samma språk som momenten.
 
 Regler:
 - Använd bara de datum du fått. Fördela jämnt – lägg inte allt först eller sist.

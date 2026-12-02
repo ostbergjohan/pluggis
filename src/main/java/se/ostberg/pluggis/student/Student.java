@@ -82,6 +82,9 @@ public class Student {
     /** Lyssna med frågor: frågor per paus (1–3, null = 2) och om eleven får hoppa över dem (null = ja). */
     private Integer listenQuestions;
     private Boolean listenSkip;
+    /** Peppen när något i planen är klart: CALM, PEPPY eller RAW (får svära lite). null = RAW. */
+    @jakarta.persistence.Column(length = 10)
+    private String cheerTone;
 
     private Instant createdAt = Instant.now();
 
@@ -150,6 +153,9 @@ public class Student {
     public void setListenQuestions(Integer n) { this.listenQuestions = n; }
     public boolean isListenSkip() { return listenSkip == null || listenSkip; }
     public void setListenSkip(boolean on) { this.listenSkip = on; }
+    public static final java.util.List<String> CHEER_TONES = java.util.List.of("CALM", "PEPPY", "RAW");
+    public String cheerToneOrDefault() { return cheerTone != null && CHEER_TONES.contains(cheerTone) ? cheerTone : "RAW"; }
+    public void setCheerTone(String t) { this.cheerTone = t != null && CHEER_TONES.contains(t) ? t : null; }
 
     public int getPracticeCount() { return practiceCount == null ? 10 : practiceCount; }
     public int getExamCount() { return examCount == null ? 10 : examCount; }

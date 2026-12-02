@@ -421,6 +421,7 @@ main { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; display: fl
 .cheer.big { padding: 26px 34px; }
 .cheer-title { font-size: 26px; font-weight: 800; }
 .cheer.big .cheer-title { font-size: 32px; }
+.cheer-line { margin-top: 8px; font-size: 20px; font-weight: 700; line-height: 1.3; max-width: 420px; }
 .cheer-task { margin-top: 6px; opacity: .85; }
 .cheer-left { margin-top: 10px; font-weight: 600; color: #fec434; }
 @keyframes cheer-pop { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }

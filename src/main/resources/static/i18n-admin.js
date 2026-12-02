@@ -46,6 +46,10 @@ I18N.add({
   'Bra jobbat! +3 poäng': 'Well done! +3 points',
   'Ångra att "{0}" är gjort? Poängen för det tas bort.': 'Undo that "{0}" is done? The points for it are removed.',
   'Klarmarkera "{0}"?': 'Mark "{0}" as done?',
+  'Lugn': 'Calm', 'Peppig': 'Upbeat', 'Rå': 'Raw', 'Pepp när något i planen är klart': 'Cheer when something in the plan is done',
+  'Lugn: varm och konkret. Peppig: energisk med utrop. Rå: som en kompis – kaxig och får svära lite.': 'Calm: warm and concrete. Upbeat: energetic with exclamations. Raw: like a friend – cocky and allowed to swear a little.',
+  'Claude skriver peppen när planen görs, kopplad till det som pluggas. Den visas med fyrverkeriet i appen{0}. En ny ton gäller från nästa planering (Planera om allt för att byta direkt).': 'Claude writes the cheers when the plan is made, tied to what is being studied. They are shown with the fireworks in the app{0}. A new tone applies from the next planning (Replan all to switch right away).',
+  ' och läses upp på Tab5': ' and read aloud on the Tab5',
   'Ångrat – momentet är inte gjort': "Undone – the task isn't done",
 
   // läxor och prov

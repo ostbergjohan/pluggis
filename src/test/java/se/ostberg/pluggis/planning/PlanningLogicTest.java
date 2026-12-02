@@ -71,4 +71,24 @@ class PlanningLogicTest {
         assertThat(drafts.get(1).minutes()).isEqualTo(30);
         assertThat(drafts.get(1).type()).isEqualTo(PlanItem.Type.OTHER);
     }
+
+    @Test
+    void cheersFromClaudeAreReadAndStoredPerLine() {
+        String text = """
+                Här är planen:
+                {"items":[{"date":"2026-11-22","task":"Lyssna med frågor: s. 40–45","minutes":15,"type":"READ",
+                  "cheer":"Fan vad grym du är – s. 40–45 sitter!"}],
+                 "cheers":["Snyggt jobbat!","Du äger det här"],"dayCheers":["Dagen klar – jävligt bra!"],"note":null}
+                """;
+        var plan = se.ostberg.pluggis.support.JsonExtract.parse(text, new com.fasterxml.jackson.databind.ObjectMapper(),
+                PlanningService.GeneratedPlan.class);
+        assertThat(plan.items().get(0).cheer()).startsWith("Fan vad grym");
+        assertThat(plan.cheers()).containsExactly("Snyggt jobbat!", "Du äger det här");
+
+        Homework h = new Homework("Biologi", "Cellen", null, LocalDate.of(2026, 11, 27), List.of(), Homework.Source.MANUAL);
+        h.setCheers(plan.cheers(), plan.dayCheers());
+        assertThat(h.getCheers()).containsExactly("Snyggt jobbat!", "Du äger det här");
+        assertThat(h.getDayCheers()).containsExactly("Dagen klar – jävligt bra!");
+        assertThat(PlanningService.cheerToneText("RAW")).contains("svära");
+    }
 }

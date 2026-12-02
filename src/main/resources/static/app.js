@@ -1987,7 +1987,7 @@ function choiceRow(options, value, label = v => String(v)) {
   let cur = value;
   const opts = options.includes(value) || value == null ? options : [...options, value].sort((a, b) => a - b);
   const btns = opts.map(v => h('button', { type: 'button', class: 'choice' + (v === cur ? ' on' : ''), onclick: () => {
-    cur = v; btns.forEach((b, i) => b.classList.toggle('on', opts[i] === cur)); el.dispatchEvent(new Event('change'));
+    cur = v; btns.forEach((b, i) => b.classList.toggle('on', opts[i] === cur)); el.dispatchEvent(new Event('change', { bubbles: true }));
   } }, label(v)));
   const el = h('div', { class: 'choices' }, btns);
   return { el, value: () => cur };
@@ -2102,6 +2102,8 @@ function studentPanel() {
     const usePoints = h('input', { type: 'checkbox', checked: s.pointsEnabled !== false });
     const language = h('select', {}, h('option', { value: 'sv' }, 'Svenska'), h('option', { value: 'en' }, 'English'));
     language.value = s.language === 'en' ? 'en' : 'sv';
+    const CHEER = { CALM: 'Lugn', PEPPY: 'Peppig', RAW: 'Rå' };
+    const cheer = choiceRow(['CALM', 'PEPPY', 'RAW'], s.cheerTone || 'RAW', v => CHEER[v]);
     const form = h('div', {},
       h('div', { class: 'row' },
         h('div', {}, h('label', {}, 'Elevens namn'), name),
@@ -2110,12 +2112,15 @@ function studentPanel() {
       h('label', {}, 'Egna önskemål till coachen'), extra,
       h('p', { class: 'item-meta' }, 'Läggs till efter coachens fasta regler. Coachen ger fortfarande inga färdiga svar, oavsett vad som står här.'),
       h('div', { class: 'row', style: 'margin-top:12px' }, h('div', {}, h('label', {}, 'Språk för eleven'), language)),
+      h('label', { style: 'margin-top:12px' }, 'Pepp när något i planen är klart'), cheer.el,
+      info('Lugn: varm och konkret. Peppig: energisk med utrop. Rå: som en kompis – kaxig och får svära lite.',
+        `Claude skriver peppen när planen görs, kopplad till det som pluggas. Den visas med fyrverkeriet i appen${T5(' och läses upp på Tab5')}. En ny ton gäller från nästa planering (Planera om allt för att byta direkt).`),
       h('p', { class: 'item-meta' }, `Coachen, planer och övningar, elevchatten${T5(', Tab5')} och rösten. Svenska är standard.`),
       h('label', { style: 'display:flex;gap:8px;align-items:center;margin-top:12px' }, usePoints, 'Använd poäng'),
       info('Av: poängen syns inte för eleven och coachen pratar inte om poäng eller veckopeng.',
         'De räknas ändå i bakgrunden, så inget försvinner om du slår på igen.'));
     const bar = saveBar(form, h('button', { class: 'primary', onclick: async (e) => {
-      const r = await run(() => api('/api/student', { method: 'PUT', body: { name: name.value, tone: tone.value, extra: extra.value, pointsEnabled: usePoints.checked, language: language.value } }), e.target, 'Sparat – gäller från nästa svar');
+      const r = await run(() => api('/api/student', { method: 'PUT', body: { name: name.value, tone: tone.value, extra: extra.value, pointsEnabled: usePoints.checked, language: language.value, cheerTone: cheer.value() } }), e.target, 'Sparat – gäller från nästa svar');
       if (r) { s = r; bar.saved(); }
     } }, 'Spara'));
     panel.replaceChildren(h('h2', {}, 'Coachen'), form, bar);

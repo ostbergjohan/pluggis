@@ -45,6 +45,10 @@ public class PlanItem {
     /** Utfyllnad upp till max per dag (övningspass, lyssna och repetera) – görs om när planerna ändras. */
     private Boolean filler;
 
+    /** Pepp när momentet är klart, skriven av Claude när planen gjordes (null = ta en ur läxans förråd). */
+    @jakarta.persistence.Column(length = 300)
+    private String cheer;
+
     /** Ordning inom dagen när föräldern flyttat för hand; null = skapandeordning. */
     private Integer sortOrder;
 
@@ -90,6 +94,9 @@ public class PlanItem {
     public Type getType() { return type; }
     public boolean isDone() { return done; }
     public boolean isFiller() { return Boolean.TRUE.equals(filler); }
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    public String getCheer() { return cheer; }
+    public void setCheer(String cheer) { this.cheer = cheer == null || cheer.isBlank() ? null : cheer.length() > 300 ? cheer.substring(0, 300) : cheer.trim(); }
 
     /** Ett utfyllnadsmoment: fyller dagen upp till max per dag. */
     public static PlanItem filler(Long homeworkId, LocalDate date, String task, int minutes, Type type) {

@@ -93,7 +93,7 @@ pluggis:
       model: ${PLUGGIS_PLANNING_MODEL:claude-sonnet-5-5}
       effort: medium
       thinking: ""
-      max-tokens: 3000
+      max-tokens: 5000   # planen + peppen (en rad per moment, förråd och dagspepp)
     flashcards:
       model: ${PLUGGIS_FLASHCARDS_MODEL:claude-sonnet-5-5}
       effort: medium

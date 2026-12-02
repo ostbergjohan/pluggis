@@ -2388,6 +2388,7 @@ function celebrate(m) {
     : m.leftItems === 1 ? `Kvar idag: 1 moment, ${m.leftMinutes} min` : `Kvar idag: ${m.leftItems} moment, ${m.leftMinutes} min`;
   const card = h('div', { class: 'cheer' + (big ? ' big' : '') },
     h('div', { class: 'cheer-title' }, big ? '🎉 Dagens plan klar!' : '🎉 Bra jobbat!'),
+    m.cheer ? h('div', { class: 'cheer-line' }, m.cheer) : null,   // peppen från planen
     m.task ? h('div', { class: 'cheer-task' }, '✓ ' + m.task) : null,
     h('div', { class: 'cheer-left' }, left));
   const layer = h('div', { class: 'cheer-layer' }, cv, card);
@@ -2408,7 +2409,7 @@ function celebrate(m) {
   const bursts = big ? 9 : 4;
   for (let i = 0; i < bursts; i++) setTimeout(burst, i * (big ? 380 : 450));
   applause(big ? 3.2 : 1.8);
-  const until = performance.now() + (big ? 4200 : 2800);
+  const until = performance.now() + (big ? 4200 : 2800) + (m.cheer ? 1800 : 0);   // tid att läsa peppen
   const frame = (t) => {
     ctx.clearRect(0, 0, W, H);
     for (const p of parts) {

@@ -94,7 +94,9 @@ static bool booting = true;   // startskärmen visas tills WiFi och läxorna är
 static String wsLast = "inte startad";   // senaste som hänt med WebSocket (visas när man trycker på "Ansluter")
 static uint32_t wsLastAt = 0, wsTries = 0;
 static long practicePlanItem = 0;      // planens moment vars övning pågår (bockas av när övningen är klar)
-static long pendingDoneId = 0;         // planens moment som väntar på "Klarmarkera?"
+static long pendingDoneId = 0;
+static String cheerSay;                  // peppen att läsa upp efter applåderna
+static uint32_t cheerSayAt = 0;         // planens moment som väntar på "Klarmarkera?"
 // ---- WiFi: nätverket som valts på skärmen sparas i Preferences och går före config.h
 static String wifiSsidSaved();
 static String wifiPassSaved();
@@ -477,10 +479,15 @@ static void onText(const char* json, size_t len) {
     std::string left = big ? std::string("Allt för idag är klart!")
                            : "Kvar idag: " + std::to_string(leftN) + " moment, " + std::to_string(leftMin) + " min";
     String task = clean(doc["task"] | "");
+    String cheer = clean(doc["cheer"] | "");   // emoji o.d. som typsnittet saknar tas bort
+    cheer.trim();
     if (asleep) { asleep = false; M5.Display.setBrightness(cfg.bright); }
     markActive();
-    ui::celebrate(big ? "Dagens plan klar!" : "Bra jobbat!", std::string(task.c_str()), left, big);
+    ui::celebrate(big ? "Dagens plan klar!" : "Bra jobbat!", std::string(task.c_str()), left, big, std::string(cheer.c_str()));
     playApplause();   // rutan står kvar tills eleven trycker
+    // Peppen läses upp med coachens röst när applåderna klingat av
+    cheerSay = cheer;
+    cheerSayAt = cheer.length() ? millis() + 2400 : 0;
   } else if (type == "points") {
     int delta = doc["delta"] | 0;
     if (doc["weekTotal"].is<int>()) weekPoints = doc["weekTotal"].as<int>();
@@ -3982,6 +3989,10 @@ static void checkIdle(bool touched) {
 }
 
 void loop() {
+  if (cheerSayAt && (int32_t)(millis() - cheerSayAt) >= 0) {
+    cheerSayAt = 0;
+    if (!recording && !listening && !playing.data) sayAloud(cheerSay, ui::isEnglish() ? "en" : nullptr);
+  }
   M5.update();
   ws.loop();
 

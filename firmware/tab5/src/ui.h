@@ -140,7 +140,9 @@ void waiting(const std::string& text, const std::string& sub = "");
 /** Glöm tryck som kom medan Tab5 väntade på servern. */
 void clearActions();
 /** Fira ett avbockat moment: fyrverkeri och en ruta med vad som är kvar idag (big = hela dagen klar). */
-void celebrate(const std::string& title, const std::string& task, const std::string& left, bool big);
+/** cheer: peppen från planen (tom = bara rubriken). */
+void celebrate(const std::string& title, const std::string& task, const std::string& left, bool big,
+               const std::string& cheer = "");
 /** En ruta med text över allt annat (t.ex. anslutningsstatus); stängs med ett tryck (eller info("", "")). */
 void info(const std::string& title, const std::string& text, const std::string& button = "", Act act = Act::None);
 /** Fråga med två knappar: ja (t.ex. Avsluta) och nej (stänger bara). */

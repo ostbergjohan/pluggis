@@ -16,7 +16,8 @@ public class StudentController {
     public record Update(String name, String tone, String extra, Integer maxMinutesPerDay, java.util.List<String> studyDays,
                          String studyTime, String studyCue, Boolean pointsEnabled, String language,
                          java.util.List<Integer> planLead, Integer practiceCount, Integer examCount,
-                         Boolean readChoices, Integer crunchMinutesPerDay, Integer listenQuestions, Boolean listenSkip) {
+                         Boolean readChoices, Integer crunchMinutesPerDay, Integer listenQuestions, Boolean listenSkip,
+                         String cheerTone) {
     }
 
     private final StudentProfile profile;
@@ -50,6 +51,7 @@ public class StudentController {
         m.put("readChoices", students.current().isReadChoices());
         m.put("listenQuestions", students.current().listenQuestionsOrDefault());
         m.put("listenSkip", students.current().isListenSkip());
+        m.put("cheerTone", students.current().cheerToneOrDefault());
         m.put("counts", se.ostberg.pluggis.student.Student.COUNTS);
         m.put("planLeadDefaults", se.ostberg.pluggis.planning.PlanStart.Lead.defaults().toList());
         var st = students.current();
@@ -94,6 +96,11 @@ public class StudentController {
             var s = students.current();
             if (body.listenQuestions() != null) s.setListenQuestions(Math.max(1, Math.min(3, body.listenQuestions())));
             if (body.listenSkip() != null) s.setListenSkip(body.listenSkip());
+            students.save(s);
+        }
+        if (body.cheerTone() != null) {
+            var s = students.current();
+            s.setCheerTone(body.cheerTone());   // gäller från nästa plan (peppen skrivs när planen görs)
             students.save(s);
         }
         if (body.readChoices() != null) {
