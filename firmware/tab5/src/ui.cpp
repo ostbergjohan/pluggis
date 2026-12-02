@@ -886,7 +886,7 @@ void info(const std::string& title, const std::string& text, const std::string& 
   lv_obj_align(h, LV_ALIGN_BOTTOM_LEFT, 36, -36);
 }
 
-void confirm(const std::string& title, const std::string& text, const std::string& yes, Act yesAct, const std::string& no) {
+void confirm(const std::string& title, const std::string& text, const std::string& yes, Act yesAct, const std::string& no, bool positive) {
   if (infoBox) lv_obj_delete(infoBox);
   infoBox = box(lv_layer_top());
   lv_obj_add_flag(infoBox, LV_OBJ_FLAG_CLICKABLE);
@@ -904,9 +904,9 @@ void confirm(const std::string& title, const std::string& text, const std::strin
   lv_obj_set_pos(t, 36, 28);
   textIn(c, text, 36, 90, CW - 72, 120, INK, {F_M, F_S});
   const int bw = (CW - 72 - GAP) / 2;
-  lv_obj_t* nb = button(c, 36, CHh - 36 - 96, bw, 96, no, Kind::Secondary, Act::None, 0, LV_SYMBOL_PLAY);
+  lv_obj_t* nb = button(c, 36, CHh - 36 - 96, bw, 96, no, Kind::Secondary, Act::None, 0, positive ? LV_SYMBOL_CLOSE : LV_SYMBOL_PLAY);
   lv_obj_add_event_cb(nb, closeInfo, LV_EVENT_CLICKED, nullptr);
-  lv_obj_t* yb = button(c, 36 + bw + GAP, CHh - 36 - 96, bw, 96, yes, Kind::Warn, yesAct, 0, LV_SYMBOL_STOP);
+  lv_obj_t* yb = button(c, 36 + bw + GAP, CHh - 36 - 96, bw, 96, yes, positive ? Kind::Good : Kind::Warn, yesAct, 0, positive ? LV_SYMBOL_OK : LV_SYMBOL_STOP);
   lv_obj_add_event_cb(yb, closeInfo, LV_EVENT_CLICKED, nullptr);
 }
 

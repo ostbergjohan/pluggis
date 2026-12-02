@@ -801,7 +801,7 @@ function todayAside() {
             h('div', { class: 'grow' }, h('div', { class: 'task' }, it.task, planAction(it)), h('div', { class: 'meta' }, `${it.minutes} min`,
               t.overdue ? ' · ligger efter' : '')));
           tick.addEventListener('click', async () => {
-            if (it.done) return;
+            if (it.done || !(await askDone(it))) return;
             try {
               await api(`/api/plan/items/${it.id}/done?deviceId=${enc(S.deviceId)}`, { method: 'POST' });
               it.done = true; row.classList.add('done'); tick.textContent = '✓'; tick.disabled = true;
@@ -821,6 +821,22 @@ function todayAside() {
     }
   })();
   return aside;
+}
+
+/** Fråga innan ett moment i planen bockas av för hand (så man inte råkar trycka). */
+function askDone(item) {
+  return new Promise(resolve => {
+    const sheet = $('#sheet');
+    const close = (v) => { sheet.hidden = true; sheet.replaceChildren(); resolve(v); };
+    sheet.replaceChildren(h('div', { class: 'panel' },
+      h('h2', {}, 'Klarmarkera?'),
+      h('p', {}, 'Har du gjort det här?'),
+      h('div', { class: 'box', style: 'padding:12px 14px;font-weight:600' }, item.task, h('div', { class: 'meta' }, `${item.minutes} min`)),
+      h('div', { class: 'actions' },
+        h('button', { onclick: () => close(false) }, 'Inte än'),
+        h('button', { class: 'go', onclick: () => close(true) }, '✓ Klar'))));
+    sheet.hidden = false;
+  });
 }
 
 /** Nedräkning och hur långt man kommit, för ett prov/en läxa. */
@@ -899,7 +915,7 @@ views.plan = async () => {
         h('div', { class: 'meta' }, `${item.minutes} min`, homeworkTitle ? ` · ${homeworkTitle}` : '',
           overdue ? ' · ' : '', overdue ? h('span', { class: 'tag late' }, 'ligger efter') : '')));
     tick.addEventListener('click', async () => {
-      if (item.done) return;
+      if (item.done || !(await askDone(item))) return;
       try {
         await api(`/api/plan/items/${item.id}/done?deviceId=${enc(S.deviceId)}`, { method: 'POST' });
         item.done = true; row.classList.add('done'); tick.textContent = '✓'; tick.disabled = true;

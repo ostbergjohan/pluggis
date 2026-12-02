@@ -549,6 +549,7 @@ function planChecklist(items, showHomework, readOnly = false) {
       type: 'checkbox', checked: item.done, title: item.done ? 'Klicka för att ångra' : 'Bocka av',
       onchange: async () => {
         if (box.checked) {
+          if (!confirm(`Klarmarkera "${item.task}"?`)) { box.checked = false; return; }
           const ok = await run(() => api(`/api/plan/items/${item.id}/done?deviceId=${enc(state.deviceId)}`, { method: 'POST' }),
             null, 'Bra jobbat! +3 poäng');
           if (ok !== undefined) { item.done = true; row.classList.add('done'); } else box.checked = false;

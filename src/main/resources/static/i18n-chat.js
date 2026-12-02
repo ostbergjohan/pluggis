@@ -85,6 +85,7 @@ I18N.add({
   '+3 och +5 i bonus': '+3 and +5 bonus',
   'Ska du bocka av det här i dagens plan?': "Do you want to tick this off in today's plan?",
   'Inte än': 'Not yet', '✓ Bocka av': '✓ Tick off',
+  'Klarmarkera?': 'Mark as done?', 'Har du gjort det här?': 'Have you done this?', '✓ Klar': '✓ Done',
   '⏱ {0} min övning räknad': '⏱ {0} min of practice counted',
 
   // läxor

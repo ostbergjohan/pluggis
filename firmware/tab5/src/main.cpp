@@ -69,6 +69,7 @@ static bool booting = true;   // startskärmen visas tills WiFi och läxorna är
 static String wsLast = "inte startad";   // senaste som hänt med WebSocket (visas när man trycker på "Ansluter")
 static uint32_t wsLastAt = 0, wsTries = 0;
 static long practicePlanItem = 0;      // planens moment vars övning pågår (bockas av när övningen är klar)
+static long pendingDoneId = 0;         // planens moment som väntar på "Klarmarkera?"
 // ---- WiFi: nätverket som valts på skärmen sparas i Preferences och går före config.h
 static String wifiSsidSaved();
 static String wifiPassSaved();
@@ -3597,9 +3598,22 @@ static void onAction(const ui::Action& a) {
         break;
       }
       if (r.done) break;
-      if (api("POST", "/api/plan/items/" + String(r.id) + "/done", "", nullptr) == 200) {
-        r.done = true;
-        SFX_OK();
+      // Fråga först, så att man inte bockar av av misstag
+      pendingDoneId = r.id;
+      ui::confirm("Klarmarkera?", S(r.task) + "\n" + std::to_string(r.minutes) + " min", "Klar", ui::Act::PlanDoneYes, "Inte än", true);
+      break;
+    }
+    case ui::Act::PlanDoneYes: {
+      long id = pendingDoneId;
+      pendingDoneId = 0;
+      if (!id) break;
+      for (auto& r : planRows) {
+        if (r.id != id || r.done) continue;
+        if (api("POST", "/api/plan/items/" + String(r.id) + "/done", "", nullptr) == 200) {
+          r.done = true;
+          SFX_OK();
+        }
+        break;
       }
       dirtyOva = true;
       break;

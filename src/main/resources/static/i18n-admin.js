@@ -45,6 +45,7 @@ I18N.add({
   'Inget planerat.': 'Nothing planned.', 'Klicka för att ångra': 'Click to undo', 'Bocka av': 'Tick off',
   'Bra jobbat! +3 poäng': 'Well done! +3 points',
   'Ångra att "{0}" är gjort? Poängen för det tas bort.': 'Undo that "{0}" is done? The points for it are removed.',
+  'Klarmarkera "{0}"?': 'Mark "{0}" as done?',
   'Ångrat – momentet är inte gjort': "Undone – the task isn't done",
 
   // läxor och prov

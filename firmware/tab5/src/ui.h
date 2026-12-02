@@ -74,6 +74,7 @@ enum class Act : uint16_t {
   HwQChoice,      // a = alternativ i frågan efter avsnittet
   HwQSkip,        // hoppa över frågorna och lyssna vidare
   PlanPrev, PlanNext, PlanRow, PlanCheck,
+  PlanDoneYes,    // ja i rutan "Klarmarkera?"
   PlanTimer,      // a = rad: starta fokustimern för momentet
   // Fokustimern
   FocusTop,       // timern i toppraden: visa den som går, annars välj längd
@@ -140,7 +141,8 @@ void celebrate(const std::string& title, const std::string& task, const std::str
 /** En ruta med text över allt annat (t.ex. anslutningsstatus); stängs med ett tryck (eller info("", "")). */
 void info(const std::string& title, const std::string& text, const std::string& button = "", Act act = Act::None);
 /** Fråga med två knappar: ja (t.ex. Avsluta) och nej (stänger bara). */
-void confirm(const std::string& title, const std::string& text, const std::string& yes, Act yesAct, const std::string& no);
+// positive: grön ✓-knapp (t.ex. "Klar") i stället för röd stopp-knapp
+void confirm(const std::string& title, const std::string& text, const std::string& yes, Act yesAct, const std::string& no, bool positive = false);
 /** "Stänger av om 30 s" över allt annat. */
 void idleWarning(bool show);
 /** Håll-in-knappen på skärmen just nu: byt text och färg utan att bygga om skärmen (trycket pågår). */
