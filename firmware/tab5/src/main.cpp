@@ -169,7 +169,49 @@ static const Note MEL_HELLO[] = {{392, 220}, {494, 220}, {587, 260}, {0, 80}, {7
 static const Note* mel = nullptr;
 static int melN = 0, melI = 0;
 static uint32_t melNext = 0;
+static void markActive();
 static void playMelody(const Note* m, int n) { mel = m; melN = n; melI = 0; melNext = 0; }
+
+// Applåder: många korta brusklappar som tonar in och ut, gjorda en gång (wav i PSRAM)
+static uint8_t* applauseWav = nullptr;
+static size_t applauseLen = 0;
+static void playApplause() {
+  const uint32_t rate = 16000, n = rate * 2.4;
+  if (!applauseWav) {
+    applauseLen = 44 + n * 2;
+    applauseWav = (uint8_t*)heap_caps_malloc(applauseLen, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    if (!applauseWav) return;
+    float* acc = (float*)heap_caps_malloc(n * sizeof(float), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    if (!acc) { free(applauseWav); applauseWav = nullptr; return; }
+    memset(acc, 0, n * sizeof(float));
+    for (int k = 0; k < 140; k++) {
+      uint32_t start = esp_random() % (n - rate / 20);
+      float env = fminf(1.0f, fminf(start / (rate * 0.3f), (n - start) / (rate * 0.7f)));
+      uint32_t len = rate / 1000 * (8 + esp_random() % 12);
+      float amp = (0.25f + (esp_random() % 100) / 280.0f) * env;
+      for (uint32_t i = 0; i < len && start + i < n; i++)
+        acc[start + i] += ((int32_t)(esp_random() % 2001) - 1000) / 1000.0f * amp * expf(-(float)i / (len / 4.0f));
+    }
+    int16_t* pcm = (int16_t*)(applauseWav + 44);
+    float prev = 0;
+    for (uint32_t i = 0; i < n; i++) {   // lite mjukare (enkel lågpass) och begränsat
+      prev = prev * 0.35f + acc[i] * 0.65f;
+      float v = fmaxf(-1.0f, fminf(1.0f, prev));
+      pcm[i] = (int16_t)(v * 14000);
+    }
+    free(acc);
+    auto le32 = [](uint8_t* p, uint32_t v) { p[0] = v; p[1] = v >> 8; p[2] = v >> 16; p[3] = v >> 24; };
+    auto le16 = [](uint8_t* p, uint16_t v) { p[0] = v; p[1] = v >> 8; };
+    memcpy(applauseWav, "RIFF", 4); le32(applauseWav + 4, 36 + n * 2); memcpy(applauseWav + 8, "WAVEfmt ", 8);
+    le32(applauseWav + 16, 16); le16(applauseWav + 20, 1); le16(applauseWav + 22, 1); le32(applauseWav + 24, rate);
+    le32(applauseWav + 28, rate * 2); le16(applauseWav + 32, 2); le16(applauseWav + 34, 16);
+    memcpy(applauseWav + 36, "data", 4); le32(applauseWav + 40, n * 2);
+  }
+  M5.Speaker.playWav(applauseWav, applauseLen, 1, 6, false);   // egen kanal: avbryter inte talet
+}
+
+// Efter firandet: till planen (om eleven inte är mitt i något)
+static uint32_t celebrateGoPlanAt = 0;
 #define SFX_OK() playMelody(MEL_OK, 4)
 #define SFX_BAD() playMelody(MEL_BAD, 4)
 #define SFX_DONE() playMelody(MEL_DONE, 6)
@@ -404,6 +446,18 @@ static void onText(const char* json, size_t len) {
     cardBox = doc["box"] | 0;
     cardAnswered = true;
     dirtyMain = true;
+  } else if (type == "celebrate") {
+    bool big = doc["dayDone"] | false;
+    int leftN = doc["leftItems"] | 0, leftMin = doc["leftMinutes"] | 0;
+    // svenska här – label() i ui översätter (även "Kvar idag: {0} moment, {1} min")
+    std::string left = big ? std::string("Allt för idag är klart!")
+                           : "Kvar idag: " + std::to_string(leftN) + " moment, " + std::to_string(leftMin) + " min";
+    String task = clean(doc["task"] | "");
+    if (asleep) { asleep = false; M5.Display.setBrightness(cfg.bright); }
+    markActive();
+    ui::celebrate(big ? "Dagens plan klar!" : "Bra jobbat!", std::string(task.c_str()), left, big);
+    playApplause();
+    celebrateGoPlanAt = millis() + (big ? 4500 : 3300);
   } else if (type == "points") {
     int delta = doc["delta"] | 0;
     if (doc["weekTotal"].is<int>()) weekPoints = doc["weekTotal"].as<int>();
@@ -3773,6 +3827,11 @@ static void checkIdle(bool touched) {
 }
 
 void loop() {
+  // Efter firandet: visa planen, om eleven inte är mitt i ett spel, en uppläsning eller ett samtal
+  if (celebrateGoPlanAt && (int32_t)(millis() - celebrateGoPlanAt) >= 0) {
+    celebrateGoPlanAt = 0;
+    if (screen != Screen::Game && !listening && !recording && !playing.data) showScreen(Screen::Plan, true);
+  }
   M5.update();
   ws.loop();
 

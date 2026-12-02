@@ -131,6 +131,8 @@ void hideBoot();
 void buildMessage(const std::string& text, bool busy, const std::string& hint = "");
 /** Liten notis uppe till höger som glider in och försvinner ("+5"). */
 void toast(const std::string& text);
+/** Fira ett avbockat moment: fyrverkeri och en ruta med vad som är kvar idag (big = hela dagen klar). */
+void celebrate(const std::string& title, const std::string& task, const std::string& left, bool big);
 /** En ruta med text över allt annat (t.ex. anslutningsstatus); stängs med ett tryck (eller info("", "")). */
 void info(const std::string& title, const std::string& text, const std::string& button = "", Act act = Act::None);
 /** "Stänger av om 30 s" över allt annat. */

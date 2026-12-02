@@ -83,6 +83,11 @@ public class DeviceEventRelay {
     }
 
     @EventListener
+    public void onPlanItemCompleted(se.ostberg.pluggis.planning.PlanningService.PlanItemCompleted e) {
+        registry.send(e.deviceId(), new DeviceMessages.Celebrate(e.task(), e.dayDone(), e.leftItems(), e.leftMinutes()));
+    }
+
+    @EventListener
     public void onPoints(RewardsService.PointsAwarded e) {
         if (rewards != null && !rewards.pointsEnabled(e.deviceId())) {
             return; // poäng avstängt för eleven – visa inget på Tab5 eller i chatten

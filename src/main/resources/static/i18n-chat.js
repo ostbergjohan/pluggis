@@ -110,6 +110,8 @@ I18N.add({
   'Allt uppläst ✓': 'All read ✓',
   '{0} · {1} av {2}': '{0} · {1} of {2}',
   'Lyssnar …': 'Listening …',
+  'Allt för idag är klart!': 'Everything for today is done!', 'Kvar idag: 1 moment, {0} min': 'Left today: 1 task, {0} min',
+  'Kvar idag: {0} moment, {1} min': 'Left today: {0} tasks, {1} min', '🎉 Dagens plan klar!': "🎉 Today's plan is done!", '🎉 Bra jobbat!': '🎉 Well done!',
   '🎧 Lyssna med frågor': '🎧 Listen with questions', 'Utan frågor': 'Without questions',
   '❓ Med frågor': '❓ With questions', 'Från planen: tryck ▶ för att lyssna på {0} med frågor': 'From the plan: tap ▶ to listen to {0} with questions',
   'Bokens frågor': 'Questions from the book', '{0} frågor, svara med egna ord': '{0} questions, answer in your own words',

@@ -488,6 +488,7 @@ function onServer(m) {
       break;
     case 'take_photo': openUpload(); break;
     case 'open_practice': openPractice(m.kind, m.homeworkId); break;
+    case 'celebrate': celebrate(m); break;
     default: break;
   }
 }
@@ -2319,3 +2320,87 @@ start();
     toast(names[t]);
   });
 })();
+
+/* ---------- Fira ett avbockat moment: fyrverkeri, applåder, vad som är kvar idag, sedan planen ---------- */
+let celebrating = false;
+function celebrate(m) {
+  if (document.visibilityState !== 'visible' || celebrating) return;
+  celebrating = true;
+  const big = !!m.dayDone;
+  const cv = h('canvas', { class: 'fireworks' });
+  const left = big ? 'Allt för idag är klart!'
+    : m.leftItems === 1 ? `Kvar idag: 1 moment, ${m.leftMinutes} min` : `Kvar idag: ${m.leftItems} moment, ${m.leftMinutes} min`;
+  const card = h('div', { class: 'cheer' + (big ? ' big' : '') },
+    h('div', { class: 'cheer-title' }, big ? '🎉 Dagens plan klar!' : '🎉 Bra jobbat!'),
+    m.task ? h('div', { class: 'cheer-task' }, '✓ ' + m.task) : null,
+    h('div', { class: 'cheer-left' }, left));
+  const layer = h('div', { class: 'cheer-layer' }, cv, card);
+  document.body.append(layer);
+  const ctx = cv.getContext('2d');
+  const dpr = window.devicePixelRatio || 1;
+  const W = cv.width = innerWidth * dpr, H = cv.height = innerHeight * dpr;
+  const colors = ['#fec434', '#ff6b6b', '#4dd4ac', '#6f8fe0', '#ff9ff3', '#ffffff'];
+  const parts = [];
+  const burst = () => {
+    const x = W * (0.15 + Math.random() * 0.7), y = H * (0.12 + Math.random() * 0.35);
+    const c = colors[Math.floor(Math.random() * colors.length)];
+    for (let i = 0; i < 70; i++) {
+      const a = Math.random() * Math.PI * 2, v = (2 + Math.random() * 5) * dpr;
+      parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, c: Math.random() < 0.25 ? '#fff' : c });
+    }
+  };
+  const bursts = big ? 9 : 4;
+  for (let i = 0; i < bursts; i++) setTimeout(burst, i * (big ? 380 : 450));
+  applause(big ? 3.2 : 1.8);
+  const until = performance.now() + (big ? 4200 : 2800);
+  const frame = (t) => {
+    ctx.clearRect(0, 0, W, H);
+    for (const p of parts) {
+      if (p.life <= 0) continue;
+      p.x += p.vx; p.y += p.vy; p.vy += 0.06 * dpr; p.vx *= 0.985; p.vy *= 0.985; p.life -= 0.012;
+      ctx.globalAlpha = Math.max(0, p.life);
+      ctx.fillStyle = p.c;
+      ctx.beginPath(); ctx.arc(p.x, p.y, 2.6 * dpr, 0, Math.PI * 2); ctx.fill();
+    }
+    if (t < until || parts.some(p => p.life > 0)) requestAnimationFrame(frame);
+    else {
+      layer.remove();
+      celebrating = false;
+      // Sedan planen, så att eleven ser vad som är nästa (om eleven inte är mitt i något annat)
+      const busy = (document.querySelector('textarea') || {}).value || (typeof readingBtn !== 'undefined' && readingBtn);
+      if (!busy) show('plan');
+    }
+  };
+  requestAnimationFrame(frame);
+  layer.addEventListener('click', () => { parts.length = 0; });
+}
+
+/** Applåder, gjorda med Web Audio (många korta brusklappar som tonar in och ut). */
+let cheerAudio = null;
+function applause(seconds) {
+  try {
+    cheerAudio = cheerAudio || new (window.AudioContext || window.webkitAudioContext)();
+    const ac = cheerAudio;
+    if (ac.state === 'suspended') ac.resume();
+    const rate = ac.sampleRate, n = Math.floor(rate * seconds);
+    const buf = ac.createBuffer(1, n, rate), d = buf.getChannelData(0);
+    const claps = Math.floor(seconds * 55);
+    for (let k = 0; k < claps; k++) {
+      const start = Math.floor(Math.random() * (n - rate * 0.05));
+      const env = Math.min(1, start / (rate * 0.3), (n - start) / (rate * 0.6));   // in och ut
+      const len = Math.floor(rate * (0.008 + Math.random() * 0.012));
+      const amp = (0.25 + Math.random() * 0.35) * env;
+      for (let i = 0; i < len; i++) d[start + i] += (Math.random() * 2 - 1) * amp * Math.exp(-i / (len / 4));
+    }
+    const src = ac.createBufferSource();
+    src.buffer = buf;
+    const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1500; bp.Q.value = 0.7;
+    const g = ac.createGain(); g.gain.value = 0.9;
+    src.connect(bp).connect(g).connect(ac.destination);
+    src.start();
+  } catch { /* inget ljud – fyrverkeriet syns ändå */ }
+}
+// iPhone släpper bara fram ljud som startats efter ett tryck: lås upp applåderna vid första trycket
+document.addEventListener('pointerdown', () => {
+  try { cheerAudio = cheerAudio || new (window.AudioContext || window.webkitAudioContext)(); if (cheerAudio.state === 'suspended') cheerAudio.resume(); } catch { /* inget ljud */ }
+}, { once: true });

@@ -412,3 +412,15 @@ main { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; display: fl
 .listen-q[hidden] { display: none; }
 
 .small-btn.ghost-btn { background: transparent; border: 1px solid var(--line, #8884); color: var(--muted, inherit); }
+
+/* Fira ett avbockat moment */
+.cheer-layer { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; background: rgba(0,0,0,.45); }
+.cheer-layer .fireworks { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.cheer { position: relative; padding: 18px 26px; border-radius: 18px; text-align: center; background: #1d3f8f;
+  color: #fff; box-shadow: 0 10px 40px rgba(0,0,0,.35); animation: cheer-pop .45s cubic-bezier(.2,1.6,.4,1); max-width: 86vw; }
+.cheer.big { padding: 26px 34px; }
+.cheer-title { font-size: 26px; font-weight: 800; }
+.cheer.big .cheer-title { font-size: 32px; }
+.cheer-task { margin-top: 6px; opacity: .85; }
+.cheer-left { margin-top: 10px; font-weight: 600; color: #fec434; }
+@keyframes cheer-pop { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }

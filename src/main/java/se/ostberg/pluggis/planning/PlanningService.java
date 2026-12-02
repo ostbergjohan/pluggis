@@ -570,6 +570,10 @@ public class PlanningService {
         return repo.findByHomeworkIdOrderByPlanDateAscIdAsc(homeworkId);
     }
 
+    /** Ett moment i planen är avbockat (dayDone: allt till och med idag är klart). */
+    public record PlanItemCompleted(String deviceId, String task, boolean dayDone, int leftItems, int leftMinutes) {
+    }
+
     /** Ångra ett avbockat moment (föräldern). Poängen för momentet tas bort. */
     @Transactional
     public Optional<PlanItem> undo(long itemId, String deviceId) {
@@ -592,10 +596,14 @@ public class PlanningService {
                     rewards.onPlanItemDone(deviceId, item.getId(), item.getTask());
                     // Allt som skulle göras till och med idag är klart → dagen klar
                     LocalDate today = todayDate();
-                    if (!item.getPlanDate().isAfter(today)
-                            && repo.findByDoneFalseAndPlanDateLessThanEqualOrderByPlanDateAscIdAsc(today).isEmpty()) {
+                    List<PlanItem> left = repo.findByDoneFalseAndPlanDateLessThanEqualOrderByPlanDateAscIdAsc(today);
+                    boolean dayDone = !item.getPlanDate().isAfter(today) && left.isEmpty();
+                    if (dayDone) {
                         rewards.onDayCompleted(deviceId);
                     }
+                    // Fyrverkeri och applåder i appen och på Tab5
+                    events.publishEvent(new PlanItemCompleted(deviceId, item.getTask(), dayDone, left.size(),
+                            left.stream().mapToInt(PlanItem::getMinutes).sum()));
                 }
                 changed();
             }

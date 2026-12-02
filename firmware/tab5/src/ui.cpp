@@ -1,4 +1,5 @@
 // Pluggis på Tab5 – gränssnittet (LVGL 9). Se ui.h.
+#include <cmath>
 #include "ui.h"
 #include <cctype>
 
@@ -730,6 +731,85 @@ void toast(const std::string& text) {
   lv_anim_set_playback_duration(&a, 260);
   lv_anim_set_completed_cb(&a, toastDone);
   lv_anim_start(&a);
+}
+
+// ---- Fyrverkeri: små prickar som flyger ut från några punkter och tonar bort ----
+struct Spark { int16_t x0, y0, dx, dy; };
+static lv_obj_t* cheerLayer = nullptr;
+static void sparkMove(void* var, int32_t v) {   // v: 0..1000
+  lv_obj_t* o = (lv_obj_t*)var;
+  Spark* s = (Spark*)lv_obj_get_user_data(o);
+  if (!s) return;
+  int32_t t = v;
+  // ut och lite nedåt (tyngdkraft), tonar bort mot slutet
+  lv_obj_set_pos(o, s->x0 + s->dx * t / 1000, s->y0 + s->dy * t / 1000 + (t * t / 1000) * 120 / 1000);
+  lv_obj_set_style_opa(o, t < 600 ? LV_OPA_COVER : (lv_opa_t)(255 * (1000 - t) / 400), 0);
+}
+static void sparkFree(lv_event_t* e) {
+  lv_obj_t* o = (lv_obj_t*)lv_event_get_target(e);
+  free(lv_obj_get_user_data(o));
+  lv_obj_set_user_data(o, nullptr);
+}
+static void burst(lv_obj_t* layer, int cx, int cy, uint32_t color, uint32_t delay) {
+  for (int i = 0; i < 28; i++) {
+    lv_obj_t* p = lv_obj_create(layer);
+    lv_obj_remove_style_all(p);
+    lv_obj_set_size(p, 16, 16);
+    lv_obj_set_style_radius(p, 8, 0);
+    lv_obj_set_style_bg_opa(p, LV_OPA_COVER, 0);
+    lv_obj_set_style_bg_color(p, C(i % 4 == 0 ? 0xFFFFFF : color), 0);
+    lv_obj_remove_flag(p, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_style_opa(p, LV_OPA_TRANSP, 0);
+    Spark* s = (Spark*)malloc(sizeof(Spark));
+    float a = (float)i / 28 * 6.2832f + (lv_rand(0, 100) / 100.0f) * 0.3f;
+    int r = lv_rand(110, 220);
+    *s = {(int16_t)cx, (int16_t)cy, (int16_t)(cosf(a) * r), (int16_t)(sinf(a) * r)};
+    lv_obj_set_user_data(p, s);
+    lv_obj_add_event_cb(p, sparkFree, LV_EVENT_DELETE, nullptr);
+    lv_anim_t an;
+    lv_anim_init(&an);
+    lv_anim_set_var(&an, p);
+    lv_anim_set_exec_cb(&an, sparkMove);
+    lv_anim_set_values(&an, 0, 1000);
+    lv_anim_set_duration(&an, 1300);
+    lv_anim_set_delay(&an, delay);
+    lv_anim_set_path_cb(&an, lv_anim_path_ease_out);
+    lv_anim_start(&an);
+  }
+}
+static void cheerEnd(lv_timer_t* t) {
+  if (cheerLayer) lv_obj_delete(cheerLayer);
+  cheerLayer = nullptr;
+  lv_timer_delete(t);
+}
+void celebrate(const std::string& title, const std::string& task, const std::string& left, bool big) {
+  if (cheerLayer) lv_obj_delete(cheerLayer);
+  cheerLayer = lv_obj_create(lv_layer_top());
+  lv_obj_remove_style_all(cheerLayer);
+  lv_obj_set_size(cheerLayer, W, H);
+  lv_obj_remove_flag(cheerLayer, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_remove_flag(cheerLayer, LV_OBJ_FLAG_SCROLLABLE);
+  const uint32_t colors[] = {0xFEC434, 0xFF6B6B, 0x4DD4AC, 0x6F8FE0, 0xFF9FF3};
+  int n = big ? 8 : 4;
+  for (int i = 0; i < n; i++)
+    burst(cheerLayer, lv_rand(160, W - 160), lv_rand(TOP_H + 40, H / 2), colors[i % 5], i * (big ? 380 : 450));
+  lv_obj_t* card = panel(cheerLayer, ACCENT, 28);
+  lv_obj_set_size(card, 760, LV_SIZE_CONTENT);
+  lv_obj_set_style_pad_all(card, 28, 0);
+  lv_obj_set_flex_flow(card, LV_FLEX_FLOW_COLUMN);
+  lv_obj_set_flex_align(card, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+  lv_obj_set_style_pad_row(card, 10, 0);
+  shadow(card, 40, 12);
+  label(card, title, F_XL, INK);
+  if (!task.empty()) {
+    lv_obj_t* t = label(card, std::string(LV_SYMBOL_OK) + "  " + task, F_M, INK);
+    lv_label_set_long_mode(t, LV_LABEL_LONG_DOT);
+    lv_obj_set_width(t, 700);
+    lv_obj_set_style_text_align(t, LV_TEXT_ALIGN_CENTER, 0);
+  }
+  label(card, left, F_L, YELLOW);
+  lv_obj_align(card, LV_ALIGN_CENTER, 0, 60);
+  lv_timer_create(cheerEnd, big ? 4200 : 3000, nullptr);
 }
 
 static lv_obj_t* infoBox = nullptr;

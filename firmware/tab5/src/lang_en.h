@@ -75,6 +75,7 @@ static const EnText EN_EXACT[] = {
   {"Läxor och prov", "Homework and tests"}, {"Inga läxor eller prov just nu.", "No homework or tests right now."},
   {"Det finns inget inläst material att lyssna på. Fota sidorna i Pluggis-appen.", "There's no material to listen to. Take photos of the pages in the Pluggis app."},
   {"Pluggis gör bokens frågor till ett prov ...", "Pluggis is turning the book questions into a test ..."},
+  {"Bra jobbat!", "Well done!"}, {"Dagens plan klar!", "Today's plan is done!"}, {"Allt för idag är klart!", "Everything for today is done!"},
   {"Med frågor", "With questions"}, {"Lyssna med frågor", "Listen with questions"}, {"Utan frågor", "Without questions"}, {"Hoppa över frågorna", "Skip the questions"},
   {"Pluggis gör frågor om det du ska lyssna på ...", "Pluggis is making questions about what you will hear ..."},
   {"Förra sida", "Previous page"}, {"Nästa sida", "Next page"}, {"Spela", "Play"}, {"Paus", "Pause"}, {"Fortsätt", "Continue"},
@@ -117,7 +118,7 @@ static const EnText EN_EXACT[] = {
 static const EnText EN_TEMPLATES[] = {
   {"Lösenord för {0}", "Password for {0}"}, {"{0} frågor", "{0} questions"}, {"Kod {0}", "Code {0}"}, {"Elevkod {0}", "Student code {0}"},
   {"{0} av {1}  ·  {2} rätt", "{0} of {1}  ·  {2} right"}, {"Ledtråd: {0}", "Hint: {0}"}, {"Förklara: {0}", "Explain: {0}"},
-  {"{0} av {1} poäng", "{0} of {1} points"}, {"Fråga {0} av {1}", "Question {0} of {1}"}, {"Bokens frågor ({0})", "Book questions ({0})"}, {"Fråga {0} av {1} om det du hörde", "Question {0} of {1} about what you heard"}, {"Ditt svar: {0}", "Your answer: {0}"}, {"Rätt svar: {0}", "Right answer: {0}"}, {"Ett bra svar: {0}", "A good answer: {0}"},
+  {"{0} av {1} poäng", "{0} of {1} points"}, {"Fråga {0} av {1}", "Question {0} of {1}"}, {"Kvar idag: {0} moment, {1} min", "Left today: {0} tasks, {1} min"}, {"Bokens frågor ({0})", "Book questions ({0})"}, {"Fråga {0} av {1} om det du hörde", "Question {0} of {1} about what you heard"}, {"Ditt svar: {0}", "Your answer: {0}"}, {"Rätt svar: {0}", "Right answer: {0}"}, {"Ett bra svar: {0}", "A good answer: {0}"},
   {"Fack {0} av 5", "Box {0} of 5"}, {"{0} av {1}", "{0} of {1}"},
   {"Prov: {0}", "Test: {0}"}, {"Läxa: {0}", "Homework: {0}"}, {"Kort: {0}", "Cards: {0}"}, {"Glosförhör: {0}", "Vocabulary quiz: {0}"},
   {"Snabbquiz: {0}", "Quick quiz: {0}"}, {"Lucktext: {0}", "Fill in the gap: {0}"}, {"Förklara: {0}", "Explain: {0}"},

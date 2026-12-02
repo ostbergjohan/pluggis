@@ -66,6 +66,13 @@ public final class DeviceMessages {
     }
 
     /** Poäng delades ut – visa "+3" och veckosumman. */
+    /** Fira ett avbockat moment i planen: fyrverkeri och applåder (större när hela dagen är klar). */
+    public record Celebrate(String type, String task, boolean dayDone, int leftItems, int leftMinutes) {
+        public Celebrate(String task, boolean dayDone, int leftItems, int leftMinutes) {
+            this("celebrate", task, dayDone, leftItems, leftMinutes);
+        }
+    }
+
     public record Points(String type, int delta, long weekTotal, String reason) {
         public Points(int delta, long weekTotal, String reason) {
             this("points", delta, weekTotal, reason);

@@ -427,6 +427,11 @@ int main() {
   ui::toast("+5 p");
   run(500);
   save("17-notis");
+  run(3000);
+  ui::celebrate("Bra jobbat!", "Lyssna med frågor: s. 46–52 om cellandning", "Kvar idag: 2 moment, 35 min", false);
+  run(300);
+  save("25-fira");
+  run(4000);
   // ---- samma skärmar på engelska (elev med språket English)
   ui::setEnglish(true);
   run(3000);   // notisen från förra bilden hinner försvinna
