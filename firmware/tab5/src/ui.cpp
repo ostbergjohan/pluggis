@@ -58,6 +58,7 @@ static void onClick(lv_event_t* e) {
   intptr_t v = (intptr_t)lv_event_get_user_data(e);
   queue.push_back({(Act)(v >> 16), (int)(int16_t)(v & 0xFFFF)});
 }
+void clearActions() { queue.clear(); }
 bool poll(Action& out) {
   if (queue.empty()) return false;
   out = queue.front();
@@ -369,6 +370,7 @@ static lv_obj_t* ring(lv_obj_t* p, int x, int y, int size, int pct, uint32_t col
   return a;
 }
 
+static void gearTurn(void* o, int32_t v) { lv_obj_set_style_transform_rotation((lv_obj_t*)o, v, 0); }
 static lv_obj_t* spinner(lv_obj_t* p, int size) {
   lv_obj_t* s = lv_spinner_create(p);
   lv_spinner_set_anim_params(s, 1000, 240);
@@ -378,6 +380,24 @@ static lv_obj_t* spinner(lv_obj_t* p, int size) {
   lv_obj_set_style_arc_width(s, 10, LV_PART_INDICATOR);
   lv_obj_set_style_arc_color(s, C(YELLOW), LV_PART_INDICATOR);
   lv_obj_set_style_arc_rounded(s, true, LV_PART_INDICATOR);
+  if (size >= 90) {
+    // ett kugghjul i mitten som snurrar åt andra hållet
+    lv_obj_t* g = label(s, LV_SYMBOL_SETTINGS, F_L, YELLOW, LV_TEXT_ALIGN_CENTER);
+    lv_obj_set_size(g, 56, 56);
+    lv_obj_center(g);
+    lv_obj_set_style_text_align(g, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_set_style_pad_top(g, 6, 0);
+    lv_obj_set_style_transform_pivot_x(g, 28, 0);
+    lv_obj_set_style_transform_pivot_y(g, 28, 0);
+    lv_anim_t a;
+    lv_anim_init(&a);
+    lv_anim_set_var(&a, g);
+    lv_anim_set_exec_cb(&a, gearTurn);
+    lv_anim_set_values(&a, 3600, 0);
+    lv_anim_set_duration(&a, 2400);
+    lv_anim_set_repeat_count(&a, LV_ANIM_REPEAT_INFINITE);
+    lv_anim_start(&a);
+  }
   return s;
 }
 
@@ -810,6 +830,30 @@ void celebrate(const std::string& title, const std::string& task, const std::str
   label(card, left, F_L, YELLOW);
   lv_obj_align(card, LV_ALIGN_CENTER, 0, 60);
   lv_timer_create(cheerEnd, big ? 4200 : 3000, nullptr);
+}
+
+static lv_obj_t* waitBox = nullptr;
+void waiting(const std::string& text, const std::string& sub) {
+  if (waitBox) lv_obj_delete(waitBox);
+  waitBox = nullptr;
+  if (text.empty()) return;
+  waitBox = box(lv_layer_top());
+  lv_obj_add_flag(waitBox, LV_OBJ_FLAG_CLICKABLE);   // inga tryck igenom medan Pluggis tänker
+  lv_obj_set_size(waitBox, W, H);
+  lv_obj_set_style_bg_color(waitBox, lv_color_black(), 0);
+  lv_obj_set_style_bg_opa(waitBox, LV_OPA_60, 0);
+  lv_obj_t* c = panel(waitBox, SURFACE, 30);
+  lv_obj_set_size(c, 620, 380);
+  lv_obj_center(c);
+  shadow(c, 40, 10);
+  lv_obj_t* s = spinner(c, 130);
+  lv_obj_align(s, LV_ALIGN_TOP_MID, 0, 36);
+  lv_obj_t* t = label(c, text, F_L, INK, LV_TEXT_ALIGN_CENTER);
+  lv_obj_align(t, LV_ALIGN_TOP_MID, 0, 196);
+  if (!sub.empty()) {
+    lv_obj_t* u = label(c, sub, F_M, MUTED, LV_TEXT_ALIGN_CENTER);
+    lv_obj_align(u, LV_ALIGN_TOP_MID, 0, 256);
+  }
 }
 
 static lv_obj_t* infoBox = nullptr;

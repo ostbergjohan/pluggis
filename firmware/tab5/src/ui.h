@@ -131,6 +131,10 @@ void hideBoot();
 void buildMessage(const std::string& text, bool busy, const std::string& hint = "");
 /** Liten notis uppe till höger som glider in och försvinner ("+5"). */
 void toast(const std::string& text);
+/** Ruta med kugghjul som snurrar medan Pluggis gör frågor (tom text = stäng). */
+void waiting(const std::string& text, const std::string& sub = "");
+/** Glöm tryck som kom medan Tab5 väntade på servern. */
+void clearActions();
 /** Fira ett avbockat moment: fyrverkeri och en ruta med vad som är kvar idag (big = hela dagen klar). */
 void celebrate(const std::string& title, const std::string& task, const std::string& left, bool big);
 /** En ruta med text över allt annat (t.ex. anslutningsstatus); stängs med ett tryck (eller info("", "")). */

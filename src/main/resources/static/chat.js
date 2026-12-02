@@ -1035,7 +1035,6 @@ async function openPractice(kind, homeworkId) {
   const start = { quiz: () => makeQuiz(homeworkId, 'quiz'), cloze: () => makeQuiz(homeworkId, 'cloze'), vocab: () => makeQuiz(homeworkId, 'vocab'),
     explain: () => explainFor(homeworkId), exam: () => startExam(homeworkId),
     match: () => startMatch(homeworkId), order: () => startOrder(homeworkId) }[kind] || (() => makeQuiz(homeworkId, 'quiz'));
-  toast(kind === 'match' ? 'Startar …' : 'Pluggis gör övningen …');
   start();
 }
 
@@ -1045,7 +1044,8 @@ async function makeQuiz(homeworkId, mode, btn) {
   const label = btn ? btn.closest('button').innerHTML : '';
   if (btn) { btn = btn.closest('button'); btn.disabled = true; btn.innerHTML = '⏳<span>Pluggis gör frågor…</span><small>tar några sekunder</small>'; }
   try {
-    const r = await api('/api/flashcards/quiz', { method: 'POST', body: { homeworkId, mode, count: countState.chosen, focus: focusOf(homeworkId) || null } });
+    const r = await waiting('Pluggis gör frågor', 'tar några sekunder',
+      api('/api/flashcards/quiz', { method: 'POST', body: { homeworkId, mode, count: countState.chosen, focus: focusOf(homeworkId) || null } }));
     if (r.note) toast(r.note);
     practiceDeck({ deck: r.deck, dueNow: r.cardCount, vocab: mode === 'vocab' });
   } catch (e) {
@@ -1149,8 +1149,10 @@ async function startMatch(homeworkId, btn) {
   const label = btn ? btn.innerHTML : '';
   if (btn) { btn.disabled = true; btn.innerHTML = '⏳<span>Pluggis gör par…</span>'; }
   try {
-    const r = await api('/api/flashcards/quiz', { method: 'POST', body: { homeworkId, mode: 'quiz', count: 10, focus: focusOf(homeworkId) || null } });
-    cards = await api(`/api/flashcards/decks/${r.deck.id}/cards`);
+    cards = await waiting('Pluggis gör par', 'tar några sekunder', (async () => {
+      const r = await api('/api/flashcards/quiz', { method: 'POST', body: { homeworkId, mode: 'quiz', count: 10, focus: focusOf(homeworkId) || null } });
+      return api(`/api/flashcards/decks/${r.deck.id}/cards`);
+    })());
   } catch (e) { toast(e.message, true); return; }
   finally { if (btn) { btn.disabled = false; btn.innerHTML = label; } }
   const usable = cards.filter(c => c.back && c.back.length <= 70 && c.front.length <= 90)
@@ -1238,7 +1240,8 @@ async function startOrder(homeworkId, btn) {
   if (btn) { btn.disabled = true; btn.innerHTML = '⏳<span>Pluggis letar ordningar…</span><small>tar några sekunder</small>'; }
   let g;
   try {
-    g = await api('/api/games/order', { method: 'POST', body: { homeworkId, focus: focusOf(homeworkId) || null } });
+    g = await waiting('Pluggis letar ordningar', 'tar några sekunder',
+      api('/api/games/order', { method: 'POST', body: { homeworkId, focus: focusOf(homeworkId) || null } }));
   } catch (e) {
     toast(e.message || 'Det gick inte just nu', true);
     if (btn) { btn.disabled = false; btn.innerHTML = label; }
@@ -1322,7 +1325,8 @@ async function startExam(homeworkId, btn, mode) {
   if (btn) { btn.disabled = true; btn.innerHTML = '⏳<span>Pluggis gör provet…</span><small>tar en halv minut</small>'; }
   let ex;
   try {
-    ex = await api('/api/exam/start', { method: 'POST', body: { homeworkId, count: countState.chosen, focus: mode ? null : focusOf(homeworkId) || null, mode: mode || null } });
+    ex = await waiting(mode === 'book' ? 'Pluggis gör bokens frågor till ett prov' : 'Pluggis gör provet', 'tar en halv minut',
+      api('/api/exam/start', { method: 'POST', body: { homeworkId, count: countState.chosen, focus: mode ? null : focusOf(homeworkId) || null, mode: mode || null } }));
   } catch (e) {
     toast(e.message || 'Det gick inte just nu', true);
     if (btn) { btn.disabled = false; btn.innerHTML = label; }
@@ -1438,7 +1442,8 @@ async function explainFor(homeworkId, btn) {
   if (btn) { btn.disabled = true; btn.innerHTML = '⏳<span>Pluggis funderar…</span><small>tar några sekunder</small>'; }
   let r;
   try {
-    r = await api('/api/explain/start', { method: 'POST', body: { homeworkId, focus: focusOf(homeworkId) || null } });
+    r = await waiting('Pluggis väljer något att förklara', 'tar några sekunder',
+      api('/api/explain/start', { method: 'POST', body: { homeworkId, focus: focusOf(homeworkId) || null } }));
   } catch (e) {
     toast(e.message || 'Det gick inte just nu', true);
     if (btn) { btn.disabled = false; btn.innerHTML = label; }
@@ -2006,7 +2011,7 @@ function listenPlayer(x, material) {
     if (asked.has(key)) return;
     if (!qs[key] && qLoading) {   // frågorna är på väg: vänta en stund, annars fortsätt utan
       now.textContent = 'Pluggis gör frågor …';
-      await Promise.race([qLoading, new Promise(r => setTimeout(r, 12000))]);
+      await waiting('Pluggis gör frågor', 'om det du nyss hörde', Promise.race([qLoading, new Promise(r => setTimeout(r, 12000))]));
     }
     const list = qs[key];
     asked.add(key);
@@ -2415,3 +2420,21 @@ function applause(seconds) {
 document.addEventListener('pointerdown', () => {
   try { cheerAudio = cheerAudio || new (window.AudioContext || window.webkitAudioContext)(); if (cheerAudio.state === 'suspended') cheerAudio.resume(); } catch { /* inget ljud */ }
 }, { once: true });
+
+/**
+ * Medan Pluggis gör frågor (Claude tänker): en ruta med ett kugghjul som snurrar, så att det syns att något händer.
+ * Visas först efter en kort stund, så att snabba svar inte blinkar till.
+ */
+function waiting(text, sub, promise) {
+  let box = null;
+  const timer = setTimeout(() => {
+    box = h('div', { class: 'wait-layer', role: 'status', 'aria-live': 'polite' },
+      h('div', { class: 'wait-card' },
+        h('div', { class: 'wait-gears', 'aria-hidden': 'true' }, h('span', { class: 'gear g1' }, '⚙️'), h('span', { class: 'gear g2' }, '⚙️')),
+        h('div', { class: 'wait-text' }, text, h('span', { class: 'wait-dots' }, h('i', {}, '.'), h('i', {}, '.'), h('i', {}, '.'))),
+        sub ? h('div', { class: 'wait-sub' }, sub) : null));
+    document.body.append(box);
+  }, 250);
+  const done = () => { clearTimeout(timer); if (box) box.remove(); };
+  return Promise.resolve(promise).then(v => { done(); return v; }, e => { done(); throw e; });
+}

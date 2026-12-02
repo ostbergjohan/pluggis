@@ -424,3 +424,20 @@ main { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; display: fl
 .cheer-task { margin-top: 6px; opacity: .85; }
 .cheer-left { margin-top: 10px; font-weight: 600; color: #fec434; }
 @keyframes cheer-pop { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+/* Medan Pluggis gör frågor: kugghjul som snurrar */
+.wait-layer { position: fixed; inset: 0; z-index: 190; display: grid; place-items: center; background: rgba(0,0,0,.45); animation: wait-in .2s ease; }
+.wait-card { min-width: 240px; max-width: 86vw; padding: 26px 30px 22px; border-radius: 20px; text-align: center;
+  background: var(--panel, #fff); color: var(--ink, inherit); box-shadow: 0 12px 40px rgba(0,0,0,.3); }
+.wait-gears { position: relative; width: 96px; height: 84px; margin: 0 auto 10px; }
+.gear { position: absolute; line-height: 1; }
+.gear.g1 { left: 6px; top: 6px; font-size: 56px; animation: gear-spin 2.4s linear infinite; }
+.gear.g2 { right: 2px; bottom: 0; font-size: 36px; animation: gear-spin 1.6s linear infinite reverse; }
+.wait-text { font-weight: 700; font-size: 18px; }
+.wait-sub { margin-top: 4px; opacity: .7; font-size: 14px; }
+.wait-dots i { font-style: normal; animation: wait-dot 1.2s infinite; }
+.wait-dots i:nth-child(2) { animation-delay: .2s; } .wait-dots i:nth-child(3) { animation-delay: .4s; }
+@keyframes gear-spin { to { transform: rotate(360deg); } }
+@keyframes wait-dot { 0%, 100% { opacity: .2; } 50% { opacity: 1; } }
+@keyframes wait-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .gear, .wait-dots i { animation-duration: 6s; } }

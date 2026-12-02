@@ -604,8 +604,34 @@ static constexpr int ROUND = 10;
 static String practiceId;
 static uint32_t practiceActive = 0, lastTouchAt = 0, lastActiveTick = 0;
 
+// Medan ett långt anrop väntar (Claude gör frågor) får skärmen leva vidare: en egen task ritar LVGL så att
+// kugghjulet och snurran rör sig. Huvudloopen rör inte LVGL under tiden (den väntar i anropet).
+static volatile bool lvPump = false;
+static SemaphoreHandle_t lvPumpLock = nullptr;
+static void lvPumpTask(void*) {
+  for (;;) {
+    if (lvPump && lvPumpLock && xSemaphoreTake(lvPumpLock, 0) == pdTRUE) {
+      if (lvPump) lv_timer_handler();
+      xSemaphoreGive(lvPumpLock);
+    }
+    vTaskDelay(pdMS_TO_TICKS(25));
+  }
+}
+struct LvPump {
+  bool on;
+  explicit LvPump(bool want) : on(want && lvPumpLock) { if (on) lvPump = true; }
+  ~LvPump() {
+    if (!on) return;
+    lvPump = false;
+    xSemaphoreTake(lvPumpLock, portMAX_DELAY);   // vänta tills tasken ritat klart
+    xSemaphoreGive(lvPumpLock);
+    ui::clearActions();                          // tryck under väntan gäller inte
+  }
+};
+
 static int api(const char* method, const String& path, const String& body, JsonDocument* out, uint32_t timeoutMs = 10000) {
   if (WiFi.status() != WL_CONNECTED) return -1;
+  LvPump pump(timeoutMs >= 30000);
   WiFiClient client;
   HTTPClient http;
   String url = String("http://") + cfg.host.c_str() + ":" + cfg.port + path +
@@ -1670,9 +1696,11 @@ static void loadListenQuestions() {
   qBusy = true;
   dirtyOva = true;
   redraw();
+  ui::waiting("Pluggis gör frågor", "om det du ska lyssna på");
   JsonDocument doc;
   int code = api("POST", "/api/homework/" + String(hwCur.id) + "/listen-questions", body, &doc, 120000);
   qBusy = false;
+  ui::waiting("");
   if (code != 200) {
     Serial.printf("[pluggis] lyssna med frågor: inga frågor (%d)\n", code);
     ovaMessage = "Kunde inte göra frågor just nu – uppläsningen fortsätter utan.";
@@ -3664,6 +3692,8 @@ void setup() {
   setupLvgl();
   fetchLock = xSemaphoreCreateMutex();
   // Uppläsningen hämtar ljud i en egen tråd. Räcker inte det interna minnet läggs dess stack i PSRAM.
+  lvPumpLock = xSemaphoreCreateMutex();
+  xTaskCreatePinnedToCore(lvPumpTask, "pluggis-lvpump", 6144, nullptr, 1, nullptr, 0);
   if (xTaskCreatePinnedToCore(fetchTask, "pluggis-fetch", 12288, nullptr, 1, nullptr, 0) != pdPASS) {
     Serial.printf("[pluggis] uppläsningens tråd: för lite internt minne (%u byte) – försöker med PSRAM\n",
                   (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL));
