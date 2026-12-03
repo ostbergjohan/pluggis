@@ -488,7 +488,11 @@ function onServer(m) {
       break;
     case 'take_photo': openUpload(); break;
     case 'open_practice': openPractice(m.kind, m.homeworkId); break;
-    case 'celebrate': celebrate(m); break;
+    case 'celebrate':
+      // Momentet med timern blev klart (läsningen slut, provet inlämnat): timern behövs inte längre
+      if (Run.on && !Run.kinds && Run.item && m.task === Run.item.task) runStop(true);
+      celebrate(m);
+      break;
     default: break;
   }
 }
@@ -697,6 +701,7 @@ function planAction(item) {
       const p = pagesIn(item.task);
       S.readRange = { homeworkId: item.homeworkId, from: p ? p.from : 0, to: p ? p.to : 0, planItemId: item.id, task: item.task, withQ: withQuestions };
       S.openHomework = item.homeworkId;
+      planTimer(item);   // nedräkning och avbryt överst
       show('laxor');
     };
     // Lyssna med frågor i första hand; bara lyssna finns kvar som andra val
@@ -711,7 +716,7 @@ function planAction(item) {
   // Testprovet är ett eget pass; övriga övningar blir ett övningspass med timer (se Run)
   return h('button', { class: 'small-btn', style: 'margin-left:8px', onclick: (e) => {
     stop(e);
-    if (kind === 'exam') { S.examPlanItem = item; openPractice(kind, item.homeworkId); } else runStart(item, kind);
+    if (kind === 'exam') { S.examPlanItem = item; planTimer(item); openPractice(kind, item.homeworkId); } else runStart(item, kind);
   } }, '▶ Starta');
 }
 
@@ -726,15 +731,40 @@ function runStart(item, first) {
   const start = first === 'mix' || !order.includes(first) ? 'quiz' : first;
   Object.assign(Run, { on: true, item, homeworkId: item.homeworkId, kinds: [start, ...order.filter(k => k !== start)], next: 1,
     endsAt: Date.now() + Math.max(5, Math.min(60, item.minutes || 15)) * 60000 });
-  const bar = h('div', { id: 'runBar', style: 'display:flex;align-items:center;gap:10px;padding:8px 14px;background:#FEC434;color:#022153;font-weight:600;font-size:15px' },
-    h('span', { id: 'runTime' }, ''), h('span', { style: 'flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap' }, item.task),
-    h('button', { class: 'small-btn', onclick: runNext }, 'Nästa övning ›'),
-    h('button', { class: 'small-btn', title: 'Avsluta passet', onclick: () => { if (confirm('Avsluta övningspasset?')) runStop(true); } }, '✕'));
+  runBar(item);
+  openPractice(Run.kinds[0], Run.homeworkId);
+}
+
+/** Lyssna eller testprov från planen: bara nedräkningen och Avbryt (inga övningar som byts av). */
+function planTimer(item) {
+  if (Run.on) runStop(true);
+  Object.assign(Run, { on: true, item, homeworkId: item.homeworkId, kinds: null, next: 0,
+    endsAt: Date.now() + Math.max(1, Math.min(90, item.minutes || 15)) * 60000 });
+  runBar(item);
+}
+
+/** Gula raden överst (syns i alla vyer): tid kvar, momentet, Nästa övning (bara övningspass) och Avbryt. */
+function runBar(item) {
+  const bar = h('div', { id: 'runBar', class: 'run-bar' },
+    h('span', { id: 'runTime', class: 'run-time' }, ''),
+    h('span', { class: 'run-task' }, item.task),
+    Run.kinds ? h('button', { class: 'small-btn', onclick: runNext }, 'Nästa övning ›') : null,
+    h('button', { class: 'small-btn', title: 'Avbryt passet', onclick: () => { if (confirm(`Avbryta "${item.task}"?`)) runCancel(); } }, '✕ Avbryt'),
+    h('div', { class: 'run-track' }, h('div', { id: 'runFill', class: 'run-fill' })));
+  Run.total = Run.endsAt - Date.now();
   document.getElementById('runBar')?.remove();
   document.body.insertBefore(bar, document.getElementById('view'));
+  clearInterval(Run.timer);
   Run.timer = setInterval(runTick, 1000);
   runTick();
-  openPractice(Run.kinds[0], Run.homeworkId);
+}
+
+/** Avbryt: timern stannar, uppläsningen tystnar, och momentet bockas inte av. */
+function runCancel() {
+  const listening = Run.on && !Run.kinds;
+  runStop(true);
+  if (listening && typeof stopReading === 'function') stopReading();
+  toast('Passet avbrutet');
 }
 
 function runNext() {
@@ -750,7 +780,32 @@ function runTick() {
   const left = Math.max(0, Run.endsAt - Date.now());
   const el = document.getElementById('runTime');
   if (el) el.textContent = `⏱ ${clock(left)}`;
-  if (left <= 0) runStop(false);
+  const fill = document.getElementById('runFill');
+  if (fill && Run.total) fill.style.width = `${Math.round(100 * left / Run.total)}%`;
+  if (left <= 0) {
+    if (Run.kinds) runStop(false);
+    else runTimeUp();
+  }
+}
+
+/** Tiden för ett lyssna-moment eller testprov är slut: inget avbryts, eleven väljer själv. */
+function runTimeUp() {
+  const item = Run.item;
+  runStop(true);
+  const sheet = $('#sheet');
+  const close = () => { sheet.hidden = true; sheet.replaceChildren(); };
+  sheet.replaceChildren(h('div', { class: 'panel' },
+    h('h2', {}, '⏰ Tiden är slut'),
+    h('p', {}, `${item.minutes || 15} minuter har gått. Är du klar, eller vill du köra klart?`),
+    h('div', { class: 'box', style: 'padding:12px 14px;font-weight:600' }, item.task),
+    h('div', { class: 'actions' },
+      h('button', { onclick: close }, 'Kör klart'),
+      h('button', { class: 'go', onclick: async () => {
+        close();
+        try { await api(`/api/plan/items/${item.id}/done?deviceId=${enc(S.deviceId)}`, { method: 'POST' }); item.done = true; refreshPoints(); }
+        catch (e) { toast(e.message, true); }
+      } }, '✓ Klar'))));
+  sheet.hidden = false;
 }
 
 /** Passet är slut (eller avslutat): övningstiden skickas, och momentet bockas av när tiden gått ut. */
@@ -759,8 +814,8 @@ async function runStop(early) {
   Run.on = false;
   clearInterval(Run.timer);
   document.getElementById('runBar')?.remove();
-  Practice.end(false);
-  if (early) return;
+  if (Run.kinds) Practice.end(false);   // övningspass: spara övningstiden (lyssna och prov sköter sin egen)
+  if (early || !Run.kinds) return;
   const item = Run.item;
   let ticked = false;
   try { await api(`/api/plan/items/${item.id}/done?deviceId=${enc(S.deviceId)}`, { method: 'POST' }); ticked = true; refreshPoints(); } catch { /* tyst */ }
