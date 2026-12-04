@@ -77,6 +77,7 @@ public class FamilyController {
         m.put("azureRegion", families.azureRegion(id) == null ? "" : families.azureRegion(id));
         // Ägaren: nycklarna i .env gäller när inga är inlagda här
         m.put("envClaude", f.isOwner() && claude.config().apiKey() != null && !claude.config().apiKey().isBlank());
+        m.put("envAzure", f.isOwner() && ak == null && azure.enabled());   // AZURE_SPEECH_KEY i .env
         m.put("parents", families.parents(id).stream().map(a -> Map.of("id", a.getId(), "email", a.getEmail(),
                 "self", a.getId().equals(me.getId()), "verified", a.isVerified())).toList());
         m.put("mail", mail.configured());
@@ -148,25 +149,53 @@ public class FamilyController {
 
     @GetMapping("/api/families")
     public List<Map<String, Object>> list() {
-        return families.list();
+        return withOwnerEnv(families.list());
+    }
+
+    /**
+     * Ägarens familj kan ha nycklarna i .env (eller köra på abonnemanget) i stället för inlagda i admin – visa dem
+     * också som "ja". Anropet görs av ägaren, så Claude- och Azure-kollarna gäller ägarens familj.
+     */
+    private List<Map<String, Object>> withOwnerEnv(List<Map<String, Object>> list) {
+        for (Map<String, Object> m : list) {
+            if (!Boolean.TRUE.equals(m.get("owner"))) {
+                continue;
+            }
+            if (!Boolean.TRUE.equals(m.get("claudeKey"))) {
+                if (claude.hasApiKey()) {
+                    m.put("claudeKey", true);
+                    m.put("claudeVia", ".env");
+                } else if (se.ostberg.pluggis.claude.ClaudeCodeRunner.token() != null) {
+                    m.put("claudeKey", true);
+                    m.put("claudeVia", "abonnemang");
+                }
+            } else if (se.ostberg.pluggis.claude.ClaudeCodeRunner.token() != null) {
+                m.put("claudeVia", "nyckel + abonnemang");
+            }
+            if (!Boolean.TRUE.equals(m.get("azureKey")) && azure.enabled()) {
+                m.put("azureKey", true);
+                m.put("azureVia", ".env");
+            }
+        }
+        return list;
     }
 
     @PostMapping("/api/families/{id}/approve")
     public List<Map<String, Object>> approve(@PathVariable long id) {
         families.approve(id, null);
-        return families.list();
+        return withOwnerEnv(families.list());
     }
 
     @PostMapping("/api/families/{id}/disable")
     public List<Map<String, Object>> disable(@PathVariable long id) {
         families.disable(id);
-        return families.list();
+        return withOwnerEnv(families.list());
     }
 
     @DeleteMapping("/api/families/{id}")
     public List<Map<String, Object>> delete(@PathVariable long id) {
         families.delete(id);
-        return families.list();
+        return withOwnerEnv(families.list());
     }
 
     @GetMapping("/api/server/mail")

@@ -2055,8 +2055,8 @@ function familyPanel() {
   const panel = h('section', { class: 'panel' }, h('h2', {}, 'Familj'), h('div', { class: 'empty' }, '…'));
   const paint = (f) => {
     const name = h('input', { value: f.name || '' });
-    const claude = h('input', { type: 'password', autocomplete: 'off', placeholder: f.claudeKey ? `Inlagd: ${f.claudeHint}` : 'sk-ant-…' });
-    const azure = h('input', { type: 'password', autocomplete: 'off', placeholder: f.azureKey ? `Inlagd: ${f.azureHint}` : 'Key 1 från Azure' });
+    const claude = h('input', { type: 'password', autocomplete: 'off', placeholder: f.claudeKey ? `Inlagd: ${f.claudeHint}` : f.envClaude ? 'Finns i .env – klistra in här i stället' : 'sk-ant-…' });
+    const azure = h('input', { type: 'password', autocomplete: 'off', placeholder: f.azureKey ? `Inlagd: ${f.azureHint}` : f.envAzure ? 'Finns i .env – klistra in här i stället' : 'Key 1 från Azure' });
     const region = h('input', { value: f.azureRegion || '', placeholder: 'swedencentral' });
     const parentEmail = h('input', { type: 'email', placeholder: 'den andra förälderns e-post' });
     const status = (on, label) => h('span', { class: 'tag' + (on ? ' ok' : ' late') }, on ? `✓ ${label}` : `Ingen ${label.toLowerCase()}`);
@@ -2088,7 +2088,7 @@ function familyPanel() {
 
       f.owner ? subscriptionTokenBox() : null,
 
-      h('h2', { style: 'margin-top:22px' }, 'Azure-röster ', status(f.azureKey, 'nyckel')),
+      h('h2', { style: 'margin-top:22px' }, 'Azure-röster ', status(f.azureKey || f.envAzure, 'nyckel')),
       h('p', { class: 'item-meta' }, 'Valfritt. Naturligare röster för uppläsningen. Utan nyckel används Piper, som också låter bra.'),
       info('Så skaffar ni en nyckel', 'portal.azure.com → Skapa resurs → Speech. Välj region Sweden Central och prisnivå Free F0 (500 000 tecken i månaden gratis, kan inte debiteras). Kopiera Key 1 och regionen hit.'),
       h('div', { class: 'keyrow' }, azure, region,
@@ -2158,7 +2158,7 @@ function familiesPanel() {
           h('div', { class: 'grow' },
             h('div', { class: 'item-title' }, f.name, ' ', h('span', { class: `tag ${cls}` }, f.owner ? 'Du' : label)),
             h('div', { class: 'item-meta' }, (f.parents || []).map(p => p.email + (p.verified ? '' : ' (e-post ej bekräftad)')).join(', ')),
-            h('div', { class: 'item-meta' }, `Elever: ${(f.students || []).join(', ') || '–'} · Claude-nyckel: ${f.claudeKey ? 'ja' : 'nej'} · Azure: ${f.azureKey ? 'ja' : 'nej'}`),
+            h('div', { class: 'item-meta' }, `Elever: ${(f.students || []).join(', ') || '–'} · Claude: ${f.claudeKey ? 'ja' + (f.claudeVia ? ` (${f.claudeVia})` : '') : 'nej'} · Azure: ${f.azureKey ? 'ja' + (f.azureVia ? ` (${f.azureVia})` : '') : 'nej'}`),
             h('div', { class: 'item-meta' }, `Skapad ${new Date(f.createdAt).toLocaleDateString(I18N.locale())}`)),
           f.owner ? null : h('div', { class: 'toolbar' },
             f.status !== 'ACTIVE' ? h('button', { class: 'primary small', onclick: act(`/api/families/${f.id}/approve`, 'POST', 'Godkänd') }, '✓ Godkänn') : null,
