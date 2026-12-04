@@ -1,4 +1,4 @@
-FROM python:3.11-slim
+FROM python:3.15-slim
 
 # ffmpeg för att avkoda webm/opus/ogg från webbläsare och enheter
 RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg curl \
