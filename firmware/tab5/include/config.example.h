@@ -12,7 +12,7 @@
 // Det går också att skriva https://datorn.tailnet.ts.net direkt på skärmen (Inställningar → Server).
 #define PLUGGIS_TLS         false
 
-// Elevens kod (5 tecken, samma som i elevchatten – admin → Inställningar → Elever). Den räcker: servern vet
+// Elevens kod (10 tecken, samma som i elevchatten – admin → Inställningar → Elever). Den räcker: servern vet
 // vilken elev koden hör till, och skärmen når bara den elevens läxor, plan och poäng.
 #define PLUGGIS_CODE        "ABCDE"
 

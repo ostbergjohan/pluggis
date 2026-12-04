@@ -18,7 +18,9 @@ public class StudentService {
     private static final Logger log = LoggerFactory.getLogger(StudentService.class);
     /** Inga 0/O, 1/I/L – lätt att läsa och skriva på en telefon. */
     static final String ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-    public static final int CODE_LENGTH = 5;
+    /** Nya koder: 10 tecken (31^10 ≈ 8·10^14 kombinationer). Äldre koder med 5 tecken gäller tills de byts. */
+    public static final int CODE_LENGTH = 10;
+    public static final int OLD_CODE_LENGTH = 5;
 
     private final StudentRepository repo;
     private final SettingsService settings;
@@ -217,7 +219,7 @@ public class StudentService {
             return null;
         }
         String c = code.replaceAll("[\\s-]", "").toUpperCase(Locale.ROOT);
-        return c.length() == CODE_LENGTH && c.chars().allMatch(ch -> ALPHABET.indexOf(ch) >= 0
+        return (c.length() == CODE_LENGTH || c.length() == OLD_CODE_LENGTH) && c.chars().allMatch(ch -> ALPHABET.indexOf(ch) >= 0
                 || "01IOL".indexOf(ch) >= 0) ? c : null;
     }
 

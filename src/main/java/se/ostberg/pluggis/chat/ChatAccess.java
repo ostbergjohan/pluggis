@@ -70,7 +70,7 @@ public class ChatAccess {
     }
 
     /**
-     * Elevens kod (5 tecken) → eleven. Den äldre långa elevlänken (#t=…) gäller fortfarande för första eleven.
+     * Elevens kod (10 tecken, äldre 5) → eleven. Den äldre långa elevlänken (#t=…) gäller fortfarande för första eleven.
      */
     public Optional<Long> studentFor(String token) {
         if (token == null || token.isBlank()) {

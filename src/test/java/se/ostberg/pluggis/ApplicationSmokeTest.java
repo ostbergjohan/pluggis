@@ -838,7 +838,7 @@ class ApplicationSmokeTest {
         long lisaId = json(lisa).path("id").asLong();
         String code = json(lisa).path("code").asText();
         String lisaDevice = json(lisa).path("deviceId").asText();
-        assertThat(code).hasSize(5).matches("[A-Z2-9]{5}");
+        assertThat(code).hasSize(10).matches("[A-Z2-9]{10}");
         assertThat(lisaDevice).isEqualTo("lisa");
 
         // Föräldern lägger in en läxa åt Lisa

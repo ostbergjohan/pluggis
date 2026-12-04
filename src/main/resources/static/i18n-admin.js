@@ -519,4 +519,5 @@ I18N.add({
   'Gick inte: {0}': 'Failed: {0}',
   'Nuvarande lösenord': 'Current password',
   'Inloggad som {0}. Föräldravyn kommer ihåg inloggningen i 30 dagar per webbläsare.': 'Logged in as {0}. The parent view remembers the login for 30 days per browser.',
+  'Kort kod (5 tecken). Tryck 🔄 Ny kod för en säkrare kod med 10 tecken – skriv sedan in den i elevappen och på Tab5.': 'Short code (5 characters). Press 🔄 New code for a safer 10-character code – then enter it in the student app and on the Tab5.',
 });

@@ -1726,7 +1726,7 @@ views.guide = async (main) => {
       note(L('Bara text skickas till Azure (det som ska läsas upp), aldrig elevens röst. Tar gratisgränsen slut tar Piper över av sig själv.', "Only text is sent to Azure (what is to be read aloud), never the student's voice. If the free limit runs out, Piper takes over by itself."))),
 
     section('elever', L('3. Elever och koder', '3. Students and codes'), false,
-      h('p', {}, L('Varje elev har en egen kod på 5 tecken. Den är elevens inloggning i appen och på Tab5:an.', "Each student has their own 5-character code. It is the student's login in the app and on the Tab5.")),
+      h('p', {}, L('Varje elev har en egen kod på 10 tecken (visas i två grupper, t.ex. K7M2Q 8HXR4 – mellanslaget behöver inte skrivas). Den är elevens inloggning i appen och på Tab5:an.', "Each student has their own 10-character code (shown in two groups, e.g. K7M2Q 8HXR4 – the space doesn't need to be typed). It is the student's login in the app and on the Tab5.")),
       steps(
         [go('#system/elever', L('System → Elever och koder', 'System → Students and codes')), L(': lägg till en elev per barn (namnet räcker).', ': add a student per child (the name is enough).')],
         L('Koden visas där. Ny kod gör den gamla ogiltig direkt (om den kommit bort).', 'The code is shown there. New code makes the old one invalid immediately (if it got lost).'),
@@ -2209,6 +2209,11 @@ function firmwarePanel() {
   return panel;
 }
 
+/** "K7M2Q8HXR4" → "K7M2Q 8HXR4" (lättare att läsa av och skriva in). */
+function prettyCode(c) {
+  return c && c.length === 10 ? `${c.slice(0, 5)} ${c.slice(5)}` : (c || '');
+}
+
 function studentsPanel() {
   const panel = h('section', { class: 'panel' }, h('h2', {}, 'Elever'),
     h('div', { class: 'empty' }, h('span', { class: 'spinner' })));
@@ -2223,14 +2228,16 @@ function studentsPanel() {
       return h('div', { class: 'student-row' },
         h('div', { class: 'row' },
           h('div', {}, h('label', {}, 'Namn'), name),
-          h('div', {}, h('label', {}, T5('Kod (mobilchatten och Tab5)', 'Kod till mobilchatten')), h('div', { class: 'code' }, s.code))),
+          h('div', {}, h('label', {}, T5('Kod (mobilchatten och Tab5)', 'Kod till mobilchatten')), h('div', { class: 'code' }, prettyCode(s.code)),
+            s.code && s.code.length < 10 ? h('div', { class: 'item-meta', style: 'color:var(--gold)' },
+              'Kort kod (5 tecken). Tryck 🔄 Ny kod för en säkrare kod med 10 tecken – skriv sedan in den i elevappen och på Tab5.') : null)),
         h('div', { class: 'toolbar', style: 'margin-top:8px' },
           h('button', { class: 'small primary', onclick: async (e) => {
             const r = await run(() => api(`/api/students/${s.id}`, { method: 'PUT', body: { name: name.value } }), e.target, 'Sparat');
             if (r) { await loadStudents(); paint(); }
           } }, 'Spara'),
           h('button', { class: 'small', onclick: async () => { try { await navigator.clipboard.writeText(link); toast('Länk med kod kopierad'); } catch { toast(link); } } }, '📋 Kopiera länk'),
-          navigator.share ? h('button', { class: 'small', onclick: () => navigator.share({ title: 'Pluggis', text: `Din kod till Pluggis: ${s.code}`, url: link }).catch(() => {}) }, '📤 Dela') : null,
+          navigator.share ? h('button', { class: 'small', onclick: () => navigator.share({ title: 'Pluggis', text: `Din kod till Pluggis: ${prettyCode(s.code)}`, url: link }).catch(() => {}) }, '📤 Dela') : null,
           h('button', { class: 'small', onclick: async (e) => {
             if (!confirm(`Ny kod för ${s.name || 'eleven'}? Den gamla slutar fungera.`)) return;
             const r = await run(() => api(`/api/students/${s.id}/code`, { method: 'POST' }), e.target, 'Ny kod');

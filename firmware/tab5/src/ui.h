@@ -203,7 +203,7 @@ void firmwareProgress(int percent, const std::string& text);
 /** En textruta med tangentbord (elevkod, serveradress). */
 struct Entry {
   std::string title, hint, value, placeholder;
-  bool code = false;         // elevkod: 5 tecken, stora bokstäver och siffror
+  bool code = false;         // elevkod: 10 tecken (äldre 5), stora bokstäver och siffror
   std::vector<std::string> saved;   // sparade servrar (första = den som används), tryck för att byta
 };
 void buildEntry(const Entry& m);

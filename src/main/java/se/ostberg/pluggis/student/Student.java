@@ -22,7 +22,7 @@ public class Student {
 
     private String name;
 
-    /** Fast kod (5 tecken) som eleven loggar in i mobilchatten med. */
+    /** Fast kod (10 tecken, äldre 5) som eleven loggar in i elevappen och på Tab5 med. */
     @Column(unique = true, length = 10)
     private String code;
 

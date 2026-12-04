@@ -39,7 +39,7 @@
     @media (prefers-color-scheme: dark) { a.btn.primary, button.primary { background: #6f8fe0; border-color: #6f8fe0; color: #0b1020; } }
     form { display: flex; gap: 8px; }
     input { flex: 1; min-width: 0; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--ink);
-      font-size: 20px; letter-spacing: 4px; text-transform: uppercase; font-family: ui-monospace, Menlo, monospace; }
+      font-size: 18px; letter-spacing: 2px; text-transform: uppercase; font-family: ui-monospace, Menlo, monospace; }
     .msg { color: #c0392b; font-size: 14px; min-height: 0; }
     footer { text-align: center; color: var(--muted); font-size: 13px; }
     footer a { color: inherit; }
@@ -56,9 +56,9 @@
   <section class="card">
     <h2 data-en="Student">Elev</h2>
     <a class="btn primary" id="cont" href="/elev" hidden data-en="Continue to the student app">Fortsätt till elevappen</a>
-    <p data-en="Enter your code (5 characters – your parent finds it in Pluggis).">Skriv din kod (5 tecken – din förälder hittar den i Pluggis).</p>
+    <p data-en="Enter your code (10 characters – your parent finds it in Pluggis).">Skriv din kod (10 tecken – din förälder hittar den i Pluggis).</p>
     <form id="codeForm">
-      <input id="code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7M2Q" aria-label="Elevkod">
+      <input id="code" maxlength="14" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7M2Q 8HXR4" aria-label="Elevkod">
       <button class="primary" type="submit" data-en="Start">Starta</button>
     </form>
     <div class="msg" id="msg" role="alert"></div>
@@ -80,12 +80,12 @@
     document.querySelectorAll('[data-en]').forEach(function (el) { el.textContent = el.getAttribute('data-en'); });
   }
   if (window.SAVED_CODE) document.getElementById('cont').hidden = false;   // koden finns redan sparad här
-  var ALPHABET = /^[A-Z0-9]{5}$/;
+  var ALPHABET = /^([A-Z0-9]{5}|[A-Z0-9]{10})$/;
   document.getElementById('codeForm').addEventListener('submit', function (e) {
     e.preventDefault();
     var c = document.getElementById('code').value.replace(/[\s-]/g, '').toUpperCase();
     if (!ALPHABET.test(c)) {
-      document.getElementById('msg').textContent = document.documentElement.lang === 'en' ? 'The code has 5 characters' : 'Koden har 5 tecken';
+      document.getElementById('msg').textContent = document.documentElement.lang === 'en' ? 'The code has 10 characters' : 'Koden har 10 tecken';
       return;
     }
     location.href = '/elev#k=' + c;

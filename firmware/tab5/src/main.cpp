@@ -2922,7 +2922,7 @@ static void drawEntry() {
     m.title = "Elevens kod";
     m.code = true;
     m.value = cfg.code ? S(cfg.auth) : "";
-    m.placeholder = "5 tecken";
+    m.placeholder = "10 tecken";
     m.hint = "Samma kod som eleven loggar in med i Pluggis-appen (föräldravyn: Inställningar > Elever). "
              "Koden bestämmer vilken elev skärmen visar.";
   } else {
@@ -2954,7 +2954,7 @@ static bool tryServer(const String& host, int port, bool tls, const String& auth
     if (!deserializeJson(d, http.getString())) name = d["name"] | "";
   }
   http.end();
-  Serial.printf("[pluggis] provar %s med %s: %d\n", url.c_str(), auth.length() == 5 ? "elevkod" : "token", code);
+  Serial.printf("[pluggis] provar %s med %s: %d\n", url.c_str(), (auth.length() == 5 || auth.length() == 10) ? "elevkod" : "token", code);
   lastError = code == 200 ? String() : code <= 0 ? "ingen kontakt med " + host + ":" + String(port) : "servern svarade " + String(code);
   return code == 200;
 }
@@ -3005,7 +3005,9 @@ static void entryOk() {
   v.trim();
   if (entryField == EntryField::Code) {
     v.toUpperCase();
-    if (v.length() != 5) { ui::entryStatus("Koden är 5 tecken", ui::Tone::Warn, false); return; }
+    v.replace(" ", "");
+    v.replace("-", "");
+    if (v.length() != 10 && v.length() != 5) { ui::entryStatus("Koden är 10 tecken", ui::Tone::Warn, false); return; }
     ui::entryStatus("Provar koden ...", ui::Tone::Muted, true);
     lv_refr_now(lvDisp);
     String name;

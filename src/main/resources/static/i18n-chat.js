@@ -11,7 +11,7 @@ I18N.add({
   'Hej! 👋': 'Hi! 👋',
   'Skriv in din kod till Pluggis.': 'Enter your Pluggis code.',
   'Logga in': 'Log in',
-  'Koden har 5 tecken och finns hos den som satt upp Pluggis.': 'The code has 5 characters – ask the person who set up Pluggis.',
+  'Koden har 10 tecken och finns hos den som satt upp Pluggis.': 'The code has 10 characters – ask the person who set up Pluggis.',
   'Koden fungerar inte – kolla att den är rätt': "The code doesn't work – check that it's right",
   'Koden fungerar inte – be om en ny': "The code doesn't work – ask for a new one",
   'Koden fungerar inte – be om en ny.': "The code doesn't work – ask for a new one.",

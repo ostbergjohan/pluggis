@@ -418,7 +418,7 @@ int main() {
   en.title = "Elevens kod";
   en.code = true;
   en.value = "YQE8";
-  en.placeholder = "5 tecken";
+  en.placeholder = "10 tecken";
   en.hint = "Samma kod som eleven loggar in med i Pluggis-appen (föräldravyn: Inställningar > Elever). Koden bestämmer vilken elev skärmen visar.";
   ui::buildEntry(en);
   save("24-elevkod");

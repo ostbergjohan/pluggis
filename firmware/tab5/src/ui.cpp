@@ -1282,10 +1282,10 @@ void buildEntry(const Entry& m) {
   wifiPass = textarea(c, PAD, 104, fw, m.placeholder.c_str());
   lv_textarea_set_text(wifiPass, m.value.c_str());
   if (m.code) {
-    lv_textarea_set_max_length(wifiPass, 5);
-    lv_textarea_set_accepted_chars(wifiPass, "ABCDEFGHJKLMNPQRSTUVWXYZ23456789abcdefghjklmnpqrstuvwxyz");
+    lv_textarea_set_max_length(wifiPass, 11);   // 10 tecken (äldre koder 5) och ev. ett mellanslag i mitten
+    lv_textarea_set_accepted_chars(wifiPass, "ABCDEFGHJKLMNPQRSTUVWXYZ23456789abcdefghjklmnpqrstuvwxyz ");
     lv_keyboard_set_mode(kb, LV_KEYBOARD_MODE_TEXT_UPPER);
-    lv_obj_set_style_text_letter_space(wifiPass, 12, 0);
+    lv_obj_set_style_text_letter_space(wifiPass, 8, 0);
   } else {
     lv_keyboard_set_mode(kb, LV_KEYBOARD_MODE_SPECIAL);   // siffror, punkt och kolon
   }

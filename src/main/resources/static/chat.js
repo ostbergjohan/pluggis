@@ -54,7 +54,9 @@ function h(tag, attrs, ...kids) {
   const m = location.hash.match(/[#&][kt]=([^&]+)/);
   if (m) {
     const prev = store.get('pluggis.chat.token', '');
-    const next = decodeURIComponent(m[1]).trim().toUpperCase().length === 5 ? decodeURIComponent(m[1]).trim().toUpperCase() : decodeURIComponent(m[1]);
+    const raw = decodeURIComponent(m[1]).trim();
+    const compact = raw.replace(/[\s-]/g, '').toUpperCase();
+    const next = compact.length === 5 || compact.length === 10 ? compact : raw;   // elevkod (10, äldre 5) eller lång elevlänk
     if (prev !== next) store.set('pluggis.chat.history', '[]'); // ny elev på telefonen – börja om chatten
     store.set('pluggis.chat.token', next);
     history.replaceState(null, '', location.pathname);
@@ -2364,7 +2366,7 @@ $('#points').addEventListener('click', () => show('poang'));
 
 // ---- Start ----
 function askForLink() {
-  const input = h('input', { class: 'code-input', placeholder: 'ABC12', maxlength: '12', autocapitalize: 'characters',
+  const input = h('input', { class: 'code-input', placeholder: 'K7M2Q 8HXR4', maxlength: '14', autocapitalize: 'characters',
     autocorrect: 'off', autocomplete: 'one-time-code', spellcheck: 'false', inputmode: 'text' });
   const go = () => {
     const v = input.value.trim(); const m = v.match(/[#&][kt]=([^&\s]+)/);
@@ -2380,7 +2382,7 @@ function askForLink() {
     h('img', { class: 'login-logo', src: 'logo-220.png?v=4', alt: 'Pluggis' }),
     h('h2', {}, 'Hej! 👋'), h('p', {}, 'Skriv in din kod till Pluggis.'), input,
     h('button', { class: 'big', onclick: go }, 'Logga in'),
-    h('p', { style: 'color:var(--muted);font-size:14px' }, 'Koden har 5 tecken och finns hos den som satt upp Pluggis.')));
+    h('p', { style: 'color:var(--muted);font-size:14px' }, 'Koden har 10 tecken och finns hos den som satt upp Pluggis.')));
   setTimeout(() => input.focus(), 50);
 }
 

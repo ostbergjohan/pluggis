@@ -9,7 +9,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Spärr mot att gissa elevkoder: högst {@code max} felaktiga försök per adress och tidsfönster.
- * En kod med 5 tecken (31 möjliga tecken) har ~29 miljoner kombinationer – med 20 försök per 10 minuter
+ * En kod med 10 tecken (31 möjliga tecken) har ~8·10^14 kombinationer (äldre koder med 5 tecken ~29 miljoner) – med 20 försök per 10 minuter
  * tar det i snitt hundratals år att gissa rätt.
  */
 public class LoginGuard {

@@ -156,7 +156,7 @@ clock). The command is at the top of each file.
 
 1. Install [PlatformIO](https://platformio.org/install/cli) (or VS Code + PlatformIO).
 2. `cp include/config.example.h include/config.h` and fill in WiFi, the server's IP address and **the student's code**
-   (`PLUGGIS_CODE`, the same 5 characters as in the student chat – admin → System → Students). The code is enough:
+   (`PLUGGIS_CODE`, the same 10 characters as in the student chat – admin → System → Students). The code is enough:
    the server knows which student it belongs to, and the screen only reaches that student's homework, plan and points.
    If the code is changed in admin (*New code*) it has to be changed here too (or on the screen under ⚙).
    `config.h` is never checked in.

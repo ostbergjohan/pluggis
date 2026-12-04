@@ -110,7 +110,7 @@ from outside). Replace `<server>` with the computer's address – on Linux, `hos
 |---|---|---|
 | **Start page** | `http://<server>:8080/` | Everyone: the student enters their code, parents log in or create an account for a new family. |
 | **Parent view (admin)** | `http://<server>:8080/admin` | Parents: homework, plan, students, settings, keys, guide (?). Log in with email and password. |
-| **Student app** | `http://<server>:8080/elev` | The student. Log in with the student's 5-character code. (`/chat.html` works too.) |
+| **Student app** | `http://<server>:8080/elev` | The student. Log in with the student's 10-character code. (`/chat.html` works too.) |
 | **The student's personal link** | `http://<server>:8080/elev#k=CODE` | Logs in directly. Copy/share it under admin → System → Students. |
 
 Student apps installed while the student app was on `/` keep working: the start page sends them on to `/elev`.
@@ -330,7 +330,7 @@ Each student has their own homework, plan, material, flashcards, calendar, name,
 
 - **System → Students:** add a student, change the code or delete.
 - Choose which student you're looking at in the **student picker** top left in the parent view.
-- Each student gets a **fixed 5-character code** (e.g. `K7M2Q`, no easily confused characters like 0/O and 1/I).
+- Each student gets a **fixed 10-character code** (e.g. `K7M2Q 8HXR4`, shown in two groups; no easily confused characters like 0/O and 1/I). Older 5-character codes keep working until *New code* is pressed.
   The code is the student's login in the phone chat and on the Tab5. *New code* makes the old one invalid.
 - Guessing protection: at most 20 wrong attempts per 10 minutes and address.
 - Existing data from before multi-student support belongs to the first student.
@@ -734,7 +734,7 @@ This handles a minor's voice, images and schoolwork.
   one in `.env` and restart.
 - **The student chat and the Tab5 use the student's code** and only reach that student's data. There is no shared
   token: without a login or a student code everything is closed.
-- The student code (5 characters): at most 20 wrong attempts per 10 minutes and address and at most 300 in total
+- The student code (10 characters): at most 20 wrong attempts per 10 minutes and address and at most 100 in total
   from all addresses – the same lock for the app and the Tab5. Change the code under Students if it has leaked.
 - Metrics (`/actuator/prometheus`) are only on port 9091, which docker-compose only opens to the local machine.
 - **Best: reach Pluggis via Tailscale** (or another VPN) instead of opening a port to the internet – then only your
