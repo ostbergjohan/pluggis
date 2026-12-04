@@ -25,6 +25,7 @@ Changed something in `.env` or `secrets/`? Run `docker compose up -d` and it's r
 | [Google Calendar](#5-google-calendar-optional): the service account's JSON key + calendar ID | No | `secrets/` + admin | Free |
 | [School calendar](#6-the-schools-calendar-optional) (InfoMentor or any iCal/webcal link) | No | Admin → the student's tab → Calendar | – |
 | [Tailscale Funnel](#7-reach-pluggis-outside-home--tailscale-funnel-optional): https address outside home | No | `tailscale funnel` on the server, `https://…` on the Tab5 | Free |
+| [Several families](#8-several-families-optional): sign-up, approval, email | No | Admin → System → Families / Server and email | – |
 
 **Smallest possible `.env`:**
 
@@ -119,7 +120,8 @@ Without Azure, Piper is used, which runs locally.
 1. Go to [portal.azure.com](https://portal.azure.com) → *Create a resource* → **Speech**.
 2. Choose a resource group (create a new one, e.g. *pluggis*), region **Sweden Central** and pricing tier
    **Free F0**. F0 can't be charged and gives 500,000 characters per month.
-3. Copy *Key 1* and the region under *Keys and Endpoint* and put them in `.env`:
+3. Copy *Key 1* and the region under *Keys and Endpoint* and paste them in admin → **System → Family and keys**
+   (each family enters its own). The owner can also put them in `.env` instead:
    ```bash
    AZURE_SPEECH_KEY=...
    AZURE_SPEECH_REGION=swedencentral
@@ -194,6 +196,27 @@ Only https works through Funnel. Plain http on the local network keeps working a
 The address can be reached from the whole internet. It's protected by the student code and the parent password (both
 lock after too many wrong attempts), so use a strong parent password. Prefer plain Tailscale (without Funnel) for
 devices that can run it – then the server isn't visible on the internet at all.
+
+## 8. Several families (optional)
+
+Other families can use your server with their own login, students and keys. See *Several families* in the README.
+
+1. **Email (recommended):** admin → **System → Server and email**. Set the server's public address (e.g. your
+   Tailscale Funnel address – the links in the emails use only this) and SMTP. For Gmail: `smtp.gmail.com`, port 587,
+   your Gmail address and an *app password* (myaccount.google.com → Security → App passwords). *Send a test email to
+   me* checks it.
+2. **Your email:** set `PLUGGIS_ADMIN_EMAIL` in `.env` (otherwise your login email is `admin`). Your existing
+   password still works.
+3. **Master key for the families' keys (recommended):** `PLUGGIS_SECRET_KEY=` a long random string in `.env`
+   (e.g. `openssl rand -base64 32`). Without it a random key is stored in the database. Don't change it afterwards –
+   saved keys can then no longer be read and have to be entered again.
+4. Send the families the address. They choose *Create an account for a new family*, confirm their email, and you
+   approve them under **System → Families**.
+5. Each family adds its own Claude API key (console.anthropic.com → API Keys) under **System → Family and keys**.
+   Until then Pluggis can't do anything with Claude for them – your key and subscription are never used.
+
+Without email the sign-up still works: the email counts as confirmed and you approve the family. Forgotten passwords
+and inviting a second parent need email.
 
 ## Other settings (optional, have defaults)
 

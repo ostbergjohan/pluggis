@@ -470,7 +470,7 @@ public class FamilyService implements ApplicationRunner {
                     try {
                         mail.send(owner, "Ny familj väntar på godkännande: " + f.getName(),
                                 "Familjen " + f.getName() + " (" + email + ") har skapat ett konto i Pluggis.\n\n"
-                                        + "Godkänn eller ta bort den här: " + base(baseUrl) + "/admin.html#familjer");
+                                        + "Godkänn eller ta bort den här: " + base(baseUrl) + "/admin.html#system/familjer");
                     } catch (IllegalStateException e) {
                         log.warn("Kunde inte mejla ägaren: {}", e.getMessage());
                     }

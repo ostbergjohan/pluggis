@@ -258,8 +258,8 @@ views.oversikt = async (main) => {
     loadHomework(false),
   ]);
   const pointsOn = student.pointsEnabled !== false;
-  // Claude-abonnemanget nära eller vid gränsen: syns först på översikten
-  api('/api/claude').then(st => {
+  // Claude-abonnemanget nära eller vid gränsen: syns först på översikten (bara ägaren har abonnemanget)
+  if (isOwner()) api('/api/claude').then(st => {
     const sub = st.subscription || {};
     if (st.mode !== 'api' && (sub.reached || sub.near)) {
       const box = subscriptionBox(st, () => route());
@@ -1131,7 +1131,8 @@ views.plan = async (main) => {
 // ----- Kostnad -----
 
 views.kostnad = async (main) => {
-  const [c, cb] = await Promise.all([api('/api/costs?days=30'), api('/api/claude')]);
+  // Claude-läget (abonnemang/API) är ägarens; andra familjer kör alltid sin egen API-nyckel
+  const [c, cb] = await Promise.all([api('/api/costs?days=30'), isOwner() ? api('/api/claude') : Promise.resolve(null)]);
   const kr = (v) => `${(v || 0).toLocaleString('sv-SE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} kr`;
   const n = (v) => (v || 0).toLocaleString('sv-SE');
   const sub = c.backend !== 'api';
@@ -1140,7 +1141,7 @@ views.kostnad = async (main) => {
 
   const card = (title, big, small) => h('div', { class: 'cost-card' }, h('div', { class: 'item-meta' }, title),
     h('div', { class: 'cost-big' }, big), small ? h('div', { class: 'item-meta' }, small) : null);
-  main.append(claudeBackendPanel(cb));
+  if (cb) main.append(claudeBackendPanel(cb));
   main.append(h('div', { class: 'cost-cards', style: 'margin-top:16px' },
     card(`Betalt i ${c.monthName}`, kr(c.month.sek), `${n(c.month.calls)} anrop`),
     card('Idag', kr(c.today.sek), `${n(c.today.calls)} anrop`),
@@ -1637,8 +1638,8 @@ views.elev = async (main) => {
   else if (sub === 'planering') main.append(planningPanel());
   else if (sub === 'kalender') {
     main.append(schoolCalendarPanel({ onChange: () => loadHomework(false).catch(() => {}) }),
-      h('p', { class: 'item-meta', style: 'margin:-4px 0 16px' }, 'Läxor och prov hämtas härifrån till Pluggis. Nedan: Pluggis plan ut till Google Kalender.'),
-      googlePanel());
+      isOwner() ? h('p', { class: 'item-meta', style: 'margin:-4px 0 16px' }, 'Läxor och prov hämtas härifrån till Pluggis. Nedan: Pluggis plan ut till Google Kalender.') : null,
+      isOwner() ? googlePanel() : null);
   }
   else if (sub === 'poang') { const box = h('div'); await views.poang(box); box.querySelector('h1')?.remove(); main.append(box); }
 };
@@ -1646,11 +1647,18 @@ views.elev = async (main) => {
 // ----- System: sådant som gäller hela Pluggis -----
 
 views.system = async (main) => {
-  const items = [['elever', 'Elever och koder'], ['kostnad', 'Claude och kostnad'], ['logg', 'Logg'], ['anslutning', 'Anslutning'], ['backup', 'Säkerhetskopior'], ['tab5', 'Tab5']];
-  const sub = items.some(([id]) => id === state.sub) ? state.sub : 'elever';
-  main.append(h('h1', {}, 'System'), subnav('system', items, sub));
+  const owner = isOwner();
+  // Ägaren (den som kör servern) ser även familjer, e-post, logg och säkerhetskopior
+  const items = [['familj', 'Familj och nycklar'], ['elever', 'Elever och koder'], ['kostnad', owner ? 'Claude och kostnad' : 'Kostnad'],
+    ['anslutning', 'Inloggning'], ['tab5', 'Tab5']];
+  if (owner) items.splice(1, 0, ['familjer', 'Familjer']), items.push(['server', 'Server och e-post'], ['logg', 'Logg'], ['backup', 'Säkerhetskopior']);
+  const sub = items.some(([id]) => id === state.sub) ? state.sub : 'familj';
+  main.append(h('h1', {}, owner ? 'System' : 'Familj och inställningar'), subnav('system', items, sub));
   const box = h('div');
-  if (sub === 'elever') box.append(studentsPanel());
+  if (sub === 'familj') box.append(familyPanel());
+  else if (sub === 'familjer') box.append(familiesPanel());
+  else if (sub === 'server') box.append(serverPanel());
+  else if (sub === 'elever') box.append(studentsPanel());
   else if (sub === 'kostnad') await views.kostnad(box);
   else if (sub === 'logg') await views.logg(box);
   else if (sub === 'anslutning') box.append(connectionPanel());
@@ -1804,6 +1812,7 @@ function backupPanel() {
 }
 
 function connectionPanel() {
+  const cur = h('input', { type: 'password', autocomplete: 'current-password', placeholder: 'Nuvarande lösenord' });
   const pw = h('input', { type: 'password', autocomplete: 'new-password', placeholder: 'Nytt lösenord (minst 8 tecken)' });
   const pw2 = h('input', { type: 'password', autocomplete: 'new-password', placeholder: 'Samma igen' });
   const post = async (path, body) => {
@@ -1815,14 +1824,14 @@ function connectionPanel() {
   };
   const login = h('section', { class: 'panel' },
     h('h2', {}, 'Inloggning'),
-    h('p', { class: 'item-meta' }, 'Föräldravyn loggar in med lösenord och kommer ihåg det i 30 dagar per webbläsare.'),
-    h('label', {}, 'Byt lösenord'), pw, pw2,
+    h('p', { class: 'item-meta' }, `Inloggad som ${(state.me || {}).email || ''}. Föräldravyn kommer ihåg inloggningen i 30 dagar per webbläsare.`),
+    h('label', {}, 'Byt lösenord'), cur, pw, pw2,
     h('div', { class: 'toolbar', style: 'margin-top:12px' },
       h('button', { onclick: async (e) => {
         if (pw.value.length < 8) return toast('Minst 8 tecken', true);
         if (pw.value !== pw2.value) return toast('Lösenorden är inte lika', true);
-        await run(() => post('/auth/password', { password: pw.value }), e.target, 'Lösenordet är bytt');
-        pw.value = pw2.value = '';
+        await run(() => post('/auth/password', { current: cur.value, password: pw.value }), e.target, 'Lösenordet är bytt');
+        cur.value = pw.value = pw2.value = '';
       } }, 'Spara lösenord'),
       h('button', { onclick: async () => { await post('/auth/logout'); location.reload(); } }, 'Logga ut'),
       h('button', { class: 'danger', onclick: async (e) => {
@@ -1831,6 +1840,140 @@ function connectionPanel() {
         location.reload();
       } }, 'Logga ut överallt')));
   return login;
+}
+
+/** Den som kör servern (ägaren) – ser familjer, e-post, logg, säkerhetskopior och Claude-läget. */
+function isOwner() {
+  return !!(state.me && state.me.owner);
+}
+
+/** Familjen: namn, föräldrar och egna nycklar till Claude och Azure. */
+function familyPanel() {
+  const panel = h('section', { class: 'panel' }, h('h2', {}, 'Familj'), h('div', { class: 'empty' }, '…'));
+  const paint = (f) => {
+    const name = h('input', { value: f.name || '' });
+    const claude = h('input', { type: 'password', autocomplete: 'off', placeholder: f.claudeKey ? `Inlagd: ${f.claudeHint}` : 'sk-ant-…' });
+    const azure = h('input', { type: 'password', autocomplete: 'off', placeholder: f.azureKey ? `Inlagd: ${f.azureHint}` : 'Key 1 från Azure' });
+    const region = h('input', { value: f.azureRegion || '', placeholder: 'swedencentral' });
+    const parentEmail = h('input', { type: 'email', placeholder: 'den andra förälderns e-post' });
+    const status = (on, label) => h('span', { class: 'tag' + (on ? ' ok' : ' late') }, on ? `✓ ${label}` : `Ingen ${label.toLowerCase()}`);
+    const test = (path) => async (e) => {
+      const r = await run(() => api(path, { method: 'POST' }), e.target);
+      if (r) toast(r.ok ? 'Nyckeln fungerar' : `Fungerar inte: ${r.error}`, !r.ok);
+    };
+    const saveKeys = async (e, body) => {
+      const r = await run(() => api('/api/family/keys', { method: 'PUT', body }), e.target, 'Sparat');
+      if (r) paint(r);
+    };
+    panel.replaceChildren(
+      h('h2', {}, 'Familj'),
+      h('label', {}, 'Familjens namn'),
+      h('div', { class: 'keyrow' }, name, h('button', { onclick: async (e) => {
+        const r = await run(() => api('/api/family', { method: 'PUT', body: { name: name.value } }), e.target, 'Sparat');
+        if (r) paint(r);
+      } }, 'Spara')),
+
+      h('h2', { style: 'margin-top:22px' }, 'Claude ', status(f.claudeKey || f.envClaude, 'nyckel')),
+      h('p', { class: 'item-meta' }, f.owner
+        ? (f.envClaude && !f.claudeKey ? 'Nyckeln i .env används. Lägg in den här i stället, så kan raden i .env tas bort.' : 'Nyckeln används för allt som går via API (Claude Code-abonnemanget väljs under Claude och kostnad).')
+        : 'Pluggis använder er egen nyckel för allt Claude gör åt er: coachen, frågor, planer, foton av sidor. Ni betalar själva i Claude Console.'),
+      info('Så skaffar ni en nyckel', 'Gå till console.anthropic.com, skapa ett konto, lägg in betalkort (eller köp krediter), och välj API Keys → Create Key. Kopiera nyckeln (börjar med sk-ant-) och klistra in den här. Sätt gärna en månadsgräns under Limits.'),
+      h('div', { class: 'keyrow' }, claude,
+        h('button', { onclick: (e) => saveKeys(e, { claude: claude.value }) }, 'Spara'),
+        h('button', { onclick: test('/api/family/keys/test-claude') }, 'Testa'),
+        f.claudeKey ? h('button', { class: 'danger', onclick: (e) => confirm('Ta bort Claude-nyckeln?') && saveKeys(e, { claude: '' }) }, 'Ta bort') : null),
+
+      h('h2', { style: 'margin-top:22px' }, 'Azure-röster ', status(f.azureKey, 'nyckel')),
+      h('p', { class: 'item-meta' }, 'Valfritt. Naturligare röster för uppläsningen. Utan nyckel används Piper, som också låter bra.'),
+      info('Så skaffar ni en nyckel', 'portal.azure.com → Skapa resurs → Speech. Välj region Sweden Central och prisnivå Free F0 (500 000 tecken i månaden gratis, kan inte debiteras). Kopiera Key 1 och regionen hit.'),
+      h('div', { class: 'keyrow' }, azure, region,
+        h('button', { onclick: (e) => saveKeys(e, { azure: azure.value || null, azureRegion: region.value }) }, 'Spara'),
+        h('button', { onclick: test('/api/family/keys/test-azure') }, 'Testa'),
+        f.azureKey ? h('button', { class: 'danger', onclick: (e) => confirm('Ta bort Azure-nyckeln?') && saveKeys(e, { azure: '' }) }, 'Ta bort') : null),
+      h('p', { class: 'item-meta' }, 'Nycklarna sparas krypterade på servern och visas aldrig igen – bara slutet, så att ni känner igen dem.'),
+
+      h('h2', { style: 'margin-top:22px' }, 'Föräldrar'),
+      h('div', { class: 'box' }, ...(f.parents || []).map(p => h('div', { class: 'item', style: 'display:flex;align-items:center;gap:10px' },
+        h('div', { class: 'grow', style: 'flex:1' }, p.email, p.self ? h('span', { class: 'item-meta' }, ' (du)') : null,
+          !p.verified ? h('span', { class: 'tag' }, 'inbjuden') : null),
+        !p.self ? h('button', { class: 'small', onclick: async (e) => {
+          if (!confirm(`Ta bort ${p.email}?`)) return;
+          const r = await run(() => api(`/api/family/parents/${p.id}`, { method: 'DELETE' }), e.target, 'Borttagen');
+          if (r) paint(r);
+        } }, 'Ta bort') : null))),
+      f.mail ? h('div', { class: 'keyrow', style: 'margin-top:8px' }, parentEmail, h('button', { onclick: async (e) => {
+        const r = await run(() => api('/api/family/parents', { method: 'POST', body: { email: parentEmail.value } }), e.target, 'Inbjudan skickad');
+        if (r) paint(r);
+      } }, 'Bjud in')) : h('p', { class: 'item-meta' }, 'Fler föräldrar kan bjudas in när servern kan skicka mejl.'));
+  };
+  api('/api/family').then(paint).catch(e => panel.replaceChildren(h('h2', {}, 'Familj'), h('p', { class: 'item-meta' }, e.message)));
+  return panel;
+}
+
+/** Ägaren: nya familjer väntar på godkännande; avstäng eller ta bort. */
+function familiesPanel() {
+  const panel = h('section', { class: 'panel' }, h('h2', {}, 'Familjer'), h('div', { class: 'empty' }, '…'));
+  const STATUS = { PENDING: ['Väntar på godkännande', 'late'], ACTIVE: ['Aktiv', 'ok'], DISABLED: ['Avstängd', ''] };
+  const act = (path, method, okText, ask) => async (e) => {
+    if (ask && !confirm(ask)) return;
+    const r = await run(() => api(path, { method }), e.target, okText);
+    if (r) paint(r);
+  };
+  const paint = (list) => {
+    const pending = list.filter(f => f.status === 'PENDING').length;
+    panel.replaceChildren(h('h2', {}, 'Familjer'),
+      h('p', { class: 'item-meta' }, pending ? `${pending} väntar på att du godkänner dem.` : 'Nya familjer skapar konto på inloggningssidan och visas här.'),
+      h('div', { class: 'box' }, ...list.map(f => {
+        const [label, cls] = STATUS[f.status] || [f.status, ''];
+        return h('div', { class: 'item', style: 'align-items:flex-start' },
+          h('div', { class: 'grow' },
+            h('div', { class: 'item-title' }, f.name, ' ', h('span', { class: `tag ${cls}` }, f.owner ? 'Du' : label)),
+            h('div', { class: 'item-meta' }, (f.parents || []).map(p => p.email + (p.verified ? '' : ' (e-post ej bekräftad)')).join(', ')),
+            h('div', { class: 'item-meta' }, `Elever: ${(f.students || []).join(', ') || '–'} · Claude-nyckel: ${f.claudeKey ? 'ja' : 'nej'} · Azure: ${f.azureKey ? 'ja' : 'nej'}`),
+            h('div', { class: 'item-meta' }, `Skapad ${new Date(f.createdAt).toLocaleDateString(I18N.locale())}`)),
+          f.owner ? null : h('div', { class: 'toolbar' },
+            f.status !== 'ACTIVE' ? h('button', { class: 'primary small', onclick: act(`/api/families/${f.id}/approve`, 'POST', 'Godkänd') }, '✓ Godkänn') : null,
+            f.status === 'ACTIVE' ? h('button', { class: 'small', onclick: act(`/api/families/${f.id}/disable`, 'POST', 'Avstängd', `Stänga av ${f.name}? De loggas ut direkt.`) }, 'Stäng av') : null,
+            h('button', { class: 'small danger', onclick: act(`/api/families/${f.id}`, 'DELETE', 'Borttagen', `Ta bort ${f.name} helt? Elever, läxor, planer och allt annat försvinner.`) }, 'Ta bort')));
+      })));
+  };
+  api('/api/families').then(paint).catch(e => panel.replaceChildren(h('h2', {}, 'Familjer'), h('p', { class: 'item-meta' }, e.message)));
+  return panel;
+}
+
+/** Ägaren: e-post (SMTP) för bekräftelser, nytt lösenord och godkännanden, och serverns adress för länkarna. */
+function serverPanel() {
+  const panel = h('section', { class: 'panel' }, h('h2', {}, 'E-post'), h('div', { class: 'empty' }, '…'));
+  const paint = (m) => {
+    const f = {
+      publicUrl: h('input', { value: m.publicUrl, placeholder: 'https://datorn.tailnet.ts.net' }),
+      host: h('input', { value: m.host, placeholder: 'smtp.gmail.com' }),
+      port: h('input', { value: m.port, inputmode: 'numeric', style: 'max-width:110px' }),
+      user: h('input', { value: m.user, autocomplete: 'off', placeholder: 'du@gmail.com' }),
+      password: h('input', { type: 'password', autocomplete: 'new-password', placeholder: m.passwordSet ? 'Sparat – skriv för att byta' : 'Applösenord' }),
+      from: h('input', { value: m.from, placeholder: 'Pluggis <du@gmail.com>' }),
+    };
+    panel.replaceChildren(h('h2', {}, 'Server och e-post ', h('span', { class: 'tag' + (m.configured ? ' ok' : ' late') }, m.configured ? '✓ Kan skicka mejl' : 'Skickar inga mejl')),
+      h('p', { class: 'item-meta' }, 'Mejlen bekräftar nya konton, skickar länkar för nytt lösenord och säger till dig när en familj väntar på godkännande. Utan e-post kan nya familjer ändå skapa konto – du godkänner dem här.'),
+      h('label', {}, 'Serverns adress utåt (för länkarna i mejlen)'), f.publicUrl,
+      info('Varför?', 'Länkarna i mejlen måste peka på er server, t.ex. Tailscale Funnel-adressen. Pluggis tar den aldrig från webbläsarens anrop – då kunde någon lura servern att skicka länkar till en annan sida.'),
+      h('label', {}, 'SMTP-server och port'), h('div', { class: 'keyrow' }, f.host, f.port),
+      h('label', {}, 'Användare'), f.user, h('label', {}, 'Lösenord'), f.password,
+      info('Gmail', 'Använd smtp.gmail.com port 587, din Gmail-adress som användare och ett applösenord (myaccount.google.com → Säkerhet → Applösenord). Vanliga lösenordet fungerar inte.'),
+      h('label', {}, 'Avsändare'), f.from,
+      h('div', { class: 'toolbar', style: 'margin-top:12px' },
+        h('button', { class: 'primary', onclick: async (e) => {
+          const body = { publicUrl: f.publicUrl.value, host: f.host.value, port: f.port.value, user: f.user.value, from: f.from.value, password: f.password.value || null };
+          const r = await run(() => api('/api/server/mail', { method: 'PUT', body }), e.target, 'Sparat');
+          if (r) paint(r);
+        } }, 'Spara'),
+        h('button', { onclick: async (e) => {
+          const r = await run(() => api('/api/server/mail/test', { method: 'POST' }), e.target);
+          if (r) toast(r.ok ? `Testmejl skickat till ${(state.me || {}).email}` : `Gick inte: ${r.error}`, !r.ok);
+        } }, 'Skicka testmejl till mig')));
+  };
+  api('/api/server/mail').then(paint).catch(e => panel.replaceChildren(h('h2', {}, 'E-post'), h('p', { class: 'item-meta' }, e.message)));
+  return panel;
 }
 
 function tab5Panel() {
@@ -2300,40 +2443,100 @@ async function requireLogin() {
   if (!st.loggedIn) showLogin(st);
 }
 
-function showLogin(st) {
+function showLogin(st, mode) {
   if (loginShown) return;
   loginShown = true;
-  const msg = h('div', { class: 'login-msg', role: 'alert' });
-  const pw = h('input', { type: 'password', autocomplete: 'current-password', placeholder: 'Lösenord' });
-  const submit = async (e) => {
-    e.preventDefault();
-    msg.textContent = '';
-    try {
-      const r = await fetch('/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password: pw.value }) });
-      const d = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(d.error || r.statusText);
-      overlay.remove(); loginShown = false; startAdmin();
-    } catch (err) { msg.textContent = err.message; pw.select(); }
-  };
-  const box = st.passwordSet
-    ? h('form', { class: 'login-box', onsubmit: submit },
-        h('img', { src: '/logo-220.png', alt: '', class: 'login-logo' }),
-        h('h1', {}, 'Logga in'),
-        h('p', { class: 'item-meta' }, 'Föräldravyn i Pluggis.'),
-        h('label', {}, 'Lösenord'), pw, msg,
-        h('button', { class: 'primary', type: 'submit' }, 'Logga in'),
-        h('p', { class: 'item-meta' }, 'Glömt lösenordet? Sätt ett nytt med PLUGGIS_ADMIN_PASSWORD i .env och starta om servern.'))
-    : h('div', { class: 'login-box' },
-        h('img', { src: '/logo-220.png', alt: '', class: 'login-logo' }),
-        h('h1', {}, 'Välj lösenord'),
-        h('p', {}, 'Föräldravyn har inget lösenord än. Lägg till en rad i .env bredvid docker-compose.yml:'),
-        h('pre', { class: 'login-pre' }, 'PLUGGIS_ADMIN_PASSWORD=ditt-lösenord'),
-        h('p', {}, 'Kör sedan ', h('code', {}, 'docker compose up -d'), ' och ladda om sidan. Minst 8 tecken. Raden kan tas bort efteråt – lösenordet sparas krypterat i Pluggis.'),
-        h('button', { class: 'primary', onclick: () => location.reload() }, 'Ladda om'));
-  const overlay = h('div', { class: 'login' }, box);
+  const overlay = h('div', { class: 'login' });
   document.body.append(overlay);
-  if (st.passwordSet) setTimeout(() => pw.focus(), 50);
+  const close = () => { overlay.remove(); loginShown = false; };
+  const postJson = async (path, body) => {
+    const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error || r.statusText);
+    return d;
+  };
+  const logo = () => h('img', { src: '/logo-220.png', alt: '', class: 'login-logo' });
+  const link = (text, to) => h('a', { href: '#', onclick: (e) => { e.preventDefault(); paint(to); } }, text);
+  const token = (location.hash.match(/(?:verify|reset)=([\w-]+)/) || [])[1];
+
+  function paint(m) {
+    const msg = h('div', { class: 'login-msg', role: 'alert' });
+    const ok = h('div', { class: 'login-ok', role: 'status' });
+    const email = h('input', { type: 'email', autocomplete: 'username', placeholder: 'namn@exempel.se' });
+    const pw = h('input', { type: 'password', autocomplete: m === 'login' ? 'current-password' : 'new-password', placeholder: m === 'login' ? 'Lösenord' : 'Minst 8 tecken' });
+    const busy = async (e, fn) => {
+      e.preventDefault();
+      msg.textContent = ''; ok.textContent = '';
+      const btn = e.target.querySelector('button[type=submit]');
+      if (btn) btn.disabled = true;
+      try { await fn(); } catch (err) { msg.textContent = err.message; } finally { if (btn) btn.disabled = false; }
+    };
+    let box;
+    if (m === 'register') {
+      const fam = h('input', { placeholder: 't.ex. Familjen Berg', autocomplete: 'organization' });
+      const kid = h('input', { placeholder: 'Elevens förnamn' });
+      box = h('form', { class: 'login-box', onsubmit: (e) => busy(e, async () => {
+        const d = await postJson('/auth/register', { email: email.value, password: pw.value, familyName: fam.value, studentName: kid.value });
+        box.replaceChildren(logo(), h('h1', {}, 'Tack!'),
+          h('p', {}, d.verify ? 'Vi har skickat ett mejl – klicka på länken i det för att bekräfta din e-post.' : 'Kontot är skapat.'),
+          h('p', {}, 'Sedan godkänner den som kör Pluggis er familj, och du får ett mejl när du kan logga in.'),
+          h('button', { class: 'primary', onclick: () => paint('login') }, 'Till inloggningen'));
+      }) },
+        logo(), h('h1', {}, 'Skapa konto'),
+        h('p', { class: 'item-meta' }, 'För en ny familj. Kontot godkänns av den som kör servern innan ni kan logga in.'),
+        h('label', {}, 'E-post'), email, h('label', {}, 'Lösenord'), pw,
+        h('label', {}, 'Familjens namn'), fam, h('label', {}, 'Elevens förnamn'), kid,
+        h('p', { class: 'item-meta' }, 'Ni behöver en egen nyckel till Claude (och Azure för rösterna om ni vill). Dem lägger ni in efter godkännandet.'),
+        msg, h('button', { class: 'primary', type: 'submit' }, 'Skapa konto'),
+        h('p', { class: 'item-meta' }, 'Har du redan ett konto? ', link('Logga in', 'login')));
+    } else if (m === 'forgot') {
+      box = h('form', { class: 'login-box', onsubmit: (e) => busy(e, async () => {
+        const d = await postJson('/auth/forgot', { email: email.value });
+        ok.textContent = d.mail ? 'Finns kontot har vi skickat ett mejl med en länk (gäller en timme).'
+          : 'Servern kan inte skicka mejl. Be den som kör Pluggis om hjälp.';
+      }) },
+        logo(), h('h1', {}, 'Glömt lösenordet'),
+        h('label', {}, 'E-post'), email, msg, ok,
+        h('button', { class: 'primary', type: 'submit' }, 'Skicka länk'),
+        h('p', { class: 'item-meta' }, link('Tillbaka till inloggningen', 'login')));
+    } else if (m === 'reset') {
+      const pw2 = h('input', { type: 'password', autocomplete: 'new-password', placeholder: 'Samma igen' });
+      box = h('form', { class: 'login-box', onsubmit: (e) => busy(e, async () => {
+        if (pw.value !== pw2.value) throw new Error('Lösenorden är inte lika');
+        await postJson('/auth/reset', { token, password: pw.value });
+        history.replaceState(null, '', location.pathname);
+        box.replaceChildren(logo(), h('h1', {}, 'Klart!'), h('p', {}, 'Ditt nya lösenord är sparat.'),
+          h('button', { class: 'primary', onclick: () => paint('login') }, 'Logga in'));
+      }) },
+        logo(), h('h1', {}, 'Välj lösenord'),
+        h('label', {}, 'Nytt lösenord'), pw, pw2, msg,
+        h('button', { class: 'primary', type: 'submit' }, 'Spara'));
+    } else if (m === 'verify') {
+      box = h('div', { class: 'login-box' }, logo(), h('h1', {}, 'Bekräftar …'));
+      postJson('/auth/verify', { token }).then(() => {
+        history.replaceState(null, '', location.pathname);
+        box.replaceChildren(logo(), h('h1', {}, 'E-posten är bekräftad'),
+          h('p', {}, 'Nu väntar ni på att den som kör Pluggis godkänner er familj. Ni får ett mejl när det är klart.'),
+          h('button', { class: 'primary', onclick: () => paint('login') }, 'Till inloggningen'));
+      }).catch(err => box.replaceChildren(logo(), h('h1', {}, 'Länken gäller inte'), h('p', {}, err.message),
+        h('button', { class: 'primary', onclick: () => paint('login') }, 'Till inloggningen')));
+    } else {
+      box = h('form', { class: 'login-box', onsubmit: (e) => busy(e, async () => {
+        await postJson('/auth/login', { email: email.value, password: pw.value });
+        close();
+        state.me = await authStatus();
+        startAdmin();
+      }) },
+        logo(), h('h1', {}, 'Logga in'),
+        h('p', { class: 'item-meta' }, 'Föräldravyn i Pluggis.'),
+        h('label', {}, 'E-post'), email, h('label', {}, 'Lösenord'), pw, msg,
+        h('button', { class: 'primary', type: 'submit' }, 'Logga in'),
+        h('p', { class: 'item-meta' }, link('Glömt lösenordet?', 'forgot'), ' · ', link('Skapa konto för en ny familj', 'register')));
+    }
+    overlay.replaceChildren(box);
+    setTimeout(() => box.querySelector('input')?.focus(), 50);
+  }
+  paint(mode || (/verify=/.test(location.hash) ? 'verify' : /reset=/.test(location.hash) ? 'reset' : 'login'));
 }
 
 let started = false;
@@ -2346,7 +2549,13 @@ function startAdmin() {
 }
 
 try { localStorage.removeItem('lc.token'); } catch { /* gammal token behövs inte längre */ }
-authStatus().then(st => (st.loggedIn ? startAdmin() : showLogin(st)));
+authStatus().then(st => {
+  state.me = st;
+  // Länkar från mejl (#verify=… / #reset=…) öppnar rätt ruta även om någon redan är inloggad
+  if (/(verify|reset)=/.test(location.hash)) showLogin(st);
+  else if (st.loggedIn) startAdmin();
+  else showLogin(st);
+});
 
 // ---- Ljust/mörkt: ◐ följer telefonen/datorn, ☀ ljust, ☾ mörkt. Sparas i webbläsaren (samma för appen och admin). ----
 (function themeToggle() {

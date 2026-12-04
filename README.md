@@ -298,6 +298,29 @@ Served by the same service (`src/main/resources/static`, no dependencies or buil
 | *The student's name* | Coach (name, tone, wishes, points on/off) · Planning (max per day, study days, study time) · Voice · Calendar (the school's calendar in, and the plan out to Google) · Points (if on) |
 | System | Students and codes · Claude and cost · Log · Connection (password, log out) · Backups · Tab5 (connection status, software) |
 
+### Several families
+
+One Pluggis server can be shared by several families, each with its own login, students, settings and keys.
+
+- **Sign-up:** a new family chooses *Create an account for a new family* on the login page (email, password, family
+  name and the student's first name). If the server can send email, they first confirm their address via a link.
+- **You approve:** the family can't log in until you (the person running the server) approve it under
+  **System → Families**. You get an email when someone is waiting. There you can also disable or delete a family
+  (deleting removes its students, homework, plans and everything else).
+- **Own keys:** each family enters its **own Claude API key** (and Azure key if they want those voices) under
+  **System → Family and keys**. Their Claude calls never use your key or your Claude Code subscription. Without a key
+  Pluggis tells them to add one. Keys are stored encrypted (AES-GCM; set `PLUGGIS_SECRET_KEY` to keep the master key
+  outside the database). Only the end of a key is ever shown again.
+- **Own settings:** voice, speed, plan settings, points, calendar and the cost overview are per family (and student).
+  Your Google Calendar connection, backups, the log, email settings and the Claude mode are only shown to you.
+- **Separate data:** a parent only sees and reaches their own family's students and devices; this is covered by a
+  test that tries to read another family's homework, devices and owner pages.
+- **More parents:** a parent can invite the other parent by email (System → Family and keys).
+- **Email (optional):** set SMTP and the server's public address under **System → Server and email** (e.g. Gmail with
+  an app password, and the Tailscale Funnel address). Links in the emails only ever use that address.
+- **Your login:** you keep your password; your email is `PLUGGIS_ADMIN_EMAIL` (or `admin` if not set) and can be
+  changed. The login page also accepts just your password with the email left empty.
+
 ### Several students
 
 Each student has their own homework, plan, material, flashcards, calendar, name, tone, language and points.

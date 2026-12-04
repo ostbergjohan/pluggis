@@ -28,6 +28,9 @@ services:
       AZURE_SPEECH_REGION: ${AZURE_SPEECH_REGION:-swedencentral}
       # Lösenord till föräldravyn (första gången, eller nytt om det glömts). Sparas krypterat; kan tas bort efteråt.
       PLUGGIS_ADMIN_PASSWORD: ${PLUGGIS_ADMIN_PASSWORD:-}
+      # Ägarens e-post för inloggningen (tomt = "admin") och huvudnyckeln som krypterar familjernas nycklar.
+      PLUGGIS_ADMIN_EMAIL: ${PLUGGIS_ADMIN_EMAIL:-}
+      PLUGGIS_SECRET_KEY: ${PLUGGIS_SECRET_KEY:-}
       PLUGGIS_SPEECH_URL: http://speech:8090
     volumes:
       - pluggis-data:/app/data
