@@ -36,6 +36,8 @@ public class FamilyService implements ApplicationRunner {
     private static final Pattern EMAIL = Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
     static final Duration VERIFY_TTL = Duration.ofDays(3);
     static final Duration RESET_TTL = Duration.ofHours(1);
+    /** Högst så här många familjer kan vänta på godkännande samtidigt. */
+    static final int MAX_PENDING = 20;
     /** Ägarens gamla lösenord (före flera familjer). */
     static final String OLD_PASSWORD_KEY = "admin.password";
 
@@ -122,10 +124,17 @@ public class FamilyService implements ApplicationRunner {
     public record Login(LoginResult result, ParentAccount account) {
     }
 
+    /** Räknas mot när kontot inte finns, så att svaret tar lika lång tid (ingen kan se vilka e-postadresser som finns). */
+    private static final String DUMMY_HASH = Passwords.hash("inte-ett-riktigt-losenord");
+
     @Transactional
     public Login login(String email, String password) {
         Optional<ParentAccount> a = accounts.findByEmailIgnoreCase(normalizeEmail(email));
-        if (a.isEmpty() || !Passwords.check(password, a.get().getPasswordHash())) {
+        if (a.isEmpty() || a.get().getPasswordHash() == null) {
+            Passwords.check(password == null ? "" : password, DUMMY_HASH);
+            return new Login(LoginResult.WRONG, null);
+        }
+        if (!Passwords.check(password, a.get().getPasswordHash())) {
             return new Login(LoginResult.WRONG, null);
         }
         ParentAccount acc = a.get();
@@ -177,6 +186,12 @@ public class FamilyService implements ApplicationRunner {
         }
         if (accounts.findByEmailIgnoreCase(e).isPresent()) {
             throw new IllegalArgumentException("Det finns redan ett konto med den e-postadressen");
+        }
+        // Skydd mot att någon fyller databasen med påhittade familjer
+        long pending = families.findAllByOrderByCreatedAtDesc().stream().filter(f -> f.getStatus() == Family.Status.PENDING).count();
+        if (pending >= MAX_PENDING) {
+            log.warn("Registrering nekad: redan {} familjer väntar på godkännande", pending);
+            throw new IllegalArgumentException("Det går inte att skapa nya konton just nu – försök igen senare");
         }
         String hash = Passwords.hash(password);
         String fam = clean(familyName, 80);

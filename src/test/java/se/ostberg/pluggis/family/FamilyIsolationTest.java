@@ -153,4 +153,33 @@ class FamilyIsolationTest {
         assertThat(body(get("/api/families").cookie(owner))).doesNotContain("Familjen Berg");
         login("anna@example.com", "annas-losen", 401);
     }
+
+    @Test
+    void sakerhetsrubrikerOchAnnanSajtNekas() throws Exception {
+        var res = mvc.perform(get("/api/students").cookie(login("", "test-password", 200)))
+                .andExpect(status().isOk()).andReturn().getResponse();
+        assertThat(res.getHeader("Content-Security-Policy")).contains("frame-ancestors 'none'").contains("object-src 'none'");
+        assertThat(res.getHeader("X-Frame-Options")).isEqualTo("DENY");
+        assertThat(res.getHeader("X-Content-Type-Options")).isEqualTo("nosniff");
+        assertThat(res.getHeader("Cache-Control")).isEqualTo("no-store");
+        // Ett formulär på en annan sajt som försöker logga in eller ändra något
+        mvc.perform(post("/auth/login").header("Origin", "https://evil.example").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"password\":\"test-password\"}")).andExpect(status().isForbidden());
+        // Samma sajt går bra
+        mvc.perform(post("/auth/login").header("Origin", "http://localhost").header("Host", "localhost")
+                .contentType(MediaType.APPLICATION_JSON).content("{\"password\":\"test-password\"}")).andExpect(status().isOk());
+    }
+
+    @Test
+    void kontotSparrasEfterForMangaFelLosenord() throws Exception {
+        mvc.perform(post("/auth/register").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"lisa@example.com\",\"password\":\"lisas-losen\",\"familyName\":\"Familjen Ek\",\"studentName\":\"Ida\"}"))
+                .andExpect(status().isOk());
+        int last = 0;
+        for (int i = 0; i < 12; i++) {
+            last = mvc.perform(post("/auth/login").contentType(MediaType.APPLICATION_JSON).with(r -> { r.setRemoteAddr("10.0.0." + (r.hashCode() % 200 + 1)); return r; })
+                    .content("{\"email\":\"lisa@example.com\",\"password\":\"fel-" + i + "\"}")).andReturn().getResponse().getStatus();
+        }
+        assertThat(last).isEqualTo(429);   // spärrat för kontot, oavsett adress
+    }
 }

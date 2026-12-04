@@ -15,7 +15,8 @@ import java.util.concurrent.ConcurrentHashMap;
 public class LoginGuard {
 
     /** Delad spärr för elevkoder – samma räkning för /api och Tab5:s WebSocket. */
-    public static final LoginGuard STUDENT_CODES = new LoginGuard(20, Duration.ofMinutes(10), 300);
+    /** Elevkoder: 20 fel per adress och 10 minuter, och högst 100 fel för hela servern (gissning från många adresser). */
+    public static final LoginGuard STUDENT_CODES = new LoginGuard(20, Duration.ofMinutes(10), 100);
 
     private final int max;
     private final int globalMax;

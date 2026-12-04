@@ -38,6 +38,8 @@ public class AdminAuthController {
     private final FamilyService families;
     private final MailService mail;
     private final LoginGuard guard = new LoginGuard(10, Duration.ofMinutes(10));
+    /** Per konto (e-post): stoppar gissning av ett lösenord från många adresser. */
+    private final LoginGuard accountGuard = new LoginGuard(10, Duration.ofMinutes(15));
     /** Registrering och glömt lösenord: färre försök, så att ingen kan spamma mejl. */
     private final LoginGuard mailGuard = new LoginGuard(5, Duration.ofHours(1));
 
@@ -90,10 +92,16 @@ public class AdminAuthController {
             // Bara lösenordet: ägarens konto (som innan det fanns flera familjer)
             email = families.parents(families.ownerFamilyId()).stream().findFirst().map(ParentAccount::getEmail).orElse("");
         }
+        String key = email == null ? "" : email.trim().toLowerCase(java.util.Locale.ROOT);
+        if (!accountGuard.allow(key)) {
+            log.warn("Inloggning till {} spärrad en stund: för många fel lösenord (senast från {})", key, ip);
+            return ResponseEntity.status(429).body(Map.of("error", "För många försök – vänta en stund"));
+        }
         FamilyService.Login r = families.login(email, body.password());
         switch (r.result()) {
             case OK -> {
                 guard.success(ip);
+                accountGuard.success(key);
                 setCookie(req, res, auth.newSession(r.account()), AdminAuth.TTL);
                 log.info("Inloggad i föräldravyn: {} från {}", r.account().getEmail(), ip);
                 return ResponseEntity.ok(Map.of("ok", true));
@@ -111,6 +119,7 @@ public class AdminAuthController {
             }
             default -> {
                 guard.failure(ip);
+                accountGuard.failure(key);
                 log.warn("Fel inloggning till föräldravyn från {}", ip);
                 return ResponseEntity.status(401).body(Map.of("error", "Fel e-post eller lösenord"));
             }
