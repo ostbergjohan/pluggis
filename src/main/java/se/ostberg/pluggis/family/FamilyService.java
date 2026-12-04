@@ -101,6 +101,15 @@ public class FamilyService implements ApplicationRunner {
             log.info("Ägarens konto: {} (samma lösenord som tidigare)", email);
             ownerAccounts = List.of(a);
         }
+        // PLUGGIS_ADMIN_EMAIL satt efter att kontot skapades (då som "admin"): byt till den
+        if (adminEmail != null && !adminEmail.isBlank()) {
+            ParentAccount a = ownerAccounts.get(0);
+            if (!email.equalsIgnoreCase(a.getEmail()) && accounts.findByEmailIgnoreCase(email).isEmpty()) {
+                log.info("Ägarens e-post ändrad från {} till {} (PLUGGIS_ADMIN_EMAIL)", a.getEmail(), email);
+                a.setEmail(email);
+                accounts.save(a);
+            }
+        }
         if (adminPassword != null && !adminPassword.isBlank()) {
             ParentAccount a = ownerAccounts.get(0);
             if (!Passwords.check(adminPassword, a.getPasswordHash())) {

@@ -88,7 +88,7 @@ public class AdminAuthController {
             return ResponseEntity.status(429).body(Map.of("error", "För många försök – vänta en stund"));
         }
         String email = body.email();
-        if (email == null || email.isBlank()) {
+        if (email == null || email.isBlank() || "admin".equalsIgnoreCase(email.trim())) {
             // Bara lösenordet: ägarens konto (som innan det fanns flera familjer)
             email = families.parents(families.ownerFamilyId()).stream().findFirst().map(ParentAccount::getEmail).orElse("");
         }
