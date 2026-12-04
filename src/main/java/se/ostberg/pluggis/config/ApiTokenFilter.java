@@ -63,7 +63,9 @@ public class ApiTokenFilter extends OncePerRequestFilter {
             }
             var m = DEVICE_PATH.matcher(request.getRequestURI());
             String device = m.find() ? m.group(1) : request.getParameter("deviceId");
-            if (device != null && !device.isBlank() && !students.deviceInFamily(device, family)) {
+            // En elevs enhet: bara den egna familjens. Okänt enhets-id (t.ex. simulatorn): bara ägaren.
+            boolean known = device != null && !device.isBlank() && students.byDeviceId(device).isPresent();
+            if (device != null && !device.isBlank() && (known ? !students.deviceInFamily(device, family) : !owner)) {
                 response.sendError(HttpServletResponse.SC_FORBIDDEN, "Inte er enhet");
                 return;
             }
