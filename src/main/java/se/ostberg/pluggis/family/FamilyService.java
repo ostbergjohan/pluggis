@@ -240,6 +240,18 @@ public class FamilyService implements ApplicationRunner {
         families.findById(acc.getFamilyId()).ifPresent(f -> {
             if (f.getStatus() == Family.Status.PENDING) {
                 notifyOwner(f, acc.getEmail(), baseUrl);
+                // Till familjen: bekräftat, nu väntar ni på godkännande
+                try {
+                    mail.send(acc.getEmail(), "Ni väntar på godkännande i Pluggis",
+                            "Hej!\n\nTack – din e-post är bekräftad och er familj (" + f.getName() + ") är registrerad i Pluggis.\n\n"
+                                    + "Nu väntar ni på att den som kör servern godkänner er. Du får ett nytt mejl när det är klart, "
+                                    + "och då kan du logga in här: " + base(baseUrl) + "/admin\n\n"
+                                    + "Medan ni väntar: skaffa gärna en API-nyckel till Claude på console.anthropic.com "
+                                    + "(API Keys → Create Key). Den lägger ni in i Pluggis efter godkännandet. "
+                                    + "Ett Claude Pro- eller Max-abonnemang räcker inte – det behövs en API-nyckel.");
+                } catch (IllegalStateException e) {
+                    log.warn("Kunde inte mejla {}: {}", acc.getEmail(), e.getMessage());
+                }
             }
         });
         log.info("E-post bekräftad: {}", acc.getEmail());
