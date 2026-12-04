@@ -786,7 +786,7 @@ class ApplicationSmokeTest {
         String link = mvc.perform(post("/api/chat/link").cookie(parent()))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         String path = json(link).path("path").asText();
-        assertThat(path).startsWith("/#t=");
+        assertThat(path).startsWith("/elev#t=");
         String kid = path.substring(path.indexOf("t=") + 2);
 
         String me = mvc.perform(get("/api/chat/me").header(TOKEN, kid))
