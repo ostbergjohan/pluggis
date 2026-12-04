@@ -130,7 +130,7 @@ class ApplicationSmokeTest {
         String err = mvc.perform(put("/api/claude").cookie(parent()).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"mode\":\"claude-code\"}"))
                 .andExpect(status().isBadRequest()).andReturn().getResponse().getContentAsString();
-        assertThat(err).contains("CLAUDE_CODE_OAUTH_TOKEN");
+        assertThat(err).contains("Abonnemangets token saknas");
         mvc.perform(put("/api/claude").cookie(parent()).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"mode\":\"nonsens\"}")).andExpect(status().isBadRequest());
     }

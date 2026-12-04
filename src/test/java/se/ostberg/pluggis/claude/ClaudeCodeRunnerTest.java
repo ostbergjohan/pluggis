@@ -78,7 +78,7 @@ class ClaudeCodeRunnerTest {
         assertThatThrownBy(() -> runner.parse("""
                 {"type":"assistant","message":{"content":[]},"error":"authentication_failed","is_api_error_message":true}
                 {"type":"result","duration_api_ms":0,"total_cost_usd":0,"terminal_reason":"api_error","is_error":true}
-                """, false)).hasMessageContaining("CLAUDE_CODE_OAUTH_TOKEN");
+                """, false)).hasMessageContaining("abonnemangets token");
     }
 
     @Test
