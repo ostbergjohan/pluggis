@@ -68,6 +68,55 @@ public class ClaudeCodeRunner {
     private volatile String cliVersion;
 
     public static final String MODE_SETTING = "claude.backend";
+    /** Abonnemangets token (från "claude setup-token"), inlagd i admin och krypterad. Går före .env. */
+    public static final String TOKEN_SETTING = "claude.oauthToken";
+    private static volatile String guiToken;
+    private se.ostberg.pluggis.family.SecretBox box;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setBox(se.ostberg.pluggis.family.SecretBox box) {
+        this.box = box;
+        if (settings != null) {
+            loadToken();
+        }
+    }
+
+    private void loadToken() {
+        try {
+            guiToken = box == null ? null : box.open(settings.get(TOKEN_SETTING).orElse(null));
+        } catch (RuntimeException e) {
+            log.debug("Kunde inte läsa abonnemangets token: {}", e.toString());
+        }
+    }
+
+    /** Token för abonnemanget: inlagd i admin, annars CLAUDE_CODE_OAUTH_TOKEN i .env. null om ingen. */
+    public static String token() {
+        String t = guiToken;
+        if (t != null && !t.isBlank()) {
+            return t;
+        }
+        String env = System.getenv("CLAUDE_CODE_OAUTH_TOKEN");
+        return env == null || env.isBlank() ? null : env.trim();
+    }
+
+    /** Lägger in (eller tar bort med tom sträng) abonnemangets token från admin. */
+    public void saveToken(String token) {
+        String t = token == null ? "" : token.trim();
+        if (!t.isEmpty() && !t.startsWith("sk-ant-oat")) {
+            throw new IllegalArgumentException("Token ska börja med sk-ant-oat (skapa den med \"claude setup-token\")");
+        }
+        if (settings == null || box == null) {
+            throw new IllegalStateException("Kan inte spara token");
+        }
+        settings.put(TOKEN_SETTING, t.isEmpty() ? "" : box.seal(t));
+        guiToken = t.isEmpty() ? null : t;
+        log.info(t.isEmpty() ? "Abonnemangets token borttagen" : "Abonnemangets token sparad (från admin)");
+    }
+
+    /** Token inlagd i admin (inte bara i .env)? */
+    public boolean tokenFromGui() {
+        return guiToken != null && !guiToken.isBlank();
+    }
     public static final List<String> MODES = List.of("api", "hybrid", "claude-code");
 
     public ClaudeCodeRunner(ClaudeCodeProperties props, ObjectMapper mapper) {
@@ -81,6 +130,9 @@ public class ClaudeCodeRunner {
         this.settings = settings;
         try {
             settings.get(MODE_SETTING).filter(MODES::contains).ifPresent(m -> override = m);
+            if (box != null) {
+                loadToken();
+            }
         } catch (RuntimeException e) {
             log.debug("Kunde inte läsa valt Claude-läge: {}", e.toString());
         }
@@ -120,8 +172,7 @@ public class ClaudeCodeRunner {
     }
 
     public boolean hasToken() {
-        String t = System.getenv("CLAUDE_CODE_OAUTH_TOKEN");
-        return t != null && !t.isBlank();
+        return token() != null;
     }
 
     /** Version av claude-programmet, eller null om det inte finns. Cachas. */
@@ -174,6 +225,10 @@ public class ClaudeCodeRunner {
             ProcessBuilder pb = new ProcessBuilder(p.args()).directory(dir.toFile());
             Map<String, String> env = pb.environment();
             env.remove("ANTHROPIC_API_KEY"); // annars används API-nyckeln i stället för abonnemanget
+            String token = token();
+            if (token != null) {
+                env.put("CLAUDE_CODE_OAUTH_TOKEN", token);   // inlagd i admin går före .env
+            }
             env.put("DISABLE_AUTOUPDATER", "1");
             env.put("CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC", "1");
             Path outFile = dir.resolve("out.json");
@@ -394,8 +449,8 @@ public class ClaudeCodeRunner {
             throw new IllegalStateException("Claude Code gav inget svar");
         }
         if (stdout.contains("\"authentication_failed\"")) {
-            throw new IllegalStateException("Claude Code är inte inloggat – kontrollera CLAUDE_CODE_OAUTH_TOKEN "
-                    + "(skapa en ny med \"claude setup-token\")");
+            throw new IllegalStateException("Claude Code är inte inloggat – kontrollera abonnemangets token i admin "
+                    + "under System → Familj och nycklar (skapa en ny med \"claude setup-token\")");
         }
         rateLimitEvents(stdout);
         if (stdout.contains("\"rate_limit\"")) {

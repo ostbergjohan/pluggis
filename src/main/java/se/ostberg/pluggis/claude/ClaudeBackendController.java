@@ -35,6 +35,7 @@ public class ClaudeBackendController {
         m.put("configuredMode", runner.configuredMode());
         m.put("apiKey", claude.hasApiKey());
         m.put("token", runner.hasToken());
+        m.put("tokenFromGui", runner.tokenFromGui());
         m.put("cliVersion", runner.cliVersion());
         m.put("apiPurposes", runner.apiPurposes());
         m.put("claudeCode", runner.stats());
@@ -56,6 +57,21 @@ public class ClaudeBackendController {
     }
 
     public record ModeRequest(String mode) {
+    }
+
+    public record TokenRequest(String token) {
+    }
+
+    /** Abonnemangets token från admin (sparas krypterat; tom sträng tar bort den). */
+    @org.springframework.web.bind.annotation.PutMapping("/token")
+    public ResponseEntity<?> token(@org.springframework.web.bind.annotation.RequestBody TokenRequest body) {
+        try {
+            runner.saveToken(body.token());
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+        usage.get(true);
+        return ResponseEntity.ok(status());
     }
 
     /**
@@ -101,10 +117,10 @@ public class ClaudeBackendController {
         boolean needsApi = !"claude-code".equals(mode);
         boolean needsCc = !"api".equals(mode);
         if (needsApi && !claude.hasApiKey()) {
-            p.add("ANTHROPIC_API_KEY saknas i .env.");
+            p.add("API-nyckel saknas – lägg in den under System → Familj och nycklar.");
         }
         if (needsCc && !runner.hasToken()) {
-            p.add("CLAUDE_CODE_OAUTH_TOKEN saknas i .env (skapa med \"claude setup-token\").");
+            p.add("Abonnemangets token saknas – lägg in den under System → Familj och nycklar (skapa med \"claude setup-token\").");
         }
         if (needsCc && runner.cliVersion() == null) {
             p.add("Programmet claude finns inte i containern.");

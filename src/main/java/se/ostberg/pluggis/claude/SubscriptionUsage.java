@@ -39,7 +39,7 @@ public class SubscriptionUsage {
 
     /** {"fiveHour": {"percent": 42, "resetsAt": "..."}, "sevenDay": {...}} eller {"error": "..."}; null utan token. */
     public synchronized Map<String, Object> get(boolean force) {
-        String token = System.getenv("CLAUDE_CODE_OAUTH_TOKEN");
+        String token = ClaudeCodeRunner.token();
         if (token == null || token.isBlank()) {
             return null;
         }

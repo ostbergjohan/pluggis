@@ -67,7 +67,8 @@ precedence over `.env`.
 1. Log in to [console.anthropic.com](https://console.anthropic.com).
 2. Add payment under *Billing*. Preferably set a monthly limit under *Limits*.
 3. Create a key under *API keys* (starts with `sk-ant-api03-`).
-4. Put `ANTHROPIC_API_KEY=...` in `.env`.
+4. Paste it in admin → **System → Family and keys → Claude** (each family enters its own). The owner can also use
+   `ANTHROPIC_API_KEY=...` in `.env` as a fallback.
 
 What it costs is shown in **admin → Cost**. The exact invoice is in the Console.
 
@@ -77,11 +78,9 @@ Requires Claude Pro or Max.
 
 1. Install Claude Code on your computer: `npm install -g @anthropic-ai/claude-code`.
 2. Run `claude setup-token`. The browser opens for login, and then a token is printed (starts with `sk-ant-oat01-`).
-3. Put in `.env`:
-   ```bash
-   PLUGGIS_CLAUDE_BACKEND=claude-code   # or hybrid
-   CLAUDE_CODE_OAUTH_TOKEN=sk-ant-oat01-...
-   ```
+3. Paste it in admin → **System → Family and keys → Claude subscription** (stored encrypted), and choose
+   *Subscription* (or *Hybrid*) under **System → Claude and cost**. No API key is needed with Pro or Max.
+   The old way still works as a fallback: `CLAUDE_CODE_OAUTH_TOKEN=sk-ant-oat01-...` in `.env`.
 
 Good to know:
 - **Validity:** the token is valid for a year. Run `claude setup-token` again when it has expired.

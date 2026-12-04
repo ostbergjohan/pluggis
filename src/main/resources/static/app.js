@@ -1780,7 +1780,7 @@ views.guide = async (main) => {
           [code('PLUGGIS_ADMIN_EMAIL'), L('Nej', 'No'), L('Din e-post för inloggningen (annars "admin").', 'Your login email (otherwise "admin").')],
           [code('PLUGGIS_SECRET_KEY'), L('Rekommenderas', 'Recommended'), [L('Krypterar familjernas nycklar. Skapa med ', "Encrypts the families' keys. Create with "), code('openssl rand -base64 32'), L('. Byt den aldrig efteråt.', '. Never change it afterwards.')]],
           [code('ANTHROPIC_API_KEY'), L('Nej', 'No'), L('Din Claude-nyckel – kan i stället läggas in under Familj och nycklar.', 'Your Claude key – can be added under Family and keys instead.')],
-          [code('CLAUDE_CODE_OAUTH_TOKEN'), L('Nej', 'No'), L('Kör din familj på ditt Claude Pro/Max-abonnemang (se nedan). Bara för din familj.', 'Runs your family on your Claude Pro/Max subscription (see below). Only for your family.')],
+          [code('CLAUDE_CODE_OAUTH_TOKEN'), L('Nej', 'No'), L('Gammalt sätt för abonnemanget – lägg hellre in token under Familj och nycklar (se nedan).', 'Old way for the subscription – better to add the token under Family and keys (see below).')],
           [code('AZURE_SPEECH_KEY'), L('Nej', 'No'), L('Gammalt sätt för Azure – lägg hellre in den under Familj och nycklar.', 'Old way for Azure – better to add it under Family and keys.')]]
           .map(([a, b, c]) => h('tr', {}, h('td', {}, a), h('td', {}, b), h('td', {}, ...[].concat(c))))),
       steps(
@@ -1818,8 +1818,8 @@ views.guide = async (main) => {
       steps(
         [L('På en dator med Node: ', 'On a computer with Node: '), code('npm install -g @anthropic-ai/claude-code'), '.'],
         [code('claude setup-token'), L(' – logga in i webbläsaren; en token som börjar med ', ' – log in in the browser; a token starting with '), code('sk-ant-oat01-'), L(' skrivs ut (gäller ett år).', ' is printed (valid for a year).')],
-        [L('I .env: ', 'In .env: '), code('CLAUDE_CODE_OAUTH_TOKEN=…'), L(' och ', ' and '), code('PLUGGIS_CLAUDE_BACKEND=hybrid'), L(', kör update.sh.', ', run update.sh.')],
-        [L('Byt läge under ', 'Switch mode under '), go('#system/kostnad', L('System → Claude och kostnad', 'System → Claude and cost')), '.']),
+        [L('Klistra in den under ', 'Paste it under '), go('#system/familj', L('System → Familj och nycklar', 'System → Family and keys')), L(' → Claude-abonnemang och tryck Spara.', ' → Claude subscription and press Save.')],
+        [L('Välj ', 'Choose '), h('strong', {}, L('Abonnemang', 'Subscription')), L(' (eller Hybrid) under ', ' (or Hybrid) under '), go('#system/kostnad', L('System → Claude och kostnad', 'System → Claude and cost')), '.']),
       null),
 
     section('google', L('Google Kalender (valfritt, bara din familj)', 'Google Calendar (optional, only your family)'), false,
@@ -2069,6 +2069,8 @@ function familyPanel() {
         h('button', { onclick: test('/api/family/keys/test-claude') }, 'Testa'),
         f.claudeKey ? h('button', { class: 'danger', onclick: (e) => confirm('Ta bort Claude-nyckeln?') && saveKeys(e, { claude: '' }) }, 'Ta bort') : null),
 
+      f.owner ? subscriptionTokenBox() : null,
+
       h('h2', { style: 'margin-top:22px' }, 'Azure-röster ', status(f.azureKey, 'nyckel')),
       h('p', { class: 'item-meta' }, 'Valfritt. Naturligare röster för uppläsningen. Utan nyckel används Piper, som också låter bra.'),
       info('Så skaffar ni en nyckel', 'portal.azure.com → Skapa resurs → Speech. Välj region Sweden Central och prisnivå Free F0 (500 000 tecken i månaden gratis, kan inte debiteras). Kopiera Key 1 och regionen hit.'),
@@ -2094,6 +2096,30 @@ function familyPanel() {
   };
   api('/api/family').then(paint).catch(e => panel.replaceChildren(h('h2', {}, 'Familj'), h('p', { class: 'item-meta' }, e.message)));
   return panel;
+}
+
+/** Ägaren: Claude Pro/Max-abonnemangets token (från "claude setup-token") – räcker utan API-nyckel. */
+function subscriptionTokenBox() {
+  const box = h('div', {}, h('div', { class: 'empty' }, '…'));
+  const paint = (cb) => {
+    const token = h('input', { type: 'password', autocomplete: 'off', placeholder: cb.token ? (cb.tokenFromGui ? 'Inlagd – klistra in en ny för att byta' : 'Finns i .env – klistra in här i stället') : 'sk-ant-oat01-…' });
+    const save = async (e, value) => {
+      const r = await run(() => api('/api/claude/token', { method: 'PUT', body: { token: value } }), e.target, 'Sparat');
+      if (r) paint(r);
+    };
+    const MODE = { api: 'API-nyckel', 'claude-code': 'abonnemanget', hybrid: 'hybrid (rösten via API-nyckel, resten via abonnemanget)' };
+    box.replaceChildren(
+      h('h2', { style: 'margin-top:22px' }, 'Claude-abonnemang ', h('span', { class: 'tag' + (cb.token ? ' ok' : '') }, cb.token ? '✓ token' : 'Ingen token')),
+      h('p', { class: 'item-meta' }, 'Har du Claude Pro eller Max räcker abonnemanget för din familj – då behövs ingen API-nyckel. Bara din familj använder det.'),
+      info('Så skapar du token', 'På en dator med Node: npm install -g @anthropic-ai/claude-code, kör sedan claude setup-token. Webbläsaren öppnas för inloggning och en token som börjar med sk-ant-oat01- skrivs ut. Den gäller ett år.'),
+      h('div', { class: 'keyrow' }, token,
+        h('button', { onclick: (e) => token.value && save(e, token.value) }, 'Spara'),
+        cb.tokenFromGui ? h('button', { class: 'danger', onclick: (e) => confirm('Ta bort abonnemangets token?') && save(e, '') }, 'Ta bort') : null),
+      h('p', { class: 'item-meta' }, `Pluggis kör nu via ${MODE[cb.mode] || cb.mode}. `, h('a', { href: '#system/kostnad' }, 'Byt läge under Claude och kostnad ›')),
+      cb.token && cb.mode === 'api' ? h('p', { class: 'item-meta', style: 'color:var(--gold)' }, 'Token finns men används inte – välj Abonnemang eller Hybrid under Claude och kostnad.') : null);
+  };
+  api('/api/claude').then(paint).catch(() => box.replaceChildren());
+  return box;
 }
 
 /** Ägaren: nya familjer väntar på godkännande; avstäng eller ta bort. */
