@@ -514,3 +514,5 @@ input.num { width: 64px; text-align: center; }
   .guide-table td { border: 0; padding: 2px 0; }
   .guide-table td:nth-child(2) { color: var(--muted); font-size: 13px; }
 }
+.guide-body h3 { margin: 14px 0 4px; font-size: 15px; }
+.guide-sec { scroll-margin-top: 84px; }

@@ -1657,8 +1657,8 @@ views.elev = async (main) => {
 views.guide = async (main) => {
   const L = (sv, en) => (window.I18N && I18N.lang === 'en' ? en : sv);
   const owner = isOwner();
-  const [fam, kids, cb] = await Promise.all([api('/api/family').catch(() => ({})), api('/api/students').catch(() => []),
-    owner ? api('/api/claude').catch(() => ({})) : Promise.resolve({})]);
+  const [fam, kids, cb, cal] = await Promise.all([api('/api/family').catch(() => ({})), api('/api/students').catch(() => []),
+    owner ? api('/api/claude').catch(() => ({})) : Promise.resolve({}), api('/api/calendar').catch(() => ({}))]);
   const viaSubscription = owner && cb.mode && cb.mode !== 'api' && cb.token;
   const origin = location.origin;
   const ext = (href, text) => h('a', { href, target: '_blank', rel: 'noopener' }, text || href.replace(/^https?:\/\//, ''));
@@ -1684,6 +1684,7 @@ views.guide = async (main) => {
           : L('Claude-nyckel inlagd (krävs)', 'Claude key added (required)'), go(owner ? '#guide/abonnemang' : '#system/familj', L('Lägg in den', 'Add it'))),
         check(!!fam.azureKey || owner, L('Azure-nyckel för naturligare röster (valfritt)', 'Azure key for more natural voices (optional)'), go('#guide/azure', L('se nedan', 'see below'))),
         check(kids.length > 0, L('Minst en elev med kod', 'At least one student with a code'), go('#system/elever', L('Elever och koder', 'Students and codes'))),
+        check(!!cal.url, L('Skolans kalender kopplad, t.ex. InfoMentor (valfritt)', "The school's calendar connected, e.g. InfoMentor (optional)"), go('#guide/kalender', L('Så gör du', 'How'))),
         check(false, L('Eleven har appen på telefonen och/eller Tab5:an kopplad', 'The student has the app on the phone and/or the Tab5 connected')))),
 
     section('hur', L('Så fungerar Pluggis', 'How Pluggis works'), true,
@@ -1733,7 +1734,23 @@ views.guide = async (main) => {
         L('Välj vilken elev du tittar på uppe till vänster. Läxor, plan och inställningar gäller den valda eleven.', "Choose which student you're looking at top left. Homework, plan and settings apply to the chosen student.")),
       firstKid ? note(L('Elevappens adress med koden: ', "The student app's address with the code: "), code(`${origin}/elev#k=${firstKid.code}`)) : null),
 
-    section('app', L('4. Elevappen på telefonen', '4. The student app on the phone'), false,
+    section('kalender', L('4. Skolans kalender – läxor och prov in automatiskt', "4. The school's calendar – homework and tests in automatically"), false,
+      h('p', {}, L('Pluggis kan hämta läxor och prov från skolans kalender och planera dem direkt. Det fungerar med InfoMentor och alla tjänster som har en kalenderprenumeration (iCal/webcal), t.ex. Google Classroom, Teams/Outlook, Schoolsoft, Unikum och Vklass.',
+        "Pluggis can fetch homework and tests from the school's calendar and plan them right away. It works with InfoMentor and any service with a calendar subscription (iCal/webcal), e.g. Google Classroom, Teams/Outlook, Schoolsoft, Unikum and Vklass.")),
+      h('h3', {}, 'InfoMentor'),
+      steps(
+        [L('Logga in på ', 'Log in at '), ext('https://hub.infomentor.se'), L(' (som förälder eller som eleven).', ' (as a parent or as the student).')],
+        [L('Gå till ', 'Go to '), h('strong', {}, L('Kalender', 'Calendar')), '.'],
+        [L('Tryck ', 'Press '), h('strong', {}, L('Prenumerera', 'Subscribe')), L(' och kopiera länken som visas (den börjar med ', ' and copy the link shown (it starts with '), code('webcal://'), L(' eller ', ' or '), code('https://'), ').'],
+        [L('Här i Pluggis: välj eleven uppe till vänster och gå till ', 'Here in Pluggis: choose the student top left and go to '), go('#elev/kalender', L('Eleven → Kalender', 'The student → Calendar')),
+          L('. Klistra in länken och tryck ', '. Paste the link and press '), h('strong', {}, L('Spara och synka', 'Save and sync')), '.'],
+        L('Läxor och prov dyker upp under Läxor & prov, och Pluggis gör en plan för dem. Kalendern synkas varje timme.', 'Homework and tests appear under Homework & tests, and Pluggis makes a plan for them. The calendar is synced every hour.')),
+      h('h3', {}, L('Andra skolplattformar', 'Other school platforms')),
+      h('p', {}, L('Leta efter Prenumerera, Exportera kalender, iCal eller webcal i kalendern och gör likadant. Går det bara att ladda ner en .ics-fil kan den laddas upp på samma ställe.',
+        "Look for Subscribe, Export calendar, iCal or webcal in the calendar and do the same. If you can only download an .ics file, it can be uploaded in the same place.")),
+      note(L('Länken är personlig – behandla den som ett lösenord. Den sparas bara i Pluggis. Varje elev har sin egen kalender.', "The link is personal – treat it like a password. It is only stored in Pluggis. Each student has their own calendar."))),
+
+    section('app', L('5. Elevappen på telefonen', '5. The student app on the phone'), false,
       steps(
         [L('Öppna ', 'Open '), code(`${origin}/elev`), L(' (eller ', ' (or '), code(`${origin}/`), L(') i elevens telefon och skriv elevens kod.', ") on the student's phone and enter the student's code.")],
         [h('strong', {}, 'iPhone'), L(': öppna i Safari → ', ': open in Safari → '), h('strong', {}, L('Dela', 'Share')), ' (□↑) → ', h('strong', {}, L('Lägg till på hemskärmen', 'Add to Home Screen')), '.'],
@@ -1741,7 +1758,7 @@ views.guide = async (main) => {
         L('Appen på hemskärmen har sin egen inloggning – skriv koden en gång till där första gången.', 'The home screen app has its own login – enter the code once more there the first time.')),
       note(L('Lägg gärna in föräldravyn likadant i din egen telefon (den här adressen).', 'You can add the parent view the same way on your own phone (this address).'))),
 
-    section('tab5', L('5. Tab5-skärmen (valfritt)', '5. The Tab5 screen (optional)'), false,
+    section('tab5', L('6. Tab5-skärmen (valfritt)', '6. The Tab5 screen (optional)'), false,
       h('p', {}, L('M5Stack Tab5 är en liten skärm för skrivbordet som bara kan köra Pluggis.', 'The M5Stack Tab5 is a small desk screen that can only run Pluggis.')),
       steps(
         L('Koppla Tab5:an till WiFi (⚙ på skärmen).', 'Connect the Tab5 to WiFi (⚙ on the screen).'),
@@ -1750,7 +1767,7 @@ views.guide = async (main) => {
         L('Kod: elevens kod (samma som i appen).', "Code: the student's code (the same as in the app)."),
         L('Ny programvara hämtas under ⚙ → Firmware → Leta efter uppdatering.', 'New software is fetched under ⚙ → Firmware → Check for update.'))),
 
-    section('foraldrar', L('6. Fler föräldrar', '6. More parents'), false,
+    section('foraldrar', L('7. Fler föräldrar', '7. More parents'), false,
       h('p', {}, L('Under ', 'Under '), go('#system/familj', L('System → Familj och nycklar', 'System → Family and keys')),
         L(' kan du bjuda in den andra föräldern med e-post. Hen får ett mejl och väljer ett eget lösenord. Båda ser samma familj.',
           ' you can invite the other parent by email. They get an email and choose their own password. Both see the same family.'))),
