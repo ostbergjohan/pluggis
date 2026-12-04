@@ -107,7 +107,7 @@ Other Claude settings (optional):
 Created by Pluggis and don't need to be in `.env`.
 
 - **Where:** each student has a fixed 5-character code under **admin → System → Students**. The code is the
-  student's login in the phone chat (`/#k=CODE`, or `/chat.html#k=CODE`) and on the Tab5.
+  student's login in the phone chat (`/elev#k=CODE`, or `/chat.html#k=CODE`) and on the Tab5.
 - **Access:** with the code the student only reaches their own chat, plan, homework, cards and points.
 - **Change:** *New code* makes the old one invalid immediately.
 - **Language:** Swedish by default; a student can be switched to English (see the README, *Language*).

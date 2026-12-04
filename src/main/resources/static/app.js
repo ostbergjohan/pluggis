@@ -1722,11 +1722,11 @@ views.guide = async (main) => {
         [go('#system/elever', L('System → Elever och koder', 'System → Students and codes')), L(': lägg till en elev per barn (namnet räcker).', ': add a student per child (the name is enough).')],
         L('Koden visas där. Ny kod gör den gamla ogiltig direkt (om den kommit bort).', 'The code is shown there. New code makes the old one invalid immediately (if it got lost).'),
         L('Välj vilken elev du tittar på uppe till vänster. Läxor, plan och inställningar gäller den valda eleven.', "Choose which student you're looking at top left. Homework, plan and settings apply to the chosen student.")),
-      firstKid ? note(L('Elevappens adress med koden: ', "The student app's address with the code: "), code(`${origin}/#k=${firstKid.code}`)) : null),
+      firstKid ? note(L('Elevappens adress med koden: ', "The student app's address with the code: "), code(`${origin}/elev#k=${firstKid.code}`)) : null),
 
     section('app', L('4. Elevappen på telefonen', '4. The student app on the phone'), false,
       steps(
-        [L('Öppna ', 'Open '), code(`${origin}/`), L(' i elevens telefon och skriv elevens kod.', " on the student's phone and enter the student's code.")],
+        [L('Öppna ', 'Open '), code(`${origin}/elev`), L(' (eller ', ' (or '), code(`${origin}/`), L(') i elevens telefon och skriv elevens kod.', ") on the student's phone and enter the student's code.")],
         [h('strong', {}, 'iPhone'), L(': öppna i Safari → ', ': open in Safari → '), h('strong', {}, L('Dela', 'Share')), ' (□↑) → ', h('strong', {}, L('Lägg till på hemskärmen', 'Add to Home Screen')), '.'],
         [h('strong', {}, 'Android'), L(': öppna i Chrome → menyn ⋮ → ', ': open in Chrome → the ⋮ menu → '), h('strong', {}, L('Installera app', 'Install app')), L(' (eller Lägg till på startskärmen).', ' (or Add to Home screen).')],
         L('Appen på hemskärmen har sin egen inloggning – skriv koden en gång till där första gången.', 'The home screen app has its own login – enter the code once more there the first time.')),
@@ -2200,7 +2200,7 @@ function studentsPanel() {
     let list;
     try { list = await api('/api/students'); } catch (e) { panel.replaceChildren(h('h2', {}, 'Elever'), h('div', { class: 'empty' }, e.message)); return; }
     state.students = list;
-    const chatUrl = `${location.origin}/`;
+    const chatUrl = `${location.origin}/elev`;
     const rows = list.map(s => {
       const name = h('input', { value: s.name || '', placeholder: 'Namn' });
       const link = `${chatUrl}#k=${s.code}`;
@@ -2706,7 +2706,7 @@ function showLogin(st, mode) {
     overlay.replaceChildren(box);
     setTimeout(() => box.querySelector('input')?.focus(), 50);
   }
-  paint(mode || (/verify=/.test(location.hash) ? 'verify' : /reset=/.test(location.hash) ? 'reset' : 'login'));
+  paint(mode || (/verify=/.test(location.hash) ? 'verify' : /reset=/.test(location.hash) ? 'reset' : /register/.test(location.hash) ? 'register' : 'login'));
 }
 
 let started = false;
@@ -2722,7 +2722,7 @@ try { localStorage.removeItem('lc.token'); } catch { /* gammal token behövs int
 authStatus().then(st => {
   state.me = st;
   // Länkar från mejl (#verify=… / #reset=…) öppnar rätt ruta även om någon redan är inloggad
-  if (/(verify|reset)=/.test(location.hash)) showLogin(st);
+  if (/(verify|reset)=/.test(location.hash) || (!st.loggedIn && /register/.test(location.hash))) showLogin(st);
   else if (st.loggedIn) startAdmin();
   else showLogin(st);
 });

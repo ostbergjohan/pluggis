@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#022153">
+  <link rel="icon" href="mark-96.png">
+  <link rel="apple-touch-icon" href="logo-220.png">
+  <title>Pluggis</title>
+  <script>
+    // Elevappar som installerats när elevappen låg på "/" (och elevlänkar #k=…) öppnar elevappen direkt
+    (function () {
+      var h = location.hash || '';
+      var saved = '';
+      try { saved = localStorage.getItem('pluggis.chat.token') || ''; } catch (e) { /* privat läge */ }
+      var app = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
+      if (/[#&][kt]=/.test(h) || (saved && app)) location.replace('/elev' + h);
+      window.SAVED_CODE = !!saved;
+    })();
+  </script>
+  <style>
+    :root { color-scheme: light dark; --navy: #022153; --gold: #FEC434; --bg: #f5f6fa; --panel: #fff; --ink: #14213d; --muted: #5d6680; --line: #e2e5ee; }
+    @media (prefers-color-scheme: dark) { :root { --bg: #15171c; --panel: #1f2228; --ink: #e9ecf3; --muted: #9aa3b5; --line: #2e323b; } }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink);
+      min-height: 100vh; display: grid; place-items: center; padding: 24px 16px; }
+    [hidden] { display: none !important; }
+    main { width: 100%; max-width: 440px; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+    .hero { text-align: center; }
+    .hero img { width: 120px; height: 120px; border-radius: 28px; }
+    .hero h1 { margin: 10px 0 4px; font-size: 30px; }
+    .hero p { margin: 0; color: var(--muted); line-height: 1.5; }
+    .card { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 20px; display: flex; flex-direction: column; gap: 10px; }
+    .card h2 { margin: 0; font-size: 18px; }
+    .card p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
+    a.btn, button { display: block; text-align: center; padding: 13px 16px; border-radius: 12px; font-size: 16px; font-weight: 600;
+      text-decoration: none; border: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; font-family: inherit; }
+    a.btn.primary, button.primary { background: var(--navy); color: #fff; border-color: var(--navy); }
+    @media (prefers-color-scheme: dark) { a.btn.primary, button.primary { background: #6f8fe0; border-color: #6f8fe0; color: #0b1020; } }
+    form { display: flex; gap: 8px; }
+    input { flex: 1; min-width: 0; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--ink);
+      font-size: 20px; letter-spacing: 4px; text-transform: uppercase; font-family: ui-monospace, Menlo, monospace; }
+    .msg { color: #c0392b; font-size: 14px; min-height: 0; }
+    footer { text-align: center; color: var(--muted); font-size: 13px; }
+    footer a { color: inherit; }
+  </style>
+</head>
+<body>
+<main>
+  <div class="hero">
+    <img src="logo-220.png" alt="">
+    <h1>Pluggis</h1>
+    <p data-en="A homework coach that plans, quizzes and reads aloud – on the phone or on a distraction-free desk screen.">Läxcoachen som planerar, förhör och läser upp – i telefonen eller på en skärm utan distraktioner.</p>
+  </div>
+
+  <section class="card">
+    <h2 data-en="Student">Elev</h2>
+    <a class="btn primary" id="cont" href="/elev" hidden data-en="Continue to the student app">Fortsätt till elevappen</a>
+    <p data-en="Enter your code (5 characters – your parent finds it in Pluggis).">Skriv din kod (5 tecken – din förälder hittar den i Pluggis).</p>
+    <form id="codeForm">
+      <input id="code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7M2Q" aria-label="Elevkod">
+      <button class="primary" type="submit" data-en="Start">Starta</button>
+    </form>
+    <div class="msg" id="msg" role="alert"></div>
+  </section>
+
+  <section class="card">
+    <h2 data-en="Parent">Förälder</h2>
+    <a class="btn primary" href="/admin" data-en="Log in">Logga in</a>
+    <a class="btn" href="/admin#register" data-en="Create an account for a new family">Skapa konto för en ny familj</a>
+    <p data-en="New families are approved by the person running this server. You need your own Claude key – the guide in Pluggis shows how.">Nya familjer godkänns av den som kör servern. Ni behöver en egen Claude-nyckel – guiden i Pluggis visar hur.</p>
+  </section>
+
+  <footer><a href="https://github.com/ostbergjohan/pluggis" target="_blank" rel="noopener">github.com/ostbergjohan/pluggis</a></footer>
+</main>
+<script>
+  // Engelska om webbläsaren är på engelska
+  if (!/^sv|^nb|^no|^da/i.test(navigator.language || 'sv')) {
+    document.documentElement.lang = 'en';
+    document.querySelectorAll('[data-en]').forEach(function (el) { el.textContent = el.getAttribute('data-en'); });
+  }
+  if (window.SAVED_CODE) document.getElementById('cont').hidden = false;   // koden finns redan sparad här
+  var ALPHABET = /^[A-Z0-9]{5}$/;
+  document.getElementById('codeForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var c = document.getElementById('code').value.replace(/[\s-]/g, '').toUpperCase();
+    if (!ALPHABET.test(c)) {
+      document.getElementById('msg').textContent = document.documentElement.lang === 'en' ? 'The code has 5 characters' : 'Koden har 5 tecken';
+      return;
+    }
+    location.href = '/elev#k=' + c;
+  });
+</script>
+</body>
+</html>

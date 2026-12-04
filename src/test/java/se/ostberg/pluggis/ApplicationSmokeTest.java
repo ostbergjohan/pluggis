@@ -495,7 +495,8 @@ class ApplicationSmokeTest {
     @Test
     void servesWebUi() throws Exception {
         mvc.perform(get("/admin")).andExpect(status().isOk()).andExpect(forwardedUrl("/admin.html"));
-        mvc.perform(get("/")).andExpect(status().isOk()).andExpect(forwardedUrl("/chat.html"));
+        mvc.perform(get("/")).andExpect(status().isOk()).andExpect(forwardedUrl("/start.html"));
+        mvc.perform(get("/elev")).andExpect(status().isOk()).andExpect(forwardedUrl("/chat.html"));
         mvc.perform(get("/chat.html")).andExpect(status().isOk());
         mvc.perform(get("/admin.html")).andExpect(status().isOk());
         mvc.perform(get("/index.html")).andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/admin"));

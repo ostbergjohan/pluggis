@@ -13,7 +13,10 @@ public class WebRoutes implements WebMvcConfigurer {
 
     @Override
     public void addViewControllers(ViewControllerRegistry registry) {
-        registry.addViewController("/").setViewName("forward:/chat.html");
+        // Startsidan: elev (kod) eller förälder (logga in / skapa konto). Elevappen ligger på /elev.
+        registry.addViewController("/").setViewName("forward:/start.html");
+        registry.addViewController("/elev").setViewName("forward:/chat.html");
+        registry.addRedirectViewController("/elev/", "/elev");
         registry.addViewController("/admin").setViewName("forward:/admin.html");
         registry.addRedirectViewController("/admin/", "/admin");
         registry.addRedirectViewController("/index.html", "/admin");

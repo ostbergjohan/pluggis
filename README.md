@@ -108,9 +108,12 @@ from outside). Replace `<server>` with the computer's address – on Linux, `hos
 
 | What | Address | For |
 |---|---|---|
-| **Parent view (admin)** | `http://<server>:8080/admin` | You: homework, plan, students, settings, cost. Log in with the password (`PLUGGIS_ADMIN_PASSWORD` in `.env`). |
-| **Student chat** | `http://<server>:8080/` | The student. Log in with the student's 5-character code. (`/chat.html` works too.) |
-| **The student's personal link** | `http://<server>:8080/#k=CODE` | Logs in directly. Copy/share it under admin → System → Students. |
+| **Start page** | `http://<server>:8080/` | Everyone: the student enters their code, parents log in or create an account for a new family. |
+| **Parent view (admin)** | `http://<server>:8080/admin` | Parents: homework, plan, students, settings, keys, guide (?). Log in with email and password. |
+| **Student app** | `http://<server>:8080/elev` | The student. Log in with the student's 5-character code. (`/chat.html` works too.) |
+| **The student's personal link** | `http://<server>:8080/elev#k=CODE` | Logs in directly. Copy/share it under admin → System → Students. |
+
+Student apps installed while the student app was on `/` keep working: the start page sends them on to `/elev`.
 
 ### Add as an app – iPhone
 
@@ -157,7 +160,7 @@ mvn spring-boot:run
 ```
 
 Then open the parent view at **http://localhost:8080/admin** and log in with the password from
-`PLUGGIS_ADMIN_PASSWORD`. The student chat is at **http://localhost:8080/**.
+`PLUGGIS_ADMIN_PASSWORD`. The student app is at **http://localhost:8080/elev** (the start page at `/` links to both).
 
 Data is stored in an H2 file under `./data`. Run with Postgres via `SPRING_PROFILES_ACTIVE=postgres`.
 
@@ -348,7 +351,7 @@ homework and upload material (photo, screenshot, Word, PowerPoint, PDF), practis
 fill in the gap, Explain to Pluggis, mock test, match pairs, right order, and the vocabulary quiz on language
 homework – gives points), and see the points.
 
-- The student opens `/` and enters their code – or gets the link with the code (`/#k=CODE`) via *Copy link* /
+- The student opens `/elev` (or the start page `/`) and enters their code – or gets the link with the code (`/elev#k=CODE`) via *Copy link* /
   *Share* under System → Students. Open in Safari → Share → *Add to Home Screen*.
 - With the code the student only reaches their own things: chat, plan, homework, upload, decks (practise, not edit)
   and points – not settings, point bonuses, payouts, calendar, logs or siblings' data.
