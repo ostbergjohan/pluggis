@@ -372,9 +372,14 @@ public class FamilyService implements ApplicationRunner {
             for (ParentAccount a : accounts.findByFamilyId(familyId)) {
                 try {
                     mail.send(a.getEmail(), "Ni är godkända i Pluggis",
-                            "Hej!\n\nEr familj är godkänd. Logga in här: " + base(baseUrl) + "/admin.html"
-                                    + "\n\nBörja med att lägga in era nycklar till Claude (och Azure för rösterna om ni vill)"
-                                    + " under Inställningar → Familj.");
+                            "Hej!\n\nEr familj är godkänd i Pluggis. Logga in här: " + base(baseUrl) + "/admin"
+                                    + "\n\nKom igång:\n"
+                                    + "1. Lägg in er Claude-nyckel under System → Familj och nycklar (krävs – utan den kan Pluggis "
+                                    + "inte svara eller göra planer). Azure-nyckel för naturligare röster är valfri.\n"
+                                    + "2. Elevens kod finns under System → Elever och koder. Eleven öppnar " + base(baseUrl)
+                                    + " och skriver koden.\n"
+                                    + "3. Koppla gärna skolans kalender (t.ex. InfoMentor) under Eleven → Kalender.\n\n"
+                                    + "Guiden (frågetecknet uppe till höger i Pluggis) visar steg för steg hur ni skaffar nycklarna.");
                 } catch (IllegalStateException e) {
                     log.warn("Kunde inte mejla {}: {}", a.getEmail(), e.getMessage());
                 }
