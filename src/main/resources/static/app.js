@@ -258,6 +258,14 @@ views.oversikt = async (main) => {
     loadHomework(false),
   ]);
   const pointsOn = student.pointsEnabled !== false;
+  // Ingen Claude-nyckel än: inget fungerar förrän den finns – säg det först, med länk till guiden
+  api('/api/family').then(f => {
+    if (!f.claudeKey && !f.envClaude && !(isOwner() && f.owner)) {
+      main.insertBefore(h('div', { class: 'who-bar', style: 'border-color:var(--gold)' }, '🔑 ',
+        h('strong', {}, 'Lägg in er Claude-nyckel'), h('span', { class: 'item-meta' }, ' – utan den kan Pluggis inte svara, göra planer eller frågor. '),
+        h('a', { href: '#guide/claude' }, 'Så gör du ›')), main.children[1] || null);
+    }
+  }).catch(() => {});
   // Claude-abonnemanget nära eller vid gränsen: syns först på översikten (bara ägaren har abonnemanget)
   if (isOwner()) api('/api/claude').then(st => {
     const sub = st.subscription || {};
@@ -1642,6 +1650,168 @@ views.elev = async (main) => {
       isOwner() ? googlePanel() : null);
   }
   else if (sub === 'poang') { const box = h('div'); await views.poang(box); box.querySelector('h1')?.remove(); main.append(box); }
+};
+
+// ----- Guide: hur allt fungerar, vilka nycklar som behövs och hur man skaffar och lägger in dem -----
+
+views.guide = async (main) => {
+  const L = (sv, en) => (window.I18N && I18N.lang === 'en' ? en : sv);
+  const owner = isOwner();
+  const [fam, kids] = await Promise.all([api('/api/family').catch(() => ({})), api('/api/students').catch(() => [])]);
+  const origin = location.origin;
+  const ext = (href, text) => h('a', { href, target: '_blank', rel: 'noopener' }, text || href.replace(/^https?:\/\//, ''));
+  const go = (hash, text) => h('a', { href: hash }, text);
+  const code = (t) => h('code', {}, t);
+  const steps = (...items) => h('ol', { class: 'guide-steps' }, items.map(i => h('li', {}, ...[].concat(i))));
+  const section = (id, title, open, ...body) => h('details', { class: 'guide-sec', id: `g-${id}`, open: open || null },
+    h('summary', {}, title), h('div', { class: 'guide-body' }, ...body));
+  const note = (...t) => h('p', { class: 'item-meta' }, ...t);
+
+  // Kom igång: det som är gjort är bockat (läses från servern)
+  const hasClaude = !!(fam.claudeKey || fam.envClaude);
+  const check = (done, text, link) => h('li', { class: done ? 'done' : '' }, h('span', { class: 'guide-tick' }, done ? '✓' : '○'), ' ', text,
+    link && !done ? h('span', {}, ' – ', link) : null);
+  const firstKid = kids[0];
+  main.append(h('h1', {}, L('Guide', 'Guide')),
+    h('p', { class: 'sub' }, L('Så fungerar Pluggis, vilka nycklar ni behöver och hur ni skaffar och lägger in dem.',
+      'How Pluggis works, which keys you need and how to get and enter them.')),
+    h('section', { class: 'panel' }, h('h2', {}, L('Kom igång', 'Getting started')),
+      h('ul', { class: 'guide-check' },
+        check(true, L('Konto skapat och godkänt', 'Account created and approved')),
+        check(hasClaude, L('Claude-nyckel inlagd (krävs)', 'Claude key added (required)'), go('#system/familj', L('Lägg in den', 'Add it'))),
+        check(!!fam.azureKey || owner, L('Azure-nyckel för naturligare röster (valfritt)', 'Azure key for more natural voices (optional)'), go('#guide/azure', L('se nedan', 'see below'))),
+        check(kids.length > 0, L('Minst en elev med kod', 'At least one student with a code'), go('#system/elever', L('Elever och koder', 'Students and codes'))),
+        check(false, L('Eleven har appen på telefonen och/eller Tab5:an kopplad', 'The student has the app on the phone and/or the Tab5 connected')))),
+
+    section('hur', L('Så fungerar Pluggis', 'How Pluggis works'), true,
+      h('p', {}, L('Pluggis är en läxcoach som bygger på Claude (AI från Anthropic). Den har tre delar:', 'Pluggis is a homework coach built on Claude (AI from Anthropic). It has three parts:')),
+      h('ul', {},
+        h('li', {}, h('strong', {}, L('Föräldravyn', 'The parent view')), L(' (det här): lägg in läxor och prov, fota sidor ur boken, följ planen och ställ in allt.', ' (this): add homework and tests, photograph pages from the book, follow the plan and set everything up.')),
+        h('li', {}, h('strong', {}, L('Elevappen', 'The student app')), L(' i elevens telefon: coachen, planen för dagen, lyssna med frågor, övningar och testprov. Eleven loggar in med sin kod.', " on the student's phone: the coach, today's plan, listening with questions, exercises and mock tests. The student logs in with their code.")),
+        h('li', {}, h('strong', {}, 'Tab5'), L(' (valfritt): en skrivbordsskärm utan appar och notiser – samma sak som elevappen, utan distraktioner.', ' (optional): a desk screen without apps or notifications – the same as the student app, without distractions.'))),
+      h('p', {}, L('Allt Claude gör åt er – svarar som coach, läser foton av sidor, gör planer, frågor och prov – går via ', 'Everything Claude does for you – answering as the coach, reading photos of pages, making plans, questions and tests – goes via '),
+        h('strong', {}, L('er egen Claude-nyckel', 'your own Claude key')), L('. Ni betalar för det ni använder direkt till Anthropic. Uppläsningen sker med Piper på servern, eller med Azure om ni lägger in en nyckel.', '. You pay for what you use directly to Anthropic. Reading aloud is done by Piper on the server, or by Azure if you add a key.'))),
+
+    section('claude', L('1. Claude-nyckel (krävs)', '1. Claude key (required)'), !hasClaude,
+      h('p', {}, L('En API-nyckel från Anthropic. Den börjar med ', 'An API key from Anthropic. It starts with '), code('sk-ant-'), '.'),
+      steps(
+        [L('Gå till ', 'Go to '), ext('https://console.anthropic.com'), L(' och skapa ett konto (eller logga in).', ' and create an account (or log in).')],
+        [L('Under ', 'Under '), h('strong', {}, 'Billing'), L(': lägg in ett betalkort eller köp krediter.', ': add a card or buy credits.')],
+        [L('Under ', 'Under '), h('strong', {}, 'Limits'), L(': sätt gärna en månadsgräns, så vet ni att det aldrig blir dyrare än så.', ": consider setting a monthly limit, so you know it never costs more than that.")],
+        [L('Under ', 'Under '), h('strong', {}, 'API Keys'), L(' → ', ' → '), h('strong', {}, 'Create Key'), L('. Ge den ett namn, t.ex. Pluggis, och kopiera nyckeln direkt – den visas bara en gång.', '. Give it a name, e.g. Pluggis, and copy the key right away – it is only shown once.')],
+        [L('Här i Pluggis: ', 'Here in Pluggis: '), go('#system/familj', L('System → Familj och nycklar', 'System → Family and keys')), L(', klistra in nyckeln under Claude och tryck ', ', paste the key under Claude and press '), h('strong', {}, L('Spara', 'Save')), L(', sedan ', ', then '), h('strong', {}, L('Testa', 'Test')), '.']),
+      note(L('Nyckeln sparas krypterad och visas aldrig igen – bara slutet. Vad det kostar ser ni under ', 'The key is stored encrypted and never shown again – only the end. What it costs is shown under '), go('#system/kostnad', L('System → Kostnad', 'System → Cost')),
+        L('. Coachen använder den snabba och billiga modellen Haiku; planer, foton och prov de större.', '. The coach uses the fast and cheap model Haiku; plans, photos and tests the larger ones.'))),
+
+    section('azure', L('2. Azure-röster (valfritt)', '2. Azure voices (optional)'), false,
+      h('p', {}, L('Naturligare röster för uppläsningen (t.ex. Sofie och Mattias, och röster för engelska, spanska, tyska och franska). Utan nyckel används Piper.',
+        'More natural voices for reading aloud (e.g. Sofie and Mattias, and voices for English, Spanish, German and French). Without a key Piper is used.')),
+      steps(
+        [L('Gå till ', 'Go to '), ext('https://portal.azure.com'), L(' och logga in med ett Microsoft-konto.', ' and log in with a Microsoft account.')],
+        [h('strong', {}, L('Skapa en resurs', 'Create a resource')), ' → ', L('sök på ', 'search for '), h('strong', {}, 'Speech'), ' → ', h('strong', {}, L('Skapa', 'Create')), '.'],
+        [L('Resursgrupp: skapa en ny, t.ex. ', 'Resource group: create a new one, e.g. '), code('pluggis'), L('. Region: ', '. Region: '), h('strong', {}, 'Sweden Central'), L('. Prisnivå: ', '. Pricing tier: '), h('strong', {}, 'Free F0'),
+          L(' – gratis, 500 000 tecken i månaden, och kan inte debiteras.', ' – free, 500,000 characters a month, and cannot be charged.')],
+        [L('När resursen är klar: ', 'When the resource is ready: '), h('strong', {}, L('Nycklar och slutpunkt', 'Keys and Endpoint')), L(' – kopiera ', ' – copy '), h('strong', {}, 'KEY 1'), L(' och ', ' and '), h('strong', {}, L('Plats/region', 'Location/region')), L(' (t.ex. ', ' (e.g. '), code('swedencentral'), ').'],
+        [go('#system/familj', L('System → Familj och nycklar', 'System → Family and keys')), L(': klistra in nyckeln och regionen under Azure, ', ': paste the key and the region under Azure, '), h('strong', {}, L('Spara', 'Save')), L(' och ', ' and '), h('strong', {}, L('Testa', 'Test')), '.'],
+        [L('Välj röst under ', 'Choose the voice under '), go('#elev/coachen', L('Eleven → Coach och röst', 'The student → Coach and voice')), '.']),
+      note(L('Bara text skickas till Azure (det som ska läsas upp), aldrig elevens röst. Tar gratisgränsen slut tar Piper över av sig själv.', "Only text is sent to Azure (what is to be read aloud), never the student's voice. If the free limit runs out, Piper takes over by itself."))),
+
+    section('elever', L('3. Elever och koder', '3. Students and codes'), false,
+      h('p', {}, L('Varje elev har en egen kod på 5 tecken. Den är elevens inloggning i appen och på Tab5:an.', "Each student has their own 5-character code. It is the student's login in the app and on the Tab5.")),
+      steps(
+        [go('#system/elever', L('System → Elever och koder', 'System → Students and codes')), L(': lägg till en elev per barn (namnet räcker).', ': add a student per child (the name is enough).')],
+        L('Koden visas där. Ny kod gör den gamla ogiltig direkt (om den kommit bort).', 'The code is shown there. New code makes the old one invalid immediately (if it got lost).'),
+        L('Välj vilken elev du tittar på uppe till vänster. Läxor, plan och inställningar gäller den valda eleven.', "Choose which student you're looking at top left. Homework, plan and settings apply to the chosen student.")),
+      firstKid ? note(L('Elevappens adress med koden: ', "The student app's address with the code: "), code(`${origin}/#k=${firstKid.code}`)) : null),
+
+    section('app', L('4. Elevappen på telefonen', '4. The student app on the phone'), false,
+      steps(
+        [L('Öppna ', 'Open '), code(`${origin}/`), L(' i elevens telefon och skriv elevens kod.', " on the student's phone and enter the student's code.")],
+        [h('strong', {}, 'iPhone'), L(': öppna i Safari → ', ': open in Safari → '), h('strong', {}, L('Dela', 'Share')), ' (□↑) → ', h('strong', {}, L('Lägg till på hemskärmen', 'Add to Home Screen')), '.'],
+        [h('strong', {}, 'Android'), L(': öppna i Chrome → menyn ⋮ → ', ': open in Chrome → the ⋮ menu → '), h('strong', {}, L('Installera app', 'Install app')), L(' (eller Lägg till på startskärmen).', ' (or Add to Home screen).')],
+        L('Appen på hemskärmen har sin egen inloggning – skriv koden en gång till där första gången.', 'The home screen app has its own login – enter the code once more there the first time.')),
+      note(L('Lägg gärna in föräldravyn likadant i din egen telefon (den här adressen).', 'You can add the parent view the same way on your own phone (this address).'))),
+
+    section('tab5', L('5. Tab5-skärmen (valfritt)', '5. The Tab5 screen (optional)'), false,
+      h('p', {}, L('M5Stack Tab5 är en liten skärm för skrivbordet som bara kan köra Pluggis.', 'The M5Stack Tab5 is a small desk screen that can only run Pluggis.')),
+      steps(
+        L('Koppla Tab5:an till WiFi (⚙ på skärmen).', 'Connect the Tab5 to WiFi (⚙ on the screen).'),
+        [L('Server: skriv ', 'Server: enter '), code(origin.replace(/^https?:\/\//, location.protocol === 'https:' ? 'https://' : '')),
+          location.protocol === 'https:' ? L(' (med https:// först).', ' (with https:// first).') : L(' (adressen du når den här sidan på).', ' (the address you reach this page on).')],
+        L('Kod: elevens kod (samma som i appen).', "Code: the student's code (the same as in the app)."),
+        L('Ny programvara hämtas under ⚙ → Firmware → Leta efter uppdatering.', 'New software is fetched under ⚙ → Firmware → Check for update.'))),
+
+    section('foraldrar', L('6. Fler föräldrar', '6. More parents'), false,
+      h('p', {}, L('Under ', 'Under '), go('#system/familj', L('System → Familj och nycklar', 'System → Family and keys')),
+        L(' kan du bjuda in den andra föräldern med e-post. Hen får ett mejl och väljer ett eget lösenord. Båda ser samma familj.',
+          ' you can invite the other parent by email. They get an email and choose their own password. Both see the same family.'))),
+
+    section('problem', L('Om något inte fungerar', "If something doesn't work"), false,
+      h('ul', {},
+        h('li', {}, h('strong', {}, L('"Familjen har ingen Claude-nyckel"', '"The family has no Claude key"')), L(' – lägg in nyckeln (steg 1).', ' – add the key (step 1).')),
+        h('li', {}, h('strong', {}, L('Testa säger fel på nyckeln', 'Test says the key is wrong')), L(' – kopiera om den från Anthropic Console (hela nyckeln, inga mellanslag), och kolla att det finns krediter under Billing.', ' – copy it again from the Anthropic Console (the whole key, no spaces), and check there are credits under Billing.')),
+        h('li', {}, h('strong', {}, L('Eleven kommer inte in', "The student can't get in")), L(' – kolla koden under Elever och koder. För många fel försök spärrar en stund.', ' – check the code under Students and codes. Too many wrong attempts block for a while.')),
+        h('li', {}, h('strong', {}, L('Glömt lösenordet', 'Forgot the password')), L(' – "Glömt lösenordet?" på inloggningssidan skickar en länk med e-post.', ' – "Forgot your password?" on the login page sends a link by email.')))));
+
+  // #guide/claude m.fl.: öppna och visa det avsnittet
+  if (state.sub) setTimeout(() => {
+    const d = document.getElementById(`g-${state.sub}`);
+    if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  }, 50);
+  if (!owner) return;
+
+  // ---- Bara för den som kör servern ----
+  main.append(h('h2', { style: 'margin-top:28px' }, L('För dig som kör servern', 'For you who run the server')),
+    section('server', L('Servern och .env', 'The server and .env'), false,
+      h('p', {}, L('Pluggis körs i Docker. Hemligheter som bara servern behöver ligger i ', 'Pluggis runs in Docker. Secrets only the server needs are in '), code('.env'),
+        L(' bredvid docker-compose.yml – allt annat ställs in här i admin.', ' next to docker-compose.yml – everything else is set here in admin.')),
+      h('table', { class: 'guide-table' },
+        h('tr', {}, h('th', {}, L('I .env', 'In .env')), h('th', {}, L('Krävs', 'Required')), h('th', {}, L('Vad', 'What'))),
+        [[code('PLUGGIS_ADMIN_PASSWORD'), L('Första gången', 'The first time'), L('Ditt lösenord till föräldravyn. Sparas krypterat; raden kan tas bort efteråt.', 'Your parent view password. Stored hashed; the line can be removed afterwards.')],
+          [code('PLUGGIS_ADMIN_EMAIL'), L('Nej', 'No'), L('Din e-post för inloggningen (annars "admin").', 'Your login email (otherwise "admin").')],
+          [code('PLUGGIS_SECRET_KEY'), L('Rekommenderas', 'Recommended'), [L('Krypterar familjernas nycklar. Skapa med ', "Encrypts the families' keys. Create with "), code('openssl rand -base64 32'), L('. Byt den aldrig efteråt.', '. Never change it afterwards.')]],
+          [code('ANTHROPIC_API_KEY'), L('Nej', 'No'), L('Din Claude-nyckel – kan i stället läggas in under Familj och nycklar.', 'Your Claude key – can be added under Family and keys instead.')],
+          [code('CLAUDE_CODE_OAUTH_TOKEN'), L('Nej', 'No'), L('Kör din familj på ditt Claude Pro/Max-abonnemang (se nedan). Bara för din familj.', 'Runs your family on your Claude Pro/Max subscription (see below). Only for your family.')],
+          [code('AZURE_SPEECH_KEY'), L('Nej', 'No'), L('Gammalt sätt för Azure – lägg hellre in den under Familj och nycklar.', 'Old way for Azure – better to add it under Family and keys.')]]
+          .map(([a, b, c]) => h('tr', {}, h('td', {}, a), h('td', {}, b), h('td', {}, ...[].concat(c))))),
+      steps(
+        [L('Uppdatera: ', 'Update: '), code('/srv/samba/share/pluggis/scripts/update.sh'), L(' – hämtar senaste versionen och startar om.', ' – fetches the latest version and restarts.')],
+        [L('Logg: ', 'Log: '), go('#system/logg', L('System → Logg', 'System → Log')), L(' eller ', ' or '), code('sudo docker compose logs -f pluggis'), '.'])),
+
+    section('epost', L('E-post (för nya familjer och glömt lösenord)', 'Email (for new families and forgotten passwords)'), false,
+      steps(
+        [L('Med Gmail: aktivera tvåstegsverifiering och skapa ett ', 'With Gmail: turn on 2-step verification and create an '), h('strong', {}, L('applösenord', 'app password')), L(' på ', ' at '), ext('https://myaccount.google.com/apppasswords'), '.'],
+        [go('#system/server', L('System → Server och e-post', 'System → Server and email')), L(': serverns adress (t.ex. Funnel-adressen), ', ": the server's address (e.g. the Funnel address), "), code('smtp.gmail.com'), L(' port ', ' port '), code('587'), L(', din Gmail-adress och applösenordet.', ', your Gmail address and the app password.')],
+        [h('strong', {}, L('Skicka testmejl till mig', 'Send a test email to me')), L(' visar att det fungerar.', ' shows that it works.')])),
+
+    section('familjer', L('Nya familjer', 'New families'), false,
+      steps(
+        L('Ge familjen adressen till föräldravyn. De väljer "Skapa konto för en ny familj".', 'Give the family the address of the parent view. They choose "Create an account for a new family".'),
+        [L('Du får ett mejl. Godkänn under ', 'You get an email. Approve under '), go('#system/familjer', L('System → Familjer', 'System → Families')), '.'],
+        L('De lägger in sin egen Claude-nyckel (och Azure) – din nyckel och ditt abonnemang används aldrig för dem.', 'They add their own Claude key (and Azure) – your key and your subscription are never used for them.')),
+      note(L('Du lagrar andra familjers barns uppgifter – säkerhetskopiorna innehåller allas data.', "You store other families' children's data – the backups contain everyone's data."))),
+
+    section('funnel', L('Nå servern utanför hemmet (Tailscale Funnel)', 'Reach the server outside home (Tailscale Funnel)'), false,
+      steps(
+        [L('På servern: ', 'On the server: '), code('curl -fsSL https://tailscale.com/install.sh | sh'), L(' och ', ' and '), code('sudo tailscale up'), '.'],
+        [code('sudo tailscale funnel --bg 8080'), L(' – godkänn i webbläsaren första gången.', ' – approve in the browser the first time.')],
+        [code('tailscale funnel status'), L(' visar adressen, t.ex. ', ' shows the address, e.g. '), code('https://datorn.tail1234.ts.net'), '.'],
+        L('Ange den som serverns adress under Server och e-post, och som server på Tab5:an.', "Enter it as the server's address under Server and email, and as the server on the Tab5."))),
+
+    section('abonnemang', L('Claude på ditt abonnemang (bara din familj)', 'Claude on your subscription (only your family)'), false,
+      steps(
+        [L('På en dator med Node: ', 'On a computer with Node: '), code('npm install -g @anthropic-ai/claude-code'), '.'],
+        [code('claude setup-token'), L(' – logga in i webbläsaren; en token som börjar med ', ' – log in in the browser; a token starting with '), code('sk-ant-oat01-'), L(' skrivs ut (gäller ett år).', ' is printed (valid for a year).')],
+        [L('I .env: ', 'In .env: '), code('CLAUDE_CODE_OAUTH_TOKEN=…'), L(' och ', ' and '), code('PLUGGIS_CLAUDE_BACKEND=hybrid'), L(', kör update.sh.', ', run update.sh.')],
+        [L('Byt läge under ', 'Switch mode under '), go('#system/kostnad', L('System → Claude och kostnad', 'System → Claude and cost')), '.']),
+      note(L('Abonnemanget är personligt – andra familjer kör alltid sin egen API-nyckel.', 'The subscription is personal – other families always use their own API key.'))),
+
+    section('google', L('Google Kalender (valfritt, bara din familj)', 'Google Calendar (optional, only your family)'), false,
+      steps(
+        [ext('https://console.cloud.google.com'), L(': skapa ett projekt och aktivera ', ': create a project and enable the '), h('strong', {}, 'Google Calendar API'), '.'],
+        [h('strong', {}, 'IAM → Service Accounts'), L(': skapa ett tjänstekonto → Keys → Add key → JSON.', ': create a service account → Keys → Add key → JSON.')],
+        [L('Lägg JSON-filen i ', 'Put the JSON file in '), code('secrets/'), L(' på servern och starta om.', ' on the server and restart.')],
+        L('Dela elevens kalender med tjänstekontots adress (Gör ändringar i händelser) och klistra in kalender-ID:t under Eleven → Kalender.', "Share the student's calendar with the service account's address (Make changes to events) and paste the calendar ID under The student → Calendar."))));
 };
 
 // ----- System: sådant som gäller hela Pluggis -----
