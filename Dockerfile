@@ -5,7 +5,7 @@ RUN mvn -q -B dependency:go-offline
 COPY src src
 RUN mvn -q -B package -DskipTests
 
-FROM eclipse-temurin:21-jre
+FROM eclipse-temurin:24-jre
 WORKDIR /app
 
 # Claude Code (claude -p) för läget PLUGGIS_CLAUDE_BACKEND=claude-code, så att Pluggis kan gå på ditt
