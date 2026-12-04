@@ -2181,7 +2181,7 @@ function serverPanel() {
         } }, 'Spara'),
         h('button', { onclick: async (e) => {
           const r = await run(() => api('/api/server/mail/test', { method: 'POST' }), e.target);
-          if (r) toast(r.ok ? `Testmejl skickat till ${(state.me || {}).email}` : `Gick inte: ${r.error}`, !r.ok);
+          if (r) toast(r.ok ? `Testmejl skickat till ${r.to} – kolla även skräpposten` : `Gick inte: ${r.error}`, !r.ok);
         } }, 'Skicka testmejl till mig')));
   };
   api('/api/server/mail').then(paint).catch(e => panel.replaceChildren(h('h2', {}, 'E-post'), h('p', { class: 'item-meta' }, e.message)));

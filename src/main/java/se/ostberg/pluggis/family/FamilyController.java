@@ -183,9 +183,13 @@ public class FamilyController {
     @PostMapping("/api/server/mail/test")
     public Map<String, Object> testMail(HttpServletRequest req) {
         ParentAccount me = me(req);
+        if (me.getEmail() == null || !me.getEmail().contains("@")) {
+            return Map.of("ok", false, "error", "Ditt konto har e-posten \"" + me.getEmail()
+                    + "\" – sätt PLUGGIS_ADMIN_EMAIL i .env och starta om, så skickas testet dit");
+        }
         try {
             mail.send(me.getEmail(), "Test från Pluggis", "E-posten fungerar.");
-            return Map.of("ok", true);
+            return Map.of("ok", true, "to", me.getEmail());
         } catch (RuntimeException e) {
             return Map.of("ok", false, "error", short_(e.getMessage()));
         }

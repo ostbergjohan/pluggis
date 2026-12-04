@@ -47,8 +47,13 @@ public class MailService {
 
     public void send(String to, String subject, String text) {
         if (!configured()) {
-            log.warn("Mejl till {} skickades inte ({}): ingen SMTP-server inställd", to, subject);
-            return;
+            String missing = settings.get(HOST).isEmpty() ? "SMTP-server" : settings.get(FROM).isEmpty() ? "avsändare"
+                    : "serverns adress utåt";
+            log.warn("Mejl till {} skickades inte ({}): {} saknas", to, subject, missing);
+            throw new IllegalStateException("E-posten är inte färdig inställd: " + missing + " saknas");
+        }
+        if (to == null || !to.contains("@")) {
+            throw new IllegalStateException("Ingen riktig e-postadress att skicka till (" + to + ")");
         }
         try {
             JavaMailSenderImpl sender = sender();

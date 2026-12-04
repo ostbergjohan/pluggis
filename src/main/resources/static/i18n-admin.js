@@ -535,4 +535,5 @@ I18N.add({
   'Pluggis kör nu via {0}. ': 'Pluggis now runs via {0}. ',
   'Byt läge under Claude och kostnad ›': 'Switch mode under Claude and cost ›',
   'Token finns men används inte – välj Abonnemang eller Hybrid under Claude och kostnad.': 'The token is there but not used – choose Subscription or Hybrid under Claude and cost.',
+  'Testmejl skickat till {0} – kolla även skräpposten': 'Test email sent to {0} – check the spam folder too',
 });
