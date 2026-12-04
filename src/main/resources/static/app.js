@@ -1657,7 +1657,9 @@ views.elev = async (main) => {
 views.guide = async (main) => {
   const L = (sv, en) => (window.I18N && I18N.lang === 'en' ? en : sv);
   const owner = isOwner();
-  const [fam, kids] = await Promise.all([api('/api/family').catch(() => ({})), api('/api/students').catch(() => [])]);
+  const [fam, kids, cb] = await Promise.all([api('/api/family').catch(() => ({})), api('/api/students').catch(() => []),
+    owner ? api('/api/claude').catch(() => ({})) : Promise.resolve({})]);
+  const viaSubscription = owner && cb.mode && cb.mode !== 'api' && cb.token;
   const origin = location.origin;
   const ext = (href, text) => h('a', { href, target: '_blank', rel: 'noopener' }, text || href.replace(/^https?:\/\//, ''));
   const go = (hash, text) => h('a', { href: hash }, text);
@@ -1668,7 +1670,7 @@ views.guide = async (main) => {
   const note = (...t) => h('p', { class: 'item-meta' }, ...t);
 
   // Kom igång: det som är gjort är bockat (läses från servern)
-  const hasClaude = !!(fam.claudeKey || fam.envClaude);
+  const hasClaude = !!(fam.claudeKey || fam.envClaude || viaSubscription);
   const check = (done, text, link) => h('li', { class: done ? 'done' : '' }, h('span', { class: 'guide-tick' }, done ? '✓' : '○'), ' ', text,
     link && !done ? h('span', {}, ' – ', link) : null);
   const firstKid = kids[0];
@@ -1678,7 +1680,8 @@ views.guide = async (main) => {
     h('section', { class: 'panel' }, h('h2', {}, L('Kom igång', 'Getting started')),
       h('ul', { class: 'guide-check' },
         check(true, L('Konto skapat och godkänt', 'Account created and approved')),
-        check(hasClaude, L('Claude-nyckel inlagd (krävs)', 'Claude key added (required)'), go('#system/familj', L('Lägg in den', 'Add it'))),
+        check(hasClaude, owner ? L('Claude: API-nyckel eller ditt Pro/Max-abonnemang (krävs)', 'Claude: API key or your Pro/Max subscription (required)')
+          : L('Claude-nyckel inlagd (krävs)', 'Claude key added (required)'), go(owner ? '#guide/abonnemang' : '#system/familj', L('Lägg in den', 'Add it'))),
         check(!!fam.azureKey || owner, L('Azure-nyckel för naturligare röster (valfritt)', 'Azure key for more natural voices (optional)'), go('#guide/azure', L('se nedan', 'see below'))),
         check(kids.length > 0, L('Minst en elev med kod', 'At least one student with a code'), go('#system/elever', L('Elever och koder', 'Students and codes'))),
         check(false, L('Eleven har appen på telefonen och/eller Tab5:an kopplad', 'The student has the app on the phone and/or the Tab5 connected')))),
@@ -1690,10 +1693,16 @@ views.guide = async (main) => {
         h('li', {}, h('strong', {}, L('Elevappen', 'The student app')), L(' i elevens telefon: coachen, planen för dagen, lyssna med frågor, övningar och testprov. Eleven loggar in med sin kod.', " on the student's phone: the coach, today's plan, listening with questions, exercises and mock tests. The student logs in with their code.")),
         h('li', {}, h('strong', {}, 'Tab5'), L(' (valfritt): en skrivbordsskärm utan appar och notiser – samma sak som elevappen, utan distraktioner.', ' (optional): a desk screen without apps or notifications – the same as the student app, without distractions.'))),
       h('p', {}, L('Allt Claude gör åt er – svarar som coach, läser foton av sidor, gör planer, frågor och prov – går via ', 'Everything Claude does for you – answering as the coach, reading photos of pages, making plans, questions and tests – goes via '),
-        h('strong', {}, L('er egen Claude-nyckel', 'your own Claude key')), L('. Ni betalar för det ni använder direkt till Anthropic. Uppläsningen sker med Piper på servern, eller med Azure om ni lägger in en nyckel.', '. You pay for what you use directly to Anthropic. Reading aloud is done by Piper on the server, or by Azure if you add a key.'))),
+        h('strong', {}, owner ? L('din Claude-nyckel eller ditt abonnemang', 'your Claude key or your subscription') : L('er egen Claude-nyckel', 'your own Claude key')), L('. Ni betalar för det ni använder direkt till Anthropic. Uppläsningen sker med Piper på servern, eller med Azure om ni lägger in en nyckel.', '. You pay for what you use directly to Anthropic. Reading aloud is done by Piper on the server, or by Azure if you add a key.'))),
 
-    section('claude', L('1. Claude-nyckel (krävs)', '1. Claude key (required)'), !hasClaude,
+    section('claude', owner ? L('1. Claude-nyckel (eller ditt abonnemang)', '1. Claude key (or your subscription)') : L('1. Claude-nyckel (krävs)', '1. Claude key (required)'), !hasClaude,
+      owner ? note(L('Har du Claude Pro eller Max räcker abonnemanget för din familj – då behövs ingen API-nyckel. Se ', 'If you have Claude Pro or Max, the subscription is enough for your family – then no API key is needed. See '),
+        go('#guide/abonnemang', L('Claude på ditt abonnemang', 'Claude on your subscription')), L(' längre ner.', ' further down.')) : null,
       h('p', {}, L('En API-nyckel från Anthropic. Den börjar med ', 'An API key from Anthropic. It starts with '), code('sk-ant-'), '.'),
+      owner ? null : h('div', { class: 'who-bar', style: 'border-color:var(--gold)' },
+        h('strong', {}, L('Ett Claude-abonnemang (Pro eller Max) räcker inte här. ', 'A Claude subscription (Pro or Max) is not enough here. ')),
+        L('Abonnemanget är personligt och får inte användas av en tjänst som någon annan kör, som den här servern. Ni behöver en API-nyckel från Anthropic Console – den betalas per användning och är fristående från ett eventuellt abonnemang.',
+          "The subscription is personal and may not be used by a service someone else runs, like this server. You need an API key from the Anthropic Console – it is paid per use and separate from any subscription.")),
       steps(
         [L('Gå till ', 'Go to '), ext('https://console.anthropic.com'), L(' och skapa ett konto (eller logga in).', ' and create an account (or log in).')],
         [L('Under ', 'Under '), h('strong', {}, 'Billing'), L(': lägg in ett betalkort eller köp krediter.', ': add a card or buy credits.')],
@@ -1799,12 +1808,19 @@ views.guide = async (main) => {
         L('Ange den som serverns adress under Server och e-post, och som server på Tab5:an.', "Enter it as the server's address under Server and email, and as the server on the Tab5."))),
 
     section('abonnemang', L('Claude på ditt abonnemang (bara din familj)', 'Claude on your subscription (only your family)'), false,
+      h('p', {}, h('strong', {}, L('Claude Pro eller Max räcker – då behövs ingen API-nyckel. ', 'Claude Pro or Max is enough – then no API key is needed. ')),
+        L('Läget ', 'The mode '), code('claude-code'), L(' kör allt på abonnemanget. Vill du ha snabbast möjliga röst kan du välja ', ' runs everything on the subscription. If you want the fastest possible voice you can choose '), code('hybrid'),
+        L(': coachens röst via en API-nyckel, resten via abonnemanget (då behövs båda). Max ger mer utrymme än Pro om flera i familjen pluggar mycket.',
+          ': the coach voice via an API key, the rest via the subscription (then you need both). Max gives more room than Pro if several in the family study a lot.')),
+      note(L('Pluggis kör Claude Code (', 'Pluggis runs Claude Code ('), code('claude -p'), L(') på din server. Den användningen räknas mot abonnemangets gränser för Claude Code och Agent SDK – läs ', ') on your server. That usage counts against the subscription limits for Claude Code and the Agent SDK – see '),
+        ext('https://support.claude.com/en/articles/15036540-use-the-claude-plan-usage-limits', L('Anthropics hjälpartikel', "Anthropic's help article")),
+        L('. Abonnemanget är bara för dig och din familj – andra familjer på servern kör alltid sin egen API-nyckel.', '. The subscription is only for you and your family – other families on the server always use their own API key.')),
       steps(
         [L('På en dator med Node: ', 'On a computer with Node: '), code('npm install -g @anthropic-ai/claude-code'), '.'],
         [code('claude setup-token'), L(' – logga in i webbläsaren; en token som börjar med ', ' – log in in the browser; a token starting with '), code('sk-ant-oat01-'), L(' skrivs ut (gäller ett år).', ' is printed (valid for a year).')],
         [L('I .env: ', 'In .env: '), code('CLAUDE_CODE_OAUTH_TOKEN=…'), L(' och ', ' and '), code('PLUGGIS_CLAUDE_BACKEND=hybrid'), L(', kör update.sh.', ', run update.sh.')],
         [L('Byt läge under ', 'Switch mode under '), go('#system/kostnad', L('System → Claude och kostnad', 'System → Claude and cost')), '.']),
-      note(L('Abonnemanget är personligt – andra familjer kör alltid sin egen API-nyckel.', 'The subscription is personal – other families always use their own API key.'))),
+      null),
 
     section('google', L('Google Kalender (valfritt, bara din familj)', 'Google Calendar (optional, only your family)'), false,
       steps(
