@@ -55,7 +55,32 @@ public class AzureTts {
     private final AzureTtsProperties props;
     private final RestClient rest;
     private final MeterRegistry meters;
-    private volatile Instant pausedUntil = Instant.EPOCH;
+    /** Paus efter fel, per familj (varje familj har sin egen nyckel och gräns). */
+    private final java.util.Map<Long, Instant> pausedUntil = new java.util.concurrent.ConcurrentHashMap<>();
+    private se.ostberg.pluggis.family.FamilyKeys keys;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setKeys(se.ostberg.pluggis.family.FamilyKeys keys) {
+        this.keys = keys;
+    }
+
+    /** Nyckel och region för anropet: familjens egna (admin), för ägaren annars .env. null = ingen Azure. */
+    private String[] credentials() {
+        String key = keys == null ? null : keys.azureKey();
+        if (key != null) {
+            String region = keys.azureRegion();
+            return new String[]{key, region != null ? region : props.regionOrDefault()};
+        }
+        if ((keys == null || keys.owner()) && props.enabled()) {
+            return new String[]{props.key(), props.regionOrDefault()};
+        }
+        return null;
+    }
+
+    private static Long familyKey() {
+        Long f = se.ostberg.pluggis.student.StudentFamily.current();
+        return f == null ? 0L : f;
+    }
     private se.ostberg.pluggis.usage.UsageService usage;
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
@@ -70,7 +95,6 @@ public class AzureTts {
         factory.setConnectTimeout(5_000);
         factory.setReadTimeout(20_000);
         this.rest = builder.clone()
-                .baseUrl("https://" + props.regionOrDefault() + ".tts.speech.microsoft.com")
                 .requestFactory(factory)
                 .build();
         if (props.enabled()) {
@@ -78,13 +102,14 @@ public class AzureTts {
         }
     }
 
+    /** Har aktuell familj Azure (egen nyckel, eller ägarens i .env)? */
     public boolean enabled() {
-        return props.enabled();
+        return credentials() != null;
     }
 
     /** Tillgänglig just nu (påslagen och inte pausad efter fel). */
     public boolean available() {
-        return enabled() && Instant.now().isAfter(pausedUntil);
+        return enabled() && Instant.now().isAfter(pausedUntil.getOrDefault(familyKey(), Instant.EPOCH));
     }
 
     public static boolean isAzureVoice(String voice) {
@@ -105,11 +130,15 @@ public class AzureTts {
         String ssml = "<speak version='1.0' xml:lang='" + xmlLang + "'><voice name='" + escape(name) + "'>"
                 + "<prosody rate='" + (ratePercent >= 0 ? "+" : "") + ratePercent + "%'>" + escape(text)
                 + "</prosody></voice></speak>";
+        String[] cred = credentials();
+        if (cred == null) {
+            throw new IllegalStateException("Ingen Azure-nyckel för familjen");
+        }
         Timer.Sample sample = Timer.start(meters);
         String outcome = "error";
         try {
-            byte[] wav = rest.post().uri("/cognitiveservices/v1")
-                    .header("Ocp-Apim-Subscription-Key", props.key())
+            byte[] wav = rest.post().uri("https://" + cred[1] + ".tts.speech.microsoft.com/cognitiveservices/v1")
+                    .header("Ocp-Apim-Subscription-Key", cred[0])
                     .header("Content-Type", "application/ssml+xml")
                     .header("X-Microsoft-OutputFormat", "riff-24khz-16bit-mono-pcm")
                     .header("User-Agent", "pluggis")
@@ -126,7 +155,7 @@ public class AzureTts {
             // 429 = för många anrop eller månadens gratisgräns nådd. Pausa och låt Piper ta över.
             boolean quota = String.valueOf(e.getMessage()).contains("429");
             Duration pause = quota ? Duration.ofMinutes(10) : Duration.ofSeconds(60);
-            pausedUntil = Instant.now().plus(pause);
+            pausedUntil.put(familyKey(), Instant.now().plus(pause));
             log.warn("Azure-rösten svarade inte ({}), Piper tar över i {} min", quota ? "gräns nådd" : e.getMessage(),
                     pause.toMinutes() == 0 ? 1 : pause.toMinutes());
             throw e;

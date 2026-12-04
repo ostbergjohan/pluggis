@@ -91,6 +91,12 @@ public class Student {
     protected Student() {
     }
 
+    /** Familjen eleven hör till (föräldrarnas konto). null = ägarens familj (före flera-familjer-stödet). */
+    private Long familyId;
+
+    public Long getFamilyId() { return familyId; }
+    public void setFamilyId(Long familyId) { this.familyId = familyId; }
+
     public Student(String name, String deviceId, String code) {
         this.name = name;
         this.deviceId = deviceId;

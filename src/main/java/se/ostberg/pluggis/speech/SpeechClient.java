@@ -34,7 +34,7 @@ public class SpeechClient {
 
     @org.springframework.beans.factory.annotation.Autowired
     public SpeechClient(RestClient.Builder builder, MeterRegistry meters, PluggisProperties props, AzureTts azure) {
-        this.azure = azure != null && azure.enabled() ? azure : null;
+        this.azure = azure;   // om Azure gäller avgörs per anrop (familjens egen nyckel)
         this.meters = meters;
         PluggisProperties.Speech cfg = props.speech();
         this.enabled = cfg != null && cfg.enabled();
@@ -48,6 +48,11 @@ public class SpeechClient {
                 .build();
     }
 
+    /** Har aktuell familj Azure-röster (egen nyckel, eller ägarens i .env)? */
+    private boolean azureOn() {
+        return azure != null && azure.enabled();
+    }
+
     /** Ljudtjänsten (KB-Whisper + Piper) finns. Krävs för tal till text. */
     public boolean enabled() {
         return enabled;
@@ -55,12 +60,12 @@ public class SpeechClient {
 
     /** Uppläsning finns – via Piper och/eller Azure. */
     public boolean ttsEnabled() {
-        return enabled || azure != null;
+        return enabled || azureOn();
     }
 
     /** Röst att använda när föräldern inte valt någon: Azure Sofie om Azure finns, annars Pipers standard. */
     public String defaultVoice() {
-        return azure != null ? AzureTts.PREFIX + AzureTts.VOICES.get(0).id() : null;
+        return azureOn() ? AzureTts.PREFIX + AzureTts.VOICES.get(0).id() : null;
     }
 
     /** Ljud (wav, webm/opus, ogg …) → text, på elevens språk. */
@@ -118,7 +123,7 @@ public class SpeechClient {
         if (v == null) {
             throw new IllegalArgumentException("Inget stöd för språket " + lang);
         }
-        if (azure == null || !azure.available()) {
+        if (!azureOn() || !azure.available()) {
             throw new IllegalStateException("Uppläsning på andra språk kräver Azure-rösterna (AZURE_SPEECH_KEY)");
         }
         return azure.synthesize(text, v, 1.0 / (lengthScale <= 0 ? 1.0 : lengthScale));
@@ -133,10 +138,10 @@ public class SpeechClient {
         if (se.ostberg.pluggis.student.StudentLanguage.english() && swedishVoice(chosen)) {
             // Eleven använder Pluggis på engelska: engelsk röst i stället för den svenska
             String azureEn = AzureTts.voiceFor("en");
-            chosen = azure != null && azure.available() && azureEn != null ? AzureTts.PREFIX + azureEn : PIPER_ENGLISH;
+            chosen = azureOn() && azure.available() && azureEn != null ? AzureTts.PREFIX + azureEn : PIPER_ENGLISH;
             voice = chosen;
         }
-        if (AzureTts.isAzureVoice(chosen) && azure != null) {
+        if (AzureTts.isAzureVoice(chosen) && azureOn()) {
             if (azure.available()) {
                 try {
                     return azure.synthesize(text, chosen, 1.0 / (lengthScale <= 0 ? 1.0 : lengthScale));
@@ -179,7 +184,7 @@ public class SpeechClient {
     /** Röster som ljudtjänsten har, t.ex. [{"id":"sv_SE-nst-medium","name":"nst",...}]. */
     public JsonNode voices() {
         com.fasterxml.jackson.databind.node.ArrayNode all = com.fasterxml.jackson.databind.node.JsonNodeFactory.instance.arrayNode();
-        if (azure != null) {
+        if (azureOn()) {
             boolean first = true;
             for (AzureTts.Voice v : AzureTts.VOICES) {
                 all.addObject().put("id", AzureTts.PREFIX + v.id()).put("name", v.name())
@@ -192,7 +197,7 @@ public class SpeechClient {
             if (piper != null) {
                 for (JsonNode v : piper) {
                     com.fasterxml.jackson.databind.node.ObjectNode copy = v.deepCopy();
-                    if (azure != null) {
+                    if (azureOn()) {
                         copy.put("default", false);
                     }
                     copy.put("quality", (v.path("quality").asText("").isBlank() ? "" : v.path("quality").asText() + ", ") + "Piper, lokal");

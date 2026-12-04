@@ -53,13 +53,35 @@ public class StudentService {
             first = all.get(0);
         }
         StudentContext.setDefault(first.getId());
-        repo.findAllByOrderByIdAsc().forEach(StudentLanguage::remember);
+        repo.findAllByOrderByIdAsc().forEach(s -> {
+            StudentLanguage.remember(s);
+            StudentFamily.remember(s);
+        });
         return first;
     }
 
     @Transactional(readOnly = true)
     public List<Student> all() {
         return repo.findAllByOrderByIdAsc();
+    }
+
+    /** Elever i en familj (äldsta först). */
+    @Transactional(readOnly = true)
+    public List<Student> inFamily(Long familyId) {
+        return familyId == null ? List.of() : repo.findByFamilyIdOrderByIdAsc(familyId);
+    }
+
+    /** Hör eleven till familjen? */
+    @Transactional(readOnly = true)
+    public boolean belongs(Long studentId, Long familyId) {
+        return studentId != null && familyId != null
+                && repo.findById(studentId).map(s -> familyId.equals(s.getFamilyId())).orElse(false);
+    }
+
+    /** Hör enheten (elevens deviceId) till familjen? */
+    @Transactional(readOnly = true)
+    public boolean deviceInFamily(String deviceId, Long familyId) {
+        return byDeviceId(deviceId).map(s -> familyId != null && familyId.equals(s.getFamilyId())).orElse(false);
     }
 
     @Transactional(readOnly = true)
@@ -94,11 +116,22 @@ public class StudentService {
 
     @Transactional
     public Student create(String name, String deviceId) {
+        return create(name, deviceId, StudentFamily.owner());
+    }
+
+    /** Ny elev i en familj. Enhets-id är unikt för hela servern (Tab5 och appen känns igen på det). */
+    @Transactional
+    public Student create(String name, String deviceId, Long familyId) {
         String device = deviceId == null || deviceId.isBlank() ? suggestDeviceId(name) : deviceId.trim();
         if (repo.findByDeviceId(device).isPresent()) {
             throw new IllegalArgumentException("Enhets-id " + device + " används redan av en annan elev");
         }
-        return repo.save(new Student(clean(name, 40), device, newCode()));
+        Student s = new Student(clean(name, 40), device, newCode());
+        s.setFamilyId(familyId);
+        Student saved = repo.save(s);
+        StudentLanguage.remember(saved);
+        StudentFamily.remember(saved);
+        return saved;
     }
 
     @Transactional
@@ -125,8 +158,27 @@ public class StudentService {
 
     @Transactional
     public void delete(long id) {
-        if (repo.count() <= 1) {
+        Long family = repo.findById(id).map(Student::getFamilyId).orElse(null);
+        if (repo.count() <= 1 || (family != null && repo.findByFamilyIdOrderByIdAsc(family).size() <= 1)) {
             throw new IllegalArgumentException("Det måste finnas minst en elev");
+        }
+        deleteData(id);
+        StudentFamily.forget(id);
+        ensureDefault();
+    }
+
+    /** Tar bort eleven och allt som hör till eleven (även när hela familjen tas bort). */
+    @Transactional
+    public void deleteData(long id) {
+        String device = repo.findById(id).map(Student::getDeviceId).orElse(null);
+        if (device != null) {
+            for (String table : new String[]{"study_session", "point_event", "payout", "review_log"}) {
+                try {
+                    jdbc.update("delete from " + table + " where device_id = ?", device);
+                } catch (org.springframework.dao.DataAccessException e) {
+                    log.debug("Kunde inte rensa {} för {}: {}", table, device, e.getMessage());
+                }
+            }
         }
         // Elevens läxor, plan, material och flashkort tas bort med eleven
         jdbc.update("delete from material_image where id in (select id from material where student_key = ?)", String.valueOf(id));
@@ -134,13 +186,15 @@ public class StudentService {
             jdbc.update("delete from " + table + " where student_key = ?", String.valueOf(id));
         }
         repo.deleteById(id);
-        ensureDefault();
+        StudentFamily.forget(id);
+        StudentLanguage.forget(id);
     }
 
     @Transactional
     public Student save(Student s) {
         Student saved = repo.save(s);
         StudentLanguage.remember(saved);
+        StudentFamily.remember(saved);
         return saved;
     }
 

@@ -35,29 +35,43 @@ public class StudentsController {
         this.students = students;
     }
 
+    /** Den inloggade förälderns familj – bara dess elever syns och går att ändra. */
+    private static Long family() {
+        return StudentFamily.current();
+    }
+
+    private void ownOnly(long id) {
+        if (!students.belongs(id, family())) {
+            throw new IllegalArgumentException("Hittade ingen elev");
+        }
+    }
+
     @GetMapping
     public List<View> list() {
-        return students.all().stream().map(View::of).toList();
+        return students.inFamily(family()).stream().map(View::of).toList();
     }
 
     @PostMapping
     public View create(@RequestBody Input in) {
-        return View.of(students.create(in.name(), in.deviceId()));
+        return View.of(students.create(in.name(), in.deviceId(), family()));
     }
 
     @PutMapping("/{id}")
     public View update(@PathVariable long id, @RequestBody Input in) {
+        ownOnly(id);
         return View.of(students.update(id, in.name(), in.deviceId()));
     }
 
     /** Ny kod – den gamla slutar fungera. */
     @PostMapping("/{id}/code")
     public View newCode(@PathVariable long id) {
+        ownOnly(id);
         return View.of(students.newCode(id));
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable long id) {
+        ownOnly(id);
         students.delete(id);
         return ResponseEntity.noContent().build();
     }

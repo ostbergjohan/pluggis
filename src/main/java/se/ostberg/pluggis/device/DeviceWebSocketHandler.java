@@ -70,10 +70,20 @@ public class DeviceWebSocketHandler extends AbstractWebSocketHandler {
         String from = session.getRemoteAddress() != null ? session.getRemoteAddress().getAddress().getHostAddress() : "?";
 
         Long studentId = null;
-        boolean parentCookie = adminAuth != null
-                && adminAuth.validCookieHeader(session.getHandshakeHeaders().getFirst("Cookie"));   // inloggad i föräldravyn
-        if (parentCookie) {
-            studentId = findDevice(session, deviceId, from).map(se.ostberg.pluggis.student.Student::getId).orElse(null);
+        var parent = adminAuth == null ? java.util.Optional.<se.ostberg.pluggis.family.ParentAccount>empty()
+                : adminAuth.accountFromCookieHeader(session.getHandshakeHeaders().getFirst("Cookie"));   // inloggad i föräldravyn
+        if (parent.isPresent()) {
+            // Föräldern når bara den egna familjens enheter
+            Long family = parent.get().getFamilyId();
+            var found = findDevice(session, deviceId, from);
+            if (found.isPresent() && !family.equals(found.get().getFamilyId())) {
+                deviceId = null;   // en annan familjs enhet – nekas nedan
+            } else if (found.isPresent()) {
+                studentId = found.get().getId();
+            } else {
+                studentId = students.inFamily(family).stream().findFirst()
+                        .map(se.ostberg.pluggis.student.Student::getId).orElse(-1L);
+            }
         } else if (!se.ostberg.pluggis.config.LoginGuard.STUDENT_CODES.allow(from)) {
             log.warn("Enhet nekad från {}: för många felaktiga koder", from);
             session.close(CloseStatus.POLICY_VIOLATION.withReason("För många försök – vänta en stund"));

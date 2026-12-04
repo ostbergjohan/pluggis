@@ -55,10 +55,10 @@ public class SpeechController {
     @PutMapping
     public Map<String, Object> save(@RequestBody SpeechSettings body) {
         if (body.voice() != null) {
-            settings.put(SettingsService.VOICE, body.voice());
+            settings.put(SettingsService.perFamily(SettingsService.VOICE), body.voice());
         }
         if (body.speed() != null) {
-            settings.put(SettingsService.SPEED, String.valueOf(SettingsService.clampSpeed(body.speed())));
+            settings.put(SettingsService.perFamily(SettingsService.SPEED), String.valueOf(SettingsService.clampSpeed(body.speed())));
         }
         return status();
     }

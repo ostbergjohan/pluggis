@@ -12,4 +12,6 @@ public interface StudentRepository extends JpaRepository<Student, Long> {
     Optional<Student> findByDeviceId(String deviceId);
 
     List<Student> findAllByOrderByIdAsc();
+
+    List<Student> findByFamilyIdOrderByIdAsc(Long familyId);
 }

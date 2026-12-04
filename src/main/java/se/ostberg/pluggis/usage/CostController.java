@@ -60,12 +60,18 @@ public class CostController {
         LocalDate today = LocalDate.now(props.zone());
         LocalDate monthStart = today.withDayOfMonth(1);
         LocalDate from = today.minusDays(span - 1L).isBefore(monthStart) ? today.minusDays(span - 1L) : monthStart;
-        List<UsageDay> rows = repo.findByDayGreaterThanEqualOrderByDayAsc(from);
+        // Varje familj ser sin egen användning (de betalar med egna nycklar); ägaren även anrop utan elev
+        Long family = se.ostberg.pluggis.student.StudentFamily.current();
+        boolean owner = se.ostberg.pluggis.student.StudentFamily.currentIsOwner();
+        java.util.Set<Long> mine = new java.util.HashSet<>();
+        students.inFamily(family).forEach(st -> mine.add(st.getId()));
+        List<UsageDay> rows = repo.findByDayGreaterThanEqualOrderByDayAsc(from).stream()
+                .filter(r -> r.getStudentId() == null ? owner : mine.contains(r.getStudentId())).toList();
         double rate = costs.rate();
 
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("usdSek", rate);
-        out.put("backend", claude.backend());
+        out.put("backend", owner ? claude.backend() : "api");   // andra familjer kör alltid sin egen API-nyckel
         out.put("today", totals(rows.stream().filter(r -> r.getDay().equals(today)).toList(), rate));
         out.put("month", totals(rows.stream().filter(r -> !r.getDay().isBefore(monthStart)).toList(), rate));
         out.put("monthName", today.getMonth().getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.of("sv", "SE")));
@@ -104,7 +110,7 @@ public class CostController {
 
         // Per elev denna månad
         Map<Long, String> names = new LinkedHashMap<>();
-        for (Student s : students.all()) {
+        for (Student s : students.inFamily(family)) {
             names.put(s.getId(), s.getName().isBlank() ? "Elev " + s.getId() : s.getName());
         }
         Map<Long, List<UsageDay>> byStudent = new LinkedHashMap<>();

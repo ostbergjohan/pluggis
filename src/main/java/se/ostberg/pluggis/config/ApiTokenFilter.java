@@ -49,8 +49,25 @@ public class ApiTokenFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
         String token = request.getHeader(HEADER);
         Long student;
-        if (adminAuth != null && AdminAuthController.hasValidCookie(request, adminAuth)) {
-            student = parentStudent(request);                       // föräldern: vald elev
+        Long family = null;
+        var parent = adminAuth == null ? java.util.Optional.<se.ostberg.pluggis.family.ParentAccount>empty()
+                : AdminAuthController.account(request, adminAuth);
+        if (parent.isPresent()) {
+            // Föräldern: bara den egna familjens elever och enheter; ägarsidorna bara för ägaren
+            family = parent.get().getFamilyId();
+            boolean owner = adminAuth.isOwner(parent.get());
+            if (!owner && (ownerOnly(request.getRequestURI())
+                    || ("POST".equals(request.getMethod()) && "/api/firmware".equals(request.getRequestURI())))) {
+                response.sendError(HttpServletResponse.SC_FORBIDDEN, "Bara för den som kör servern");
+                return;
+            }
+            var m = DEVICE_PATH.matcher(request.getRequestURI());
+            String device = m.find() ? m.group(1) : request.getParameter("deviceId");
+            if (device != null && !device.isBlank() && !students.deviceInFamily(device, family)) {
+                response.sendError(HttpServletResponse.SC_FORBIDDEN, "Inte er enhet");
+                return;
+            }
+            student = parentStudent(request, family);                // vald elev i familjen
         } else {
             var kid = chat.studentFor(token);
             if (kid.isPresent()) {
@@ -82,10 +99,12 @@ public class ApiTokenFilter extends OncePerRequestFilter {
             }
         }
         se.ostberg.pluggis.student.StudentContext.set(student);
+        se.ostberg.pluggis.student.StudentFamily.setCurrent(family);
         try {
             chain.doFilter(request, response);
         } finally {
             se.ostberg.pluggis.student.StudentContext.clear();
+            se.ostberg.pluggis.student.StudentFamily.clearCurrent();
         }
     }
 
@@ -117,13 +136,24 @@ public class ApiTokenFilter extends OncePerRequestFilter {
     public static final String STUDENT_ATTR = "pluggis.chatStudent";
     public static final String STUDENT_HEADER = "X-Pluggis-Student";
 
-    /** Föräldern väljer elev med X-Pluggis-Student; iOS-genvägen m.fl. med ?deviceId=. Annars första eleven. */
-    private Long parentStudent(HttpServletRequest request) {
+    /** Sidor som bara ägaren (den som kör servern) når: server, backup, loggar, Claude-läget, Google m.m. */
+    private static final java.util.regex.Pattern OWNER_ONLY = java.util.regex.Pattern.compile(
+            "^/api/(backups|claude|logs|google-calendar|families|server|chat/link)(/.*)?$");
+
+    static boolean ownerOnly(String uri) {
+        return OWNER_ONLY.matcher(uri).matches();
+    }
+
+    /**
+     * Föräldern väljer elev med X-Pluggis-Student; iOS-genvägen m.fl. med ?deviceId=. Annars familjens första elev.
+     * En elev i en annan familj går aldrig att välja. Familj utan elever: -1 (inga rader alls).
+     */
+    private Long parentStudent(HttpServletRequest request, Long family) {
         String header = request.getHeader(STUDENT_HEADER);
         if (header != null && !header.isBlank()) {
             try {
                 Long id = Long.valueOf(header.trim());
-                if (students.byId(id).isPresent()) {
+                if (students.belongs(id, family)) {
                     return id;
                 }
             } catch (NumberFormatException ignored) {
@@ -133,10 +163,10 @@ public class ApiTokenFilter extends OncePerRequestFilter {
         String deviceId = request.getParameter("deviceId");
         if (deviceId != null) {
             var byDevice = students.byDeviceId(deviceId);
-            if (byDevice.isPresent()) {
+            if (byDevice.isPresent() && family.equals(byDevice.get().getFamilyId())) {
                 return byDevice.get().getId();
             }
         }
-        return se.ostberg.pluggis.student.StudentContext.defaultId();
+        return students.inFamily(family).stream().findFirst().map(se.ostberg.pluggis.student.Student::getId).orElse(-1L);
     }
 }

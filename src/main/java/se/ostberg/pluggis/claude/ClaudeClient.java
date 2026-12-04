@@ -44,6 +44,37 @@ public class ClaudeClient {
         this.usage = usage;
     }
 
+    /** Familjernas egna nycklar (saknas i enkla tester: då gäller .env som förut). */
+    private se.ostberg.pluggis.family.FamilyKeys keys;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setKeys(se.ostberg.pluggis.family.FamilyKeys keys) {
+        this.keys = keys;
+    }
+
+    /**
+     * API-nyckeln för anropet: en annan familj använder alltid sin egen (aldrig ägarens); ägaren sin inlagda
+     * i admin, annars den i .env.
+     */
+    private String apiKey() {
+        if (keys == null) {
+            return cfg.apiKey();
+        }
+        String own = keys.claude();
+        if (!keys.owner()) {
+            if (own == null) {
+                throw se.ostberg.pluggis.family.FamilyKeys.noClaudeKey();
+            }
+            return own;
+        }
+        return own != null ? own : cfg.apiKey();
+    }
+
+    /** Andra familjer kör alltid via sin API-nyckel – Claude Code-abonnemanget är ägarens. */
+    private boolean otherFamily() {
+        return keys != null && !keys.owner();
+    }
+
     public ClaudeClient(RestClient.Builder builder, ObjectMapper mapper, MeterRegistry meters, PluggisProperties props) {
         this(builder, mapper, meters, props, null);
     }
@@ -128,7 +159,7 @@ public class ClaudeClient {
         long start = System.nanoTime();
         boolean[] subscription = {false};
         try {
-            ClaudeResponse response = viaClaudeCode(purpose) ? runClaudeCode(request, purpose, subscription) : api(request);
+            ClaudeResponse response = viaClaudeCode(purpose) ? runClaudeCode(request, purpose, subscription) : api(request, apiKey());
             outcome = "ok";
             recordUsage(response, purpose);
             saveUsage(request, response, purpose, subscription[0]);
@@ -144,6 +175,7 @@ public class ClaudeClient {
 
     /** Strömmande anrop. {@code onText} får textbitar i den ordning de kommer. */
     public ClaudeResponse stream(ObjectNode request, String purpose, Consumer<String> onText) {
+        String key = viaClaudeCode(purpose) ? null : apiKey();
         if (viaClaudeCode(purpose)) {
             // Claude Code-läget strömmar inte: hela svaret kommer på en gång och läses upp mening för mening.
             ClaudeResponse response = create(request, purpose);
@@ -172,6 +204,7 @@ public class ClaudeClient {
         try {
             ClaudeResponse response = rest.post()
                     .uri("/v1/messages")
+                    .header("x-api-key", key == null ? "" : key)
                     .header(HttpHeaders.ACCEPT, MediaType.TEXT_EVENT_STREAM_VALUE)
                     .body(req)
                     .exchange((httpRequest, httpResponse) -> {
@@ -258,6 +291,10 @@ public class ClaudeClient {
     }
 
     public boolean hasApiKey() {
+        if (keys != null) {
+            String own = keys.claude();
+            return own != null || (keys.owner() && notBlank(cfg.apiKey()));
+        }
         return notBlank(cfg.apiKey());
     }
 
@@ -268,11 +305,12 @@ public class ClaudeClient {
     private final java.util.concurrent.atomic.AtomicLong fallbacks = new java.util.concurrent.atomic.AtomicLong();
 
     private boolean viaClaudeCode(String purpose) {
-        return claudeCode != null && claudeCode.useFor(purpose);
+        return claudeCode != null && !otherFamily() && claudeCode.useFor(purpose);
     }
 
-    private ClaudeResponse api(ObjectNode request) {
-        return rest.post().uri("/v1/messages").body(request).retrieve().body(ClaudeResponse.class);
+    private ClaudeResponse api(ObjectNode request, String key) {
+        return rest.post().uri("/v1/messages").header("x-api-key", key == null ? "" : key)
+                .body(request).retrieve().body(ClaudeResponse.class);
     }
 
     /**
@@ -285,12 +323,13 @@ public class ClaudeClient {
             subscription[0] = true;
             return r;
         } catch (IllegalStateException e) {
-            if (claudeCode.mode().equals("hybrid") && notBlank(cfg.apiKey())) {
+            String key = keys == null ? cfg.apiKey() : (keys.claude() != null ? keys.claude() : cfg.apiKey());
+            if (claudeCode.mode().equals("hybrid") && notBlank(key)) {
                 org.slf4j.LoggerFactory.getLogger(ClaudeClient.class)
                         .warn("Claude Code misslyckades för {} ({}) – tar det med API-nyckeln", purpose, e.getMessage());
                 meters.counter("pluggis.claude.fallback", "purpose", purpose).increment();
                 fallbacks.incrementAndGet();
-                return api(request);
+                return api(request, key);
             }
             throw e;
         }

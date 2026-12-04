@@ -29,14 +29,23 @@ public class SettingsService {
         repo.findById(key).ifPresentOrElse(s -> s.set(value), () -> repo.save(new AppSetting(key, value)));
     }
 
+    /**
+     * Nyckel för en inställning som varje familj har för sig (röst, tempo): ägarens familj använder den
+     * vanliga nyckeln (som före flera familjer), andra familjer "nyckel.f{id}".
+     */
+    public static String perFamily(String key) {
+        Long f = se.ostberg.pluggis.student.StudentFamily.current();
+        return f == null || f.equals(se.ostberg.pluggis.student.StudentFamily.owner()) ? key : key + ".f" + f;
+    }
+
     /** Vald röst, eller null för ljudtjänstens standard. */
     public String voice() {
-        return get(VOICE).orElse(null);
+        return get(perFamily(VOICE)).orElse(null);
     }
 
     /** Taltempo 0,7–1,4 där 1,0 är normalt. */
     public double speed() {
-        return get(SPEED).map(v -> {
+        return get(perFamily(SPEED)).map(v -> {
             try {
                 return Double.parseDouble(v);
             } catch (NumberFormatException e) {
