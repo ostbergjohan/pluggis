@@ -57,7 +57,7 @@ public class ApiTokenFilter extends OncePerRequestFilter {
             family = parent.get().getFamilyId();
             boolean owner = adminAuth.isOwner(parent.get());
             if (!owner && (ownerOnly(request.getRequestURI())
-                    || ("POST".equals(request.getMethod()) && "/api/firmware".equals(request.getRequestURI())))) {
+                    || ("POST".equals(request.getMethod()) && request.getRequestURI().startsWith("/api/firmware")))) {
                 response.sendError(HttpServletResponse.SC_FORBIDDEN, "Bara för den som kör servern");
                 return;
             }

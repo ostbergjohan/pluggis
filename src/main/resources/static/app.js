@@ -2230,18 +2230,19 @@ function firmwarePanel() {
     const ver = h('input', { placeholder: 'Version (valfritt)', maxlength: '40', style: 'max-width:240px' });
     panel.replaceChildren(h('h2', {}, 'Tab5-programvara'),
       h('p', { class: 'item-meta' }, 'Tab5 uppdateras över WiFi: Inställningar (⚙) → Leta efter uppdatering → Uppdatera nu. ',
-        'Servern hämtar den senaste versionen som byggts från main (', st.repo, ') när någon letar.'),
+        isOwner() ? 'Servern hämtar den senaste versionen som byggts från main (' : '', isOwner() ? st.repo : '', isOwner() ? ') när någon letar.' : ''),
       st.available
         ? h('p', {}, h('b', {}, `På servern: ${st.version}`), ` · ${Math.round(st.size / 1024)} kB · ${st.source === 'GitHub' ? 'från GitHub' : 'uppladdad'} ${fmt(st.savedAt)}`)
         : h('p', { class: 'item-meta' }, 'Ingen firmware på servern än.'),
       st.lastError ? h('p', { class: 'item-meta', style: 'color:var(--bad)' }, `Senaste försöket: ${st.lastError}`) : null,
-      h('div', { class: 'toolbar' }, h('button', { onclick: async (e) => {
+      // Hämta ny version och ladda upp egen fil gäller hela servern – bara ägaren
+      !isOwner() ? null : h('div', { class: 'toolbar' }, h('button', { onclick: async (e) => {
         const r = await run(() => api('/api/firmware/check', { method: 'POST' }), e.target, 'Klart');
         if (r) paint(r);
       } }, '🔄 Leta efter ny version')),
-      h('h3', { style: 'margin-top:14px' }, 'Egen fil'),
-      h('p', { class: 'item-meta' }, 'Byggt själv? Ladda upp .pio/build/tab5/firmware.bin så installeras den i stället.'),
-      h('div', { class: 'toolbar' }, file, ver, h('button', { onclick: async (e) => {
+      !isOwner() ? null : h('h3', { style: 'margin-top:14px' }, 'Egen fil'),
+      !isOwner() ? null : h('p', { class: 'item-meta' }, 'Byggt själv? Ladda upp .pio/build/tab5/firmware.bin så installeras den i stället.'),
+      !isOwner() ? null : h('div', { class: 'toolbar' }, file, ver, h('button', { onclick: async (e) => {
         if (!file.files.length) return toast('Välj firmware.bin först', true);
         const fd = new FormData();
         fd.append('file', file.files[0]);
