@@ -126,7 +126,8 @@ class FamilyIsolationTest {
         mvc.perform(get("/api/chat/link").cookie(anna)).andExpect(status().isForbidden());
         mvc.perform(post("/api/firmware/check").cookie(anna)).andExpect(status().isForbidden());
         mvc.perform(get("/api/claude").cookie(anna)).andExpect(status().isForbidden());
-        mvc.perform(get("/api/google-calendar").cookie(anna)).andExpect(status().isForbidden());
+        // Google Kalender: egen per familj – öppen, men inget tjänstekonto än (ägarens används aldrig)
+        assertThat(body(get("/api/google-calendar").cookie(anna))).contains("\"enabled\":false");
 
         // Egen läxa syns för den egna familjen men inte för ägaren
         body(post("/api/homework").cookie(anna).contentType(MediaType.APPLICATION_JSON)

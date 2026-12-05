@@ -370,6 +370,7 @@ public class FamilyService implements ApplicationRunner {
             m.put("students", students.inFamily(f.getId()).stream().map(Student::getName).toList());
             m.put("claudeKey", f.getClaudeKey() != null);
             m.put("azureKey", f.getAzureKey() != null);
+            m.put("googleKey", f.getGoogleKey() != null);
             out.add(m);
         }
         return out;
@@ -446,11 +447,12 @@ public class FamilyService implements ApplicationRunner {
 
     private String[] keys(Long familyId) {
         if (familyId == null || familyId < 0) {
-            return new String[]{"", "", ""};
+            return new String[]{"", "", "", ""};
         }
         return keyCache.computeIfAbsent(familyId, id -> family(id).map(f -> new String[]{
-                nz(box.open(f.getClaudeKey())), nz(box.open(f.getAzureKey())), nz(f.getAzureRegion())})
-                .orElse(new String[]{"", "", ""}));
+                nz(box.open(f.getClaudeKey())), nz(box.open(f.getAzureKey())), nz(f.getAzureRegion()),
+                nz(box.open(f.getGoogleKey()))})
+                .orElse(new String[]{"", "", "", ""}));
     }
 
     private static String nz(String s) {
@@ -472,6 +474,19 @@ public class FamilyService implements ApplicationRunner {
 
     public String azureRegion(Long familyId) {
         return orNull(keys(familyId)[2]);
+    }
+
+    /** Familjens Google-tjänstekonto (JSON), eller null. */
+    public String googleKey(Long familyId) {
+        return orNull(keys(familyId)[3]);
+    }
+
+    /** Sparar (eller tar bort med tom sträng) familjens Google-nyckel. Kontrolleras av GoogleCalendarClient först. */
+    @Transactional
+    public void saveGoogleKey(Long familyId, String json) {
+        Family f = families.findById(familyId).orElseThrow();
+        f.setGoogleKey(json == null || json.isBlank() ? null : box.seal(json.trim()));
+        keyCache.remove(familyId);
     }
 
     /** null lämnar orört, tom sträng tar bort. */

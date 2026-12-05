@@ -32,13 +32,16 @@ public class FamilyController {
     private final MailService mail;
     private final ClaudeClient claude;
     private final AzureTts azure;
+    private final se.ostberg.pluggis.gcal.GoogleCalendarClient google;
 
-    public FamilyController(FamilyService families, AdminAuth auth, MailService mail, ClaudeClient claude, AzureTts azure) {
+    public FamilyController(FamilyService families, AdminAuth auth, MailService mail, ClaudeClient claude, AzureTts azure,
+                            se.ostberg.pluggis.gcal.GoogleCalendarClient google) {
         this.families = families;
         this.auth = auth;
         this.mail = mail;
         this.claude = claude;
         this.azure = azure;
+        this.google = google;
     }
 
     public record NameRequest(String name) {
@@ -48,6 +51,9 @@ public class FamilyController {
     }
 
     public record EmailRequest(String email) {
+    }
+
+    public record GoogleRequest(String json) {
     }
 
     public record MailRequest(String host, String port, String user, String password, String from, String publicUrl) {
@@ -75,6 +81,11 @@ public class FamilyController {
         m.put("azureKey", ak != null);
         m.put("azureHint", hint(ak));
         m.put("azureRegion", families.azureRegion(id) == null ? "" : families.azureRegion(id));
+        // Google: tjänstekontots adress (kalendern delas med den); ägaren kan ha nyckeln i secrets/ i stället
+        String gk = families.googleKey(id);
+        m.put("googleKey", gk != null);
+        m.put("googleEmail", google.serviceAccountEmail() == null ? "" : google.serviceAccountEmail());
+        m.put("googleFromFile", gk == null && google.enabled());
         // Ägaren: nycklarna i .env gäller när inga är inlagda här
         m.put("envClaude", f.isOwner() && claude.config().apiKey() != null && !claude.config().apiKey().isBlank());
         m.put("envAzure", f.isOwner() && ak == null && azure.enabled());   // AZURE_SPEECH_KEY i .env
@@ -123,6 +134,18 @@ public class FamilyController {
         } catch (RuntimeException e) {
             return Map.of("ok", false, "error", short_(e.getMessage()));
         }
+    }
+
+    /** Familjens Google-tjänstekonto (JSON-filen från Google Cloud). Kontrolleras innan den sparas. */
+    @PutMapping("/api/family/google")
+    public Map<String, Object> google(@RequestBody GoogleRequest body, HttpServletRequest req) {
+        Long id = me(req).getFamilyId();
+        String json = body.json() == null ? "" : body.json().trim();
+        if (!json.isEmpty()) {
+            google.emailOf(json);   // kastar om det inte är en tjänstekontonyckel
+        }
+        families.saveGoogleKey(id, json);
+        return family(req);
     }
 
     @PutMapping("/api/family/me/email")

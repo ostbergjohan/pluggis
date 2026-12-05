@@ -35,6 +35,17 @@ public class FamilyKeys {
         return families.azureRegion(StudentFamily.current());
     }
 
+    /** Familjens Google-tjänstekonto (JSON), eller null. */
+    public String google() {
+        return families.googleKey(StudentFamily.current());
+    }
+
+    /** Nyckel för cacher per familj (0 = ingen särskild). */
+    public static long familyKey() {
+        Long f = StudentFamily.current();
+        return f == null ? 0L : f;
+    }
+
     public static IllegalStateException noClaudeKey() {
         return new IllegalStateException("Familjen har ingen Claude-nyckel än – en förälder lägger in den i admin "
                 + "under Inställningar → Familj.");

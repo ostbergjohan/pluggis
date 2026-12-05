@@ -40,6 +40,9 @@ public class Family {
     private String azureKey;
     @Column(length = 40)
     private String azureRegion;
+    /** Google-tjänstekontots JSON-nyckel (för att lägga ut planen i elevernas Google-kalendrar), krypterad. */
+    @Column(length = 8000)
+    private String googleKey;
 
     private Instant createdAt = Instant.now();
     private Instant approvedAt;
@@ -81,5 +84,7 @@ public class Family {
     String getAzureKey() { return azureKey; }
     void setAzureKey(String sealed) { this.azureKey = sealed; }
     public String getAzureRegion() { return azureRegion; }
+    String getGoogleKey() { return googleKey; }
+    void setGoogleKey(String sealed) { this.googleKey = sealed; }
     void setAzureRegion(String region) { this.azureRegion = region; }
 }

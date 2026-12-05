@@ -148,10 +148,6 @@ public class PlanCalendarSync {
             return;
         }
         for (Student s : students.all()) {
-            // Google-kontot är ägarens – bara ägarfamiljens elever synkas
-            if (s.getFamilyId() != null && !s.getFamilyId().equals(se.ostberg.pluggis.student.StudentFamily.owner())) {
-                continue;
-            }
             StudentContext.run(s.getId(), this::syncQuietly);
         }
     }

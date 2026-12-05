@@ -36,30 +36,105 @@ public class GoogleCalendarClient {
     private final GoogleProperties props;
     private final ObjectMapper mapper;
     private final RestClient rest;
-    private final ServiceAccount account;
-    private volatile String token;
-    private volatile Instant tokenExpires = Instant.EPOCH;
+    /** Tjänstekontot i secrets/ – ägarens familj (som före flera familjer). */
+    private final ServiceAccount fileAccount;
+    /** Varje familjs eget tjänstekonto (inlagt i admin) och dess åtkomsttoken. */
+    private final java.util.Map<Long, Session> sessions = new java.util.concurrent.ConcurrentHashMap<>();
+    private se.ostberg.pluggis.family.FamilyKeys keys;
 
     record ServiceAccount(String email, PrivateKey key, String tokenUri) {
+    }
+
+    /** Ett tjänstekonto med sin token. json = nyckeln det lästes från (för att märka när den byts). */
+    private static final class Session {
+        final ServiceAccount account;
+        final String json;
+        String token;
+        Instant expires = Instant.EPOCH;
+
+        Session(ServiceAccount account, String json) {
+            this.account = account;
+            this.json = json;
+        }
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setKeys(se.ostberg.pluggis.family.FamilyKeys keys) {
+        this.keys = keys;
+    }
+
+    /** Aktuell familjs tjänstekonto: eget från admin, för ägaren annars filen i secrets/. null = inget. */
+    private Session session() {
+        long fam = se.ostberg.pluggis.family.FamilyKeys.familyKey();
+        String json = keys == null ? null : keys.google();
+        if (json != null) {
+            Session s = sessions.get(fam);
+            if (s == null || !json.equals(s.json)) {
+                ServiceAccount acc = parse(json, mapper);
+                s = new Session(acc, json);
+                sessions.put(fam, s);
+            }
+            return s;
+        }
+        if (fileAccount != null && (keys == null || keys.owner())) {
+            return sessions.computeIfAbsent(-1L, k -> new Session(fileAccount, null));
+        }
+        return null;
     }
 
     public GoogleCalendarClient(GoogleProperties props, ObjectMapper mapper, RestClient.Builder builder) {
         this.props = props;
         this.mapper = mapper;
         this.rest = builder.clone().build();
-        this.account = load(props, mapper);
-        if (account != null) {
-            log.info("Google Kalender påslagen (tjänstekonto {})", account.email());
+        this.fileAccount = load(props, mapper);
+        if (fileAccount != null) {
+            log.info("Google Kalender påslagen för ägarens familj (tjänstekonto {})", fileAccount.email());
         }
     }
 
+    /** Har aktuell familj ett Google-tjänstekonto? */
     public boolean enabled() {
-        return account != null;
+        try {
+            return session() != null;
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
     }
 
     /** E-postadressen kalendern ska delas med. */
     public String serviceAccountEmail() {
-        return account == null ? null : account.email();
+        try {
+            Session s = session();
+            return s == null ? null : s.account.email();
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    /** Läser en tjänstekontonyckel (JSON från Google Cloud) – fel om den inte är en. */
+    public static ServiceAccount parse(String json, ObjectMapper mapper) {
+        try {
+            JsonNode n = mapper.readTree(json.trim());
+            if (!"service_account".equals(n.path("type").asText()) || n.path("client_email").asText("").isBlank()
+                    || n.path("private_key").asText("").isBlank()) {
+                throw new IllegalArgumentException("Det är inte en nyckel för ett tjänstekonto (JSON från Google Cloud → Service Accounts → Keys)");
+            }
+            String pem = n.path("private_key").asText("")
+                    .replace("-----BEGIN PRIVATE KEY-----", "").replace("-----END PRIVATE KEY-----", "")
+                    .replaceAll("\\s", "");
+            PrivateKey key = KeyFactory.getInstance("RSA").generatePrivate(new PKCS8EncodedKeySpec(Base64.getDecoder().decode(pem)));
+            return new ServiceAccount(n.path("client_email").asText(), key,
+                    n.path("token_uri").asText("https://oauth2.googleapis.com/token"));
+        } catch (IllegalArgumentException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new IllegalArgumentException("Kunde inte läsa nyckeln: " + e.getMessage());
+        }
+    }
+
+    /** Nyckelns tjänstekontoadress (för att visa vilken adress kalendern ska delas med). */
+    public String emailOf(String json) {
+        return parse(json, mapper).email();
     }
 
     /** Pluggis egna händelser i kalendern för en elev, inom tidsintervallet. */
@@ -98,14 +173,16 @@ public class GoogleCalendarClient {
                 .retrieve().toBodilessEntity();
     }
 
-    /** Åtkomsttoken (cachad tills strax före den går ut). */
+    /** Åtkomsttoken för aktuell familjs tjänstekonto (cachad tills strax före den går ut). */
     synchronized String token() {
-        if (token != null && Instant.now().isBefore(tokenExpires.minusSeconds(60))) {
-            return token;
-        }
-        if (account == null) {
+        Session s = session();
+        if (s == null) {
             throw new IllegalStateException("Google Kalender är inte konfigurerat");
         }
+        if (s.token != null && Instant.now().isBefore(s.expires.minusSeconds(60))) {
+            return s.token;
+        }
+        ServiceAccount account = s.account;
         long now = Instant.now().getEpochSecond();
         String header = b64("{\"alg\":\"RS256\",\"typ\":\"JWT\"}");
         String claims;
@@ -124,9 +201,9 @@ public class GoogleCalendarClient {
             if (r == null || !r.hasNonNull("access_token")) {
                 throw new IllegalStateException("Google gav ingen åtkomsttoken");
             }
-            token = r.path("access_token").asText();
-            tokenExpires = Instant.now().plusSeconds(r.path("expires_in").asLong(3600));
-            return token;
+            s.token = r.path("access_token").asText();
+            s.expires = Instant.now().plusSeconds(r.path("expires_in").asLong(3600));
+            return s.token;
         } catch (java.security.GeneralSecurityException | com.fasterxml.jackson.core.JsonProcessingException e) {
             throw new IllegalStateException("Kunde inte signera inloggningen mot Google: " + e.getMessage(), e);
         }

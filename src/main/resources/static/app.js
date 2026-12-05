@@ -1646,8 +1646,8 @@ views.elev = async (main) => {
   else if (sub === 'planering') main.append(planningPanel());
   else if (sub === 'kalender') {
     main.append(schoolCalendarPanel({ onChange: () => loadHomework(false).catch(() => {}) }),
-      isOwner() ? h('p', { class: 'item-meta', style: 'margin:-4px 0 16px' }, 'Läxor och prov hämtas härifrån till Pluggis. Nedan: Pluggis plan ut till Google Kalender.') : null,
-      isOwner() ? googlePanel() : null);
+      h('p', { class: 'item-meta', style: 'margin:-4px 0 16px' }, 'Läxor och prov hämtas härifrån till Pluggis. Nedan: Pluggis plan ut till Google Kalender.'),
+      googlePanel());
   }
   else if (sub === 'poang') { const box = h('div'); await views.poang(box); box.querySelector('h1')?.remove(); main.append(box); }
 };
@@ -1750,6 +1750,13 @@ views.guide = async (main) => {
         "Look for Subscribe, Export calendar, iCal or webcal in the calendar and do the same. If you can only download an .ics file, it can be uploaded in the same place.")),
       note(L('Länken är personlig – behandla den som ett lösenord. Den sparas bara i Pluggis. Varje elev har sin egen kalender.', "The link is personal – treat it like a password. It is only stored in Pluggis. Each student has their own calendar."))),
 
+    section('google', L('Google Kalender (valfritt)', 'Google Calendar (optional)'), false,
+      steps(
+        [ext('https://console.cloud.google.com'), L(': skapa ett projekt och aktivera ', ': create a project and enable the '), h('strong', {}, 'Google Calendar API'), '.'],
+        [h('strong', {}, 'IAM → Service Accounts'), L(': skapa ett tjänstekonto → Keys → Add key → JSON.', ': create a service account → Keys → Add key → JSON.')],
+        [L('Ladda upp JSON-filen under ', 'Upload the JSON file under '), go('#system/familj', L('System → Familj och nycklar', 'System → Family and keys')), L(' → Google Kalender. Där visas tjänstekontots adress.', " → Google Calendar. The service account's address is shown there.")],
+        L('Dela elevens kalender med tjänstekontots adress (Gör ändringar i händelser) och klistra in kalender-ID:t under Eleven → Kalender.', "Share the student's calendar with the service account's address (Make changes to events) and paste the calendar ID under The student → Calendar."))),
+
     section('app', L('5. Elevappen på telefonen', '5. The student app on the phone'), false,
       steps(
         [L('Öppna ', 'Open '), code(`${origin}/elev`), L(' (eller ', ' (or '), code(`${origin}/`), L(') i elevens telefon och skriv elevens kod.', ") on the student's phone and enter the student's code.")],
@@ -1837,14 +1844,7 @@ views.guide = async (main) => {
         [code('claude setup-token'), L(' – logga in i webbläsaren; en token som börjar med ', ' – log in in the browser; a token starting with '), code('sk-ant-oat01-'), L(' skrivs ut (gäller ett år).', ' is printed (valid for a year).')],
         [L('Klistra in den under ', 'Paste it under '), go('#system/familj', L('System → Familj och nycklar', 'System → Family and keys')), L(' → Claude-abonnemang och tryck Spara.', ' → Claude subscription and press Save.')],
         [L('Välj ', 'Choose '), h('strong', {}, L('Abonnemang', 'Subscription')), L(' (eller Hybrid) under ', ' (or Hybrid) under '), go('#system/kostnad', L('System → Claude och kostnad', 'System → Claude and cost')), '.']),
-      null),
-
-    section('google', L('Google Kalender (valfritt, bara din familj)', 'Google Calendar (optional, only your family)'), false,
-      steps(
-        [ext('https://console.cloud.google.com'), L(': skapa ett projekt och aktivera ', ': create a project and enable the '), h('strong', {}, 'Google Calendar API'), '.'],
-        [h('strong', {}, 'IAM → Service Accounts'), L(': skapa ett tjänstekonto → Keys → Add key → JSON.', ': create a service account → Keys → Add key → JSON.')],
-        [L('Lägg JSON-filen i ', 'Put the JSON file in '), code('secrets/'), L(' på servern och starta om.', ' on the server and restart.')],
-        L('Dela elevens kalender med tjänstekontots adress (Gör ändringar i händelser) och klistra in kalender-ID:t under Eleven → Kalender.', "Share the student's calendar with the service account's address (Make changes to events) and paste the calendar ID under The student → Calendar."))));
+      null));
 };
 
 // ----- System: sådant som gäller hela Pluggis -----
@@ -2097,6 +2097,25 @@ function familyPanel() {
         f.azureKey ? h('button', { class: 'danger', onclick: (e) => confirm('Ta bort Azure-nyckeln?') && saveKeys(e, { azure: '' }) }, 'Ta bort') : null),
       h('p', { class: 'item-meta' }, 'Nycklarna sparas krypterade på servern och visas aldrig igen – bara slutet, så att ni känner igen dem.'),
 
+      h('h2', { style: 'margin-top:22px' }, 'Google Kalender ', status(f.googleKey || f.googleFromFile, 'nyckel')),
+      h('p', { class: 'item-meta' }, 'Valfritt. Lägger ut planen i elevens Google-kalender, med en notis när det är dags att plugga.'),
+      info('Så skaffar ni en nyckel', 'console.cloud.google.com → nytt projekt → aktivera Google Calendar API → IAM → Service Accounts → skapa ett → Keys → Add key → JSON. Ladda upp filen här. Dela sedan elevens kalender med tjänstekontots adress (Gör ändringar i händelser) och klistra in kalender-ID:t under Eleven → Kalender.'),
+      f.googleEmail ? h('p', {}, 'Dela kalendern med: ', h('code', {}, f.googleEmail), f.googleFromFile ? h('span', { class: 'item-meta' }, ' (nyckeln i secrets/)') : null) : null,
+      h('div', { class: 'keyrow' }, (() => {
+        const file = h('input', { type: 'file', accept: '.json,application/json' });
+        return [file, h('button', { onclick: async (e) => {
+          if (!file.files.length) return toast('Välj JSON-filen först', true);
+          const json = await file.files[0].text();
+          const r = await run(() => api('/api/family/google', { method: 'PUT', body: { json } }), e.target, 'Sparat');
+          if (r) paint(r);
+        } }, 'Ladda upp')];
+      })(),
+        f.googleKey ? h('button', { class: 'danger', onclick: async (e) => {
+          if (!confirm('Ta bort Google-nyckeln? Planen slutar synkas till Google.')) return;
+          const r = await run(() => api('/api/family/google', { method: 'PUT', body: { json: '' } }), e.target, 'Borttagen');
+          if (r) paint(r);
+        } }, 'Ta bort') : null),
+
       h('h2', { style: 'margin-top:22px' }, 'Föräldrar'),
       h('div', { class: 'box' }, ...(f.parents || []).map(p => h('div', { class: 'item', style: 'display:flex;align-items:center;gap:10px' },
         h('div', { class: 'grow', style: 'flex:1' }, p.email, p.self ? h('span', { class: 'item-meta' }, ' (du)') : null,
@@ -2325,8 +2344,8 @@ function googlePanel() {
       h('p', { class: 'item-meta' }, 'Planen läggs in som ett pass per dag vid pluggtiden, med dagens moment i beskrivningen och en notis när det är dags. Avbockningar syns i kalendern efter en liten stund.')];
     if (!st.enabled) {
       body.push(h('div', { class: 'empty', style: 'text-align:left' },
-        'Inte påslaget än. Skapa ett tjänstekonto i Google Cloud, ladda ner JSON-nyckeln och lägg den som ',
-        h('code', {}, 'secrets/google-sa.json'), ' bredvid docker-compose.yml. Starta sedan om (', h('code', {}, 'docker compose up -d'), '). Se README → Google Kalender.'));
+        'Inte påslaget än. Skapa ett tjänstekonto i Google Cloud och ladda upp dess JSON-nyckel under ',
+        h('a', { href: '#system/familj' }, 'System → Familj och nycklar'), '. ', h('a', { href: '#guide/google' }, 'Så gör du ›')));
       panel.replaceChildren(...body);
       return;
     }

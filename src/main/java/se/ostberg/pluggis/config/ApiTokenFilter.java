@@ -140,7 +140,7 @@ public class ApiTokenFilter extends OncePerRequestFilter {
 
     /** Sidor som bara ägaren (den som kör servern) når: server, backup, loggar, Claude-läget, Google m.m. */
     private static final java.util.regex.Pattern OWNER_ONLY = java.util.regex.Pattern.compile(
-            "^/api/(backups|claude|logs|google-calendar|families|server|chat/link)(/.*)?$");
+            "^/api/(backups|claude|logs|families|server|chat/link)(/.*)?$");
 
     static boolean ownerOnly(String uri) {
         return OWNER_ONLY.matcher(uri).matches();
