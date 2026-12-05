@@ -312,7 +312,8 @@ One Pluggis server can be shared by several families, each with its own login, s
   (deleting removes its students, homework, plans and everything else).
 - **Own keys:** each family enters its **own Claude API key** (and Azure key if they want those voices) under
   **System → Family and keys**. Their Claude calls never use your key or your Claude Code subscription. Without a key
-  Pluggis tells them to add one. Keys are stored encrypted (AES-GCM; set `PLUGGIS_SECRET_KEY` to keep the master key
+  Pluggis tells them to add one. They buy credits in the Anthropic Console and pay per use – roughly $6 (60 SEK) a
+  month per student with normal use ($2.5–15 depending on how much). The admin guide has a cost table. Keys are stored encrypted (AES-GCM; set `PLUGGIS_SECRET_KEY` to keep the master key
   outside the database). Only the end of a key is ever shown again.
 - **Own settings:** voice, speed, plan settings, points, calendar and the cost overview are per family (and student).
   Your Google Calendar connection, backups, the log, email settings and the Claude mode are only shown to you.

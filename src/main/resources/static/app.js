@@ -1706,12 +1706,30 @@ views.guide = async (main) => {
           "The subscription is personal and may not be used by a service someone else runs, like this server. You need an API key from the Anthropic Console – it is paid per use and separate from any subscription.")),
       steps(
         [L('Gå till ', 'Go to '), ext('https://console.anthropic.com'), L(' och skapa ett konto (eller logga in).', ' and create an account (or log in).')],
-        [L('Under ', 'Under '), h('strong', {}, 'Billing'), L(': lägg in ett betalkort eller köp krediter.', ': add a card or buy credits.')],
+        [L('Under ', 'Under '), h('strong', {}, 'Billing'), L(': lägg in betalkort och ', ': add a card and '), h('strong', {}, L('köp krediter', 'buy credits')),
+          L(' – t.ex. 10 dollar (ca 100 kr) räcker en elev ungefär en till två månader. Pluggis fungerar bara så länge det finns krediter kvar. Slå gärna på ', ' – e.g. 10 dollars lasts one student roughly one to two months. Pluggis only works while there are credits left. Consider turning on '),
+          h('strong', {}, 'auto-reload'), L(' så fylls det på av sig självt.', ' so it tops up by itself.')],
         [L('Under ', 'Under '), h('strong', {}, 'Limits'), L(': sätt gärna en månadsgräns, så vet ni att det aldrig blir dyrare än så.', ": consider setting a monthly limit, so you know it never costs more than that.")],
         [L('Under ', 'Under '), h('strong', {}, 'API Keys'), L(' → ', ' → '), h('strong', {}, 'Create Key'), L('. Ge den ett namn, t.ex. Pluggis, och kopiera nyckeln direkt – den visas bara en gång.', '. Give it a name, e.g. Pluggis, and copy the key right away – it is only shown once.')],
         [L('Här i Pluggis: ', 'Here in Pluggis: '), go('#system/familj', L('System → Familj och nycklar', 'System → Family and keys')), L(', klistra in nyckeln under Claude och tryck ', ', paste the key under Claude and press '), h('strong', {}, L('Spara', 'Save')), L(', sedan ', ', then '), h('strong', {}, L('Testa', 'Test')), '.']),
-      note(L('Nyckeln sparas krypterad och visas aldrig igen – bara slutet. Vad det kostar ser ni under ', 'The key is stored encrypted and never shown again – only the end. What it costs is shown under '), go('#system/kostnad', L('System → Kostnad', 'System → Cost')),
-        L('. Coachen använder den snabba och billiga modellen Haiku; planer, foton och prov de större.', '. The coach uses the fast and cheap model Haiku; plans, photos and tests the larger ones.'))),
+      note(L('Nyckeln sparas krypterad och visas aldrig igen – bara slutet.', 'The key is stored encrypted and never shown again – only the end.')),
+
+      h('h3', {}, L('Vad kostar det?', 'What does it cost?')),
+      h('p', {}, L('Ni betalar Anthropic per användning (i dollar). Ungefär, per elev och månad:', 'You pay Anthropic per use (in dollars). Roughly, per student and month:')),
+      h('table', { class: 'guide-table' },
+        h('tr', {}, h('th', {}, L('Användning', 'Use')), h('th', {}, L('Per månad', 'Per month'))),
+        h('tr', {}, h('td', {}, L('Lite – några pass i veckan', 'Light – a few sessions a week')), h('td', {}, L('ca 25 kr', 'about $2.5'))),
+        h('tr', {}, h('td', {}, L('Vanligt – plugg de flesta dagar', 'Normal – studying most days')), h('td', {}, h('strong', {}, L('ca 60 kr', 'about $6')))),
+        h('tr', {}, h('td', {}, L('Mycket – inför prov, många testprov och foton', 'A lot – before tests, many mock tests and photos')), h('td', {}, L('ca 100–150 kr', 'about $10–15')))),
+      h('table', { class: 'guide-table' },
+        h('tr', {}, h('th', {}, L('Det kostar mest', 'What costs the most')), h('th', {}, L('Ungefär', 'Roughly'))),
+        h('tr', {}, h('td', {}, L('Ett testprov (största modellen)', 'A mock test (largest model)')), h('td', {}, L('ca 1 kr', 'about $0.11'))),
+        h('tr', {}, h('td', {}, L('En ny plan för en läxa', 'A new plan for a homework')), h('td', {}, L('ca 40 öre', 'about $0.04'))),
+        h('tr', {}, h('td', {}, L('En övning (quiz, para ihop, lucktext …)', 'An exercise (quiz, match, gap fill …)')), h('td', {}, L('ca 20 öre', 'about $0.02'))),
+        h('tr', {}, h('td', {}, L('Ett foto av en sida', 'A photo of a page')), h('td', {}, L('ca 15 öre', 'about $0.015'))),
+        h('tr', {}, h('td', {}, L('Ett svar från coachen', 'A reply from the coach')), h('td', {}, L('under 1 öre', 'under $0.001')))),
+      note(L('En uppskattning med Anthropics priser och en dollar på ca 10 kr – det verkliga beror på hur mycket eleven pluggar och hur långa läxorna är. Exakt vad ni använt ser ni under ', "An estimate with Anthropic's prices and a dollar at about 10 SEK – the real cost depends on how much the student studies and how long the homework is. Exactly what you've used is shown under "),
+        go('#system/kostnad', L('System → Kostnad', 'System → Cost')), L('. Sätt en månadsgräns under Limits i Anthropic Console, så blir det aldrig dyrare än ni bestämt. Azure-rösterna och Google Kalender är gratis.', '. Set a monthly limit under Limits in the Anthropic Console, so it never costs more than you decided. The Azure voices and Google Calendar are free.'))),
 
     section('azure', L('2. Azure-röster (valfritt)', '2. Azure voices (optional)'), false,
       h('p', {}, L('Naturligare röster för uppläsningen (t.ex. Sofie och Mattias, och röster för engelska, spanska, tyska och franska). Utan nyckel används Piper.',
@@ -2079,7 +2097,7 @@ function familyPanel() {
       h('h2', { style: 'margin-top:22px' }, 'Claude ', status(f.claudeKey || f.envClaude, 'nyckel')),
       h('p', { class: 'item-meta' }, f.owner
         ? (f.envClaude && !f.claudeKey ? 'Nyckeln i .env används. Lägg in den här i stället, så kan raden i .env tas bort.' : 'Nyckeln används för allt som går via API (Claude Code-abonnemanget väljs under Claude och kostnad).')
-        : 'Pluggis använder er egen nyckel för allt Claude gör åt er: coachen, frågor, planer, foton av sidor. Ni betalar själva i Claude Console.'),
+        : 'Pluggis använder er egen nyckel för allt Claude gör åt er: coachen, frågor, planer, foton av sidor. Ni köper krediter i Anthropic Console – ungefär 60 kr i månaden per elev (25–150 kr). Tar krediterna slut slutar Pluggis svara.'),
       info('Så skaffar ni en nyckel', 'Gå till console.anthropic.com, skapa ett konto, lägg in betalkort (eller köp krediter), och välj API Keys → Create Key. Kopiera nyckeln (börjar med sk-ant-) och klistra in den här. Sätt gärna en månadsgräns under Limits.'),
       h('div', { class: 'keyrow' }, claude,
         h('button', { onclick: (e) => saveKeys(e, { claude: claude.value }) }, 'Spara'),
@@ -2744,7 +2762,7 @@ function showLogin(st, mode) {
         h('p', { class: 'item-meta' }, 'För en ny familj. Kontot godkänns av den som kör servern innan ni kan logga in.'),
         h('label', {}, 'E-post'), email, h('label', {}, 'Lösenord'), pw,
         h('label', {}, 'Familjens namn'), fam, h('label', {}, 'Elevens förnamn'), kid,
-        h('p', { class: 'item-meta' }, 'Ni behöver en egen nyckel till Claude (och Azure för rösterna om ni vill). Dem lägger ni in efter godkännandet.'),
+        h('p', { class: 'item-meta' }, 'Ni behöver en egen nyckel till Claude med krediter på (ni betalar Anthropic per användning – ungefär 25–150 kr i månaden per elev, oftast runt 60 kr). Den lägger ni in efter godkännandet.'),
         msg, h('button', { class: 'primary', type: 'submit' }, 'Skapa konto'),
         h('p', { class: 'item-meta' }, 'Har du redan ett konto? ', link('Logga in', 'login')));
     } else if (m === 'forgot') {

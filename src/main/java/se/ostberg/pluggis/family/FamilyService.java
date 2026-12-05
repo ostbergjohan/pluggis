@@ -248,8 +248,10 @@ public class FamilyService implements ApplicationRunner {
                                     + "Nu väntar ni på att den som kör servern godkänner er. Du får ett nytt mejl när det är klart, "
                                     + "och då kan du logga in här: " + base(baseUrl) + "/admin\n\n"
                                     + "Medan ni väntar: skaffa gärna en API-nyckel till Claude på console.anthropic.com "
-                                    + "(API Keys → Create Key). Den lägger ni in i Pluggis efter godkännandet. "
-                                    + "Ett Claude Pro- eller Max-abonnemang räcker inte – det behövs en API-nyckel.");
+                                    + "(Billing → köp krediter, t.ex. 10 dollar; sedan API Keys → Create Key). Den lägger ni in i "
+                                    + "Pluggis efter godkännandet. Ett Claude Pro- eller Max-abonnemang räcker inte – det behövs en API-nyckel.\n\n"
+                                    + "Vad det kostar: ni betalar Anthropic per användning, ungefär 60 kr i månaden per elev vid vanligt "
+                                    + "plugg (25–150 kr beroende på hur mycket). Sätt gärna en månadsgräns under Limits i Console.");
                 } catch (IllegalStateException e) {
                     log.warn("Kunde inte mejla {}: {}", acc.getEmail(), e.getMessage());
                 }
@@ -398,7 +400,8 @@ public class FamilyService implements ApplicationRunner {
                             "Hej!\n\nEr familj är godkänd i Pluggis. Logga in här: " + base(baseUrl) + "/admin"
                                     + "\n\nKom igång:\n"
                                     + "1. Lägg in er Claude-nyckel under System → Familj och nycklar (krävs – utan den kan Pluggis "
-                                    + "inte svara eller göra planer). Azure-nyckel för naturligare röster är valfri.\n"
+                                    + "inte svara eller göra planer). Nyckeln behöver krediter: köp under Billing i console.anthropic.com, "
+                                    + "ungefär 60 kr i månaden per elev. Azure-nyckel för naturligare röster är valfri och gratis.\n"
                                     + "2. Elevens kod finns under System → Elever och koder. Eleven öppnar " + base(baseUrl)
                                     + " och skriver koden.\n"
                                     + "3. Koppla gärna skolans kalender (t.ex. InfoMentor) under Eleven → Kalender.\n\n"

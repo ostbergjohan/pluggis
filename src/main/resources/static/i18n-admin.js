@@ -538,4 +538,6 @@ I18N.add({
   'Testmejl skickat till {0} – kolla även skräpposten': 'Test email sent to {0} – check the spam folder too',
   'Elever: {0} · Claude: {1} · Azure: {2}': 'Students: {0} · Claude: {1} · Azure: {2}', 'ja ({0})': 'yes ({0})', 'abonnemang': 'subscription', 'nyckel + abonnemang': 'key + subscription',
   'Godkänd. {0}': 'Approved. {0}',
+  'Ni behöver en egen nyckel till Claude med krediter på (ni betalar Anthropic per användning – ungefär 25–150 kr i månaden per elev, oftast runt 60 kr). Den lägger ni in efter godkännandet.': 'You need your own Claude key with credits on it (you pay Anthropic per use – roughly $2.5–15 a month per student, usually around $6). You add it after approval.',
+  'Pluggis använder er egen nyckel för allt Claude gör åt er: coachen, frågor, planer, foton av sidor. Ni köper krediter i Anthropic Console – ungefär 60 kr i månaden per elev (25–150 kr). Tar krediterna slut slutar Pluggis svara.': 'Pluggis uses your own key for everything Claude does for you: the coach, questions, plans, photos of pages. You buy credits in the Anthropic Console – roughly $6 a month per student ($2.5–15). If the credits run out, Pluggis stops answering.',
 });
