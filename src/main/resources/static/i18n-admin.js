@@ -537,4 +537,5 @@ I18N.add({
   'Token finns men används inte – välj Abonnemang eller Hybrid under Claude och kostnad.': 'The token is there but not used – choose Subscription or Hybrid under Claude and cost.',
   'Testmejl skickat till {0} – kolla även skräpposten': 'Test email sent to {0} – check the spam folder too',
   'Elever: {0} · Claude: {1} · Azure: {2}': 'Students: {0} · Claude: {1} · Azure: {2}', 'ja ({0})': 'yes ({0})', 'abonnemang': 'subscription', 'nyckel + abonnemang': 'key + subscription',
+  'Godkänd. {0}': 'Approved. {0}',
 });

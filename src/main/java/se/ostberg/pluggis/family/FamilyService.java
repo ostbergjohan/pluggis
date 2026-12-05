@@ -217,7 +217,8 @@ public class FamilyService implements ApplicationRunner {
             accounts.save(a);
             mail.send(e, "Bekräfta ditt konto i Pluggis",
                     "Hej!\n\nKlicka på länken för att bekräfta din e-post:\n" + link(baseUrl, "verify", token)
-                            + "\n\nSedan godkänner den som kör servern er familj, och då kan du logga in."
+                            + "\n\nSedan väntar ni på att den som kör servern godkänner er familj. Du får ett mejl när det är klart,"
+                            + " och då kan du logga in."
                             + "\n\nHar du inte skapat ett konto kan du strunta i det här mejlet.");
         } else {
             a.setVerified(true);
@@ -374,13 +375,22 @@ public class FamilyService implements ApplicationRunner {
         return out;
     }
 
+    /** Godkänner (eller slår på igen) och mejlar föräldrarna. Svaret säger vad som hände med mejlen. */
     @Transactional
-    public void approve(long familyId, String baseUrl) {
+    public String approve(long familyId, String baseUrl) {
         Family f = families.findById(familyId).orElseThrow(() -> new IllegalArgumentException("Hittade ingen familj"));
-        boolean wasPending = f.getStatus() == Family.Status.PENDING;
+        boolean wasActive = f.isActive();
         f.approve();
         log.info("Familj godkänd: {} (id {})", f.getName(), f.getId());
-        if (wasPending && mail.configured()) {
+        if (wasActive) {
+            return "Familjen var redan godkänd – inget mejl skickat";
+        }
+        if (!mail.configured()) {
+            return "Inget mejl skickat: e-posten är inte inställd (System → Server och e-post)";
+        }
+        List<String> sent = new ArrayList<>();
+        List<String> failed = new ArrayList<>();
+        {
             for (ParentAccount a : accounts.findByFamilyId(familyId)) {
                 try {
                     mail.send(a.getEmail(), "Ni är godkända i Pluggis",
@@ -392,11 +402,17 @@ public class FamilyService implements ApplicationRunner {
                                     + " och skriver koden.\n"
                                     + "3. Koppla gärna skolans kalender (t.ex. InfoMentor) under Eleven → Kalender.\n\n"
                                     + "Guiden (frågetecknet uppe till höger i Pluggis) visar steg för steg hur ni skaffar nycklarna.");
+                    sent.add(a.getEmail());
                 } catch (IllegalStateException e) {
                     log.warn("Kunde inte mejla {}: {}", a.getEmail(), e.getMessage());
+                    failed.add(a.getEmail() + " (" + e.getMessage() + ")");
                 }
             }
         }
+        if (!failed.isEmpty()) {
+            return "Mejlet gick inte fram till " + String.join(", ", failed);
+        }
+        return sent.isEmpty() ? "Familjen har ingen förälder att mejla" : "Mejl skickat till " + String.join(", ", sent);
     }
 
     @Transactional
@@ -506,8 +522,11 @@ public class FamilyService implements ApplicationRunner {
         if (!mail.configured()) {
             return;
         }
+        // Ägarens e-post; står kontot fortfarande som "admin" går mejlet till adressen servern skickar från
         accounts.findByFamilyId(ownerFamilyId()).stream().map(ParentAccount::getEmail)
-                .filter(e -> EMAIL.matcher(e).matches()).findFirst().ifPresent(owner -> {
+                .filter(e -> EMAIL.matcher(e).matches()).findFirst()
+                .or(() -> Optional.ofNullable(mail.senderAddress()))
+                .ifPresentOrElse(owner -> {
                     try {
                         mail.send(owner, "Ny familj väntar på godkännande: " + f.getName(),
                                 "Familjen " + f.getName() + " (" + email + ") har skapat ett konto i Pluggis.\n\n"
@@ -515,7 +534,7 @@ public class FamilyService implements ApplicationRunner {
                     } catch (IllegalStateException e) {
                         log.warn("Kunde inte mejla ägaren: {}", e.getMessage());
                     }
-                });
+                }, () -> log.warn("Ny familj {} väntar, men ägaren har ingen e-postadress att mejla", f.getName()));
     }
 
     private String link(String baseUrl, String action, String token) {

@@ -180,10 +180,11 @@ public class FamilyController {
         return list;
     }
 
+    /** Godkänn: svaret har listan och vad som hände med mejlet till familjen. */
     @PostMapping("/api/families/{id}/approve")
-    public List<Map<String, Object>> approve(@PathVariable long id) {
-        families.approve(id, null);
-        return withOwnerEnv(families.list());
+    public Map<String, Object> approve(@PathVariable long id) {
+        String mailResult = families.approve(id, null);
+        return Map.of("families", withOwnerEnv(families.list()), "mail", mailResult);
     }
 
     @PostMapping("/api/families/{id}/disable")

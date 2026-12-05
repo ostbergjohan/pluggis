@@ -2145,8 +2145,10 @@ function familiesPanel() {
   const STATUS = { PENDING: ['Väntar på godkännande', 'late'], ACTIVE: ['Aktiv', 'ok'], DISABLED: ['Avstängd', ''] };
   const act = (path, method, okText, ask) => async (e) => {
     if (ask && !confirm(ask)) return;
-    const r = await run(() => api(path, { method }), e.target, okText);
-    if (r) paint(r);
+    const r = await run(() => api(path, { method }), e.target, okText === 'Godkänd' ? null : okText);
+    if (!r) return;
+    if (r.mail) toast(`Godkänd. ${r.mail}`, !/^Mejl skickat/.test(r.mail));   // vad som hände med mejlet till familjen
+    paint(r.families || r);
   };
   const paint = (list) => {
     const pending = list.filter(f => f.status === 'PENDING').length;

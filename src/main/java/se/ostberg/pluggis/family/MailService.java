@@ -40,6 +40,17 @@ public class MailService {
         return settings.get(HOST).isPresent() && settings.get(FROM).isPresent() && !publicUrl().isBlank();
     }
 
+    /** E-postadressen som skickar (SMTP-användaren, annars avsändarens adress) – reserv för mejl till ägaren. */
+    public String senderAddress() {
+        String user = settings.get(USER).orElse("");
+        if (user.contains("@")) {
+            return user.trim();
+        }
+        String from = settings.get(FROM).orElse("");
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("[^<\\s]+@[^>\\s]+").matcher(from);
+        return m.find() ? m.group() : null;
+    }
+
     /** Serverns adress utåt (för länkar i mejlen), t.ex. https://datorn.tailnet.ts.net. */
     public String publicUrl() {
         return settings.get(PUBLIC_URL).map(u -> u.replaceAll("/+$", "")).orElse("");
