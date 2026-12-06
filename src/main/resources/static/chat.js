@@ -2366,6 +2366,7 @@ $('#points').addEventListener('click', () => show('poang'));
 
 // ---- Start ----
 function askForLink() {
+  document.body.classList.add('logged-out');   // flikarna och knapparna syns först när koden är inskriven
   const input = h('input', { class: 'code-input', placeholder: 'K7M2Q 8HXR4', maxlength: '14', autocapitalize: 'characters',
     autocorrect: 'off', autocomplete: 'one-time-code', spellcheck: 'false', inputmode: 'text' });
   const go = () => {
@@ -2405,6 +2406,7 @@ async function start() {
   } catch (e) {
     if (e.auth) { askForLink(); if (S.token) toast('Koden fungerar inte – kolla att den är rätt', true); return; }
   }
+  document.body.classList.remove('logged-out');
   paintSpeak();
   connect();
   refreshPoints();

@@ -449,3 +449,7 @@ main { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; display: fl
 .run-task { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .run-track { flex-basis: 100%; height: 4px; margin: 0 -14px; background: rgba(2, 33, 83, .15); }
 .run-fill { height: 100%; background: #022153; transition: width 1s linear; }
+
+/* Inte inloggad (ingen kod än): bara kodrutan – inga flikar, poäng eller uppläsning */
+body.logged-out #tabbar, body.logged-out #points, body.logged-out #speak, body.logged-out #conn { display: none !important; }
+body.logged-out .title { pointer-events: none; }
